@@ -16,6 +16,6 @@ data/cache/
 # 学習の出力(チェックポイントとログ)
 runs/
 
-# Claude Codeの作業用worktree
+# Claude Codeの作業ツリー
 .worktrees/
 .claude/worktrees/
