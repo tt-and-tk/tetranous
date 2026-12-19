@@ -6,10 +6,8 @@
 
 ## issueとPR
 
-- 作業はissueごとにブランチを作って行い，PRでmainに入れる  
 - AIエージェントは，mainを直接変えない．手元のmainにコミットを加えず，リモートのmainへpushもしない  
 - AIエージェントは，issueの起票をスキル`issue-create`の手順で，issueへの対応をスキル`issue-resolve`の手順で行う  
-- PRは，draftとして作る．CIが通ったら，AIエージェントがdraftを解除し，ユーザーにレビューを依頼する  
 - PRのマージとissueのクローズは，ユーザーが行う．AIエージェントは，`gh api`を含め，どの方法でも行わない  
 
 ## 新しい種類のモデルや層
