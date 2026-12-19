@@ -6,18 +6,26 @@
 
 ## 構成
 
+Gradleのマルチプロジェクト構成で，`lib`と`apps`がサブプロジェクトである．ビルドとテストの手順は，[docs/environment.md](docs/environment.md)の「ビルドとテスト」に書く．  
+
 ```
 tetranous/
-├── .claude/       Claude Codeのプロジェクトの設定・スキル
-│   └── worktrees/ (gitで管理しない) issueごとの作業ツリー
-├── AGENTS.md      AIエージェントが作業するときに読むファイルの案内
-├── LICENSE.md     ライセンス
-├── apps/          (まだ無い) ライブラリを使うプログラム(学習・生成・測定など)と，その使い方と実行の記録
+├── .claude/             Claude Codeのプロジェクトの設定・スキル
+│   └── worktrees/       (gitで管理しない) issueごとの作業ツリー
+├── AGENTS.md            AIエージェントが作業するときに読むファイルの案内
+├── LICENSE.md           ライセンス
+├── apps/                ライブラリを使うプログラム(学習・生成・測定など)と，その使い方と実行の記録
+├── buildSrc/            サブプロジェクトに共通のビルドの設定(convention plugin)
 ├── data/
-│   └── cache/     (gitで管理しない) データの取得と前処理を行うプログラムの出力
-├── docs/          ソース以外の文書(開発の段階，書き方と開発の決まり，理論の解説など)
-├── lib/           (まだ無い) ライブラリ本体．仕様と設計はJavadocに書く
-└── runs/          (gitで管理しない) 学習の出力(チェックポイントとログ)
+│   └── cache/           (gitで管理しない) データの取得と前処理を行うプログラムの出力
+├── docs/                ソース以外の文書(開発の段階，書き方と開発の決まり，理論の解説など)
+├── gradle/              Gradle Wrapperの本体と設定
+├── gradle.properties    Gradleの動作の設定
+├── gradlew              Gradle Wrapperの起動スクリプト(Linux)
+├── gradlew.bat          Gradle Wrapperの起動スクリプト(Windows)
+├── lib/                 ライブラリ本体．仕様と設計はJavadocに書く
+├── runs/                (gitで管理しない) 学習の出力(チェックポイントとログ)
+└── settings.gradle.kts  サブプロジェクトの一覧
 ```
 
 ## ライセンス

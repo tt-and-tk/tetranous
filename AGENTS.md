@@ -16,4 +16,5 @@ GitHubリポジトリ名: `tt-and-tk/tetranous`．
 | issueを起票する | `docs/roadmap.md`，`docs/workflow.md` |
 | issueに対応する | `docs/workflow.md` |
 | 新しい種類のモデルや層を実装する | `docs/workflow.md` |
+| ビルドやテストを行う | `docs/environment.md` |
 | プログラムを実行し，学習や測定の結果を扱う | `docs/environment.md`，`docs/workflow.md` |
