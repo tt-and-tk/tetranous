@@ -135,6 +135,22 @@ claude -p --model <モデル> < "<スクラッチパッド>/request-review-<観�
    gh api -X PATCH repos/tt-and-tk/tetranous/pulls/<PR番号> -F body=@"<スクラッチパッド>/pr-body.md" --jq .html_url
    ```
 
+1. 次のコマンドでCIの結果を確かめる．結果に応じて，次のように進める  
+    - 成功している，またはCIの結果が1件も無い: 次へ進む  
+    - 実行中: 終わってから確かめ直す  
+    - 失敗している: 「CIの失敗への対応」を行ってから，確かめ直す  
+
+   ```
+   gh api repos/tt-and-tk/tetranous/commits/<ブランチ名>/check-runs --jq '.check_runs[] | {name, status, conclusion}'
+   ```
+
+1. PRのdraftを解除する．クラウドのセッションでは1つ目の，それ以外では2つ目のコマンドを使う  
+
+   ```
+   gh api -X POST repos/tt-and-tk/tetranous/pulls/<PR番号>/ccr/ready_for_review
+   gh pr ready <PR番号> --repo tt-and-tk/tetranous
+   ```
+
 1. PRのURLと，自動レビューで対応しなかった指摘とその理由をユーザーに伝え，人間レビューを依頼する  
 
 ## PRのイベントへの対応
