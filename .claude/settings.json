@@ -10,7 +10,6 @@
       "Edit(/**/.git)",
       "Edit(/**/.git/**)",
       "Bash(gh pr merge:*)",
-      "Bash(gh pr ready:*)",
       "Bash(gh issue close:*)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
