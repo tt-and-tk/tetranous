@@ -7,7 +7,7 @@ description: "GitHubのissueに対応する．1回の実行で1つのissueを扱
 
 対応は，issueごとに作る作業ツリー(「作業ツリー」の節を参照)の中で行う．元の作業ツリーのブランチと内容は，対応の間に変えない．  
 
-この手順は，対応するissueがsub-issueを持たず，1つのPRで対応できる大きさであり，依存先のissueがすべて閉じていることを前提とする．親issueとsub-issueの決まりは，`docs/workflow.md`の「issueとPR」にある．前提と違う場合は，この手順に書いた場合を除き，ユーザーに確かめてから進める．  
+この手順は，対応するissueの依存先がすべて閉じていることを前提とする．前提と違う場合と，この手順に書いていない状況では，ユーザーに確かめてから進める．親issue・sub-issue・依存先の決まりは，`docs/workflow.md`の「issueとPR」にある．  
 
 ## 手順
 
@@ -16,21 +16,21 @@ description: "GitHubのissueに対応する．1回の実行で1つのissueを扱
 本文とコメントの両方を読む．本文とコメントが食い違う場合は，新しいコメントを優先する．  
 
 ```
-gh api repos/tt-and-tk/tetranous/issues/<番号> --jq '{title, state, labels: [.labels[].name], milestone: .milestone.title, sub_issues: .sub_issues_summary.total, body}'
+gh api repos/tt-and-tk/tetranous/issues/<番号> --jq '{title, state, labels: [.labels[].name], milestone: .milestone.title, sub_issue_count: .sub_issues_summary.total, body}'
 gh api --paginate repos/tt-and-tk/tetranous/issues/<番号>/comments --jq '.[] | {created_at, body}'
 ```
 
-親issueと依存先のissueを，次のコマンドで調べる．親issueが無い場合，1つ目のコマンドは404を返す．親issueと依存先のissueがあれば，その本文とコメントも，上のコマンドで読む．  
+`sub_issue_count`が0でなければ，このissueは親issueであり，対応しない．次のコマンドで閉じていないsub-issueを調べる．そのどれかに対応することを提案して，このスキルを終える．  
+
+```
+gh api --paginate repos/tt-and-tk/tetranous/issues/<番号>/sub_issues --jq '.[] | {number, title, state}'
+```
+
+このissueの親issueと依存先を，次のコマンドで調べる．親issueが無い場合，1つ目のコマンドは404を返す．親issueと依存先があれば，その本文とコメントも，上の2つのコマンドで読む．  
 
 ```
 gh api repos/tt-and-tk/tetranous/issues/<番号>/parent --jq '{number, title, state}'
 gh api --paginate repos/tt-and-tk/tetranous/issues/<番号>/dependencies/blocked_by --jq '.[] | {number, title, state}'
-```
-
-`sub_issues`が0でなければ，そのissueは親issueである．親issueには対応しない．次のコマンドで閉じていないsub-issueを調べ，そのどれかに対応することを提案して，このスキルを終える．  
-
-```
-gh api --paginate repos/tt-and-tk/tetranous/issues/<番号>/sub_issues --jq '.[] | {number, title, state}'
 ```
 
 ### 2. 作業ツリーに入る
@@ -41,7 +41,11 @@ gh api --paginate repos/tt-and-tk/tetranous/issues/<番号>/sub_issues --jq '.[]
 
 修正の対象のファイルを特定する．issueに推測が書かれている場合は，事実かどうかを確かめる．  
 
-調査の結果，1つのPRに収まらないと分かった場合は，作業の分け方をユーザーに提案する．承認を得たら，スキル`issue-create`で，このissueを親issueとしてsub-issueを起票し，そのどれかに対応することを提案して，「対応をやめる」を行う．  
+調査の結果，1つのPRに収まらないと分かった場合は，その旨と理由をユーザーに伝える．ユーザーが分けると答えたら，次を行う．  
+
+1. 「作業ツリーを消す」を行う  
+1. スキル`issue-create`で，このissueを親issueとしてsub-issueを起票する  
+1. sub-issueのどれかに対応することを提案して，このスキルを終える  
 
 ### 4. 仕様と方針を決める
 
@@ -74,11 +78,11 @@ gh api --paginate repos/tt-and-tk/tetranous/issues/<番号>/sub_issues --jq '.[]
 - 指摘は重要なものに絞ること  
 - 仕様への異論は，方針への指摘と分けて書くこと  
 - 読み取りだけを行い，ファイルを変えないこと  
-- 次のコマンドで，issueを読んでよいこと(記載どおりの形で実行すること)．親issueや依存先のissueがあれば，その番号についても同じ形のコマンドを書く  
+- 次のコマンドで，このissueと，その親issue・依存先を読んでよいこと(記載どおりの形で実行すること)．`<番号>`には，それぞれのissueの番号を入れる  
     - `gh api repos/tt-and-tk/tetranous/issues/<番号>`  
     - `gh api --paginate repos/tt-and-tk/tetranous/issues/<番号>/comments`  
 
-次の形で呼び出す．モデルは「レビューのモデル」に従って選ぶ．`--allowedTools`のコマンドは，依頼文言のコマンドと同じ形で書く．親issueや依存先のissueのコマンドも，同じ形で加える．  
+次の形で呼び出す．モデルは「レビューのモデル」に従って選ぶ．`--allowedTools`には，依頼文言のコマンドをすべて，同じ形で書く．  
 
 ```
 claude -p --model <モデル> --allowedTools "Bash(gh api repos/tt-and-tk/tetranous/issues/<番号>)" "Bash(gh api --paginate repos/tt-and-tk/tetranous/issues/<番号>/comments)" < "<スクラッチパッド>/request-design.md"
@@ -101,7 +105,7 @@ claude -p --model <モデル> --allowedTools "Bash(gh api repos/tt-and-tk/tetran
    git push -u origin HEAD
    ```
 
-1. draftのPRを作る．本文には，`Closes tt-and-tk/tetranous#<番号>`と，変更内容と，ユーザーと決めた事柄を書く．親issueがあり，このissueのほかに閉じていないsub-issueが無い場合は，ユーザーに確かめたうえで，親issueの`Closes`も書く．閉じていないsub-issueは，親issueの番号で，手順1の`sub_issues`のコマンドを使って調べる  
+1. draftのPRを作る．本文には，`Closes tt-and-tk/tetranous#<番号>`と，変更内容と，ユーザーと決めた事柄を書く．このissueが親issueの閉じていない最後のsub-issueであれば，`docs/workflow.md`の「issueとPR」に従い，親issueの`Closes`も書く．閉じていないsub-issueは，手順1のsub-issueを調べるコマンドに，親issueの番号を入れて調べる．PRの本文を書き直すときも，`Closes`の行は残す  
 
    ```
    gh api repos/tt-and-tk/tetranous/pulls -F title=@"<スクラッチパッド>/pr-title.txt" -f head=<ブランチ名> -f base=main -F body=@"<スクラッチパッド>/pr-body.md" -F draft=true --jq .html_url
@@ -144,7 +148,7 @@ claude -p --model <モデル> < "<スクラッチパッド>/request-review-<観�
 
 ### 7. 人間レビューを依頼する
 
-1. PRの本文を，最終的に決まった仕様と変更内容に書き直す．`Closes`の行は残す  
+1. PRの本文を，最終的に決まった仕様と変更内容に書き直す  
 
    ```
    gh api -X PATCH repos/tt-and-tk/tetranous/pulls/<PR番号> -F body=@"<スクラッチパッド>/pr-body.md" --jq .html_url
