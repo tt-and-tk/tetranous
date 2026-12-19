@@ -19,27 +19,29 @@ JDKは，次の2つの役割で使う．1つのJDK 25で両方を兼ねてよい
 
 | 役割 | 必要な版 | 探される場所 |
 |:-|:-|:-|
-| Gradleを動かす | 17以上 | 環境変数`JAVA_HOME`．無ければ`PATH`の`java` |
-| ソースをコンパイルし，テストを実行する | 25 | Gradleが，OSの標準のインストール先と`JAVA_HOME`から探す |
+| Gradleを動かす | 17以上(Gradle 9が動く版) | 環境変数`JAVA_HOME`．無ければ`PATH`の`java` |
+| ソースをコンパイルし，テストを実行する | 25 | Gradleが，Gradleを動かしているJDK，環境変数`JAVA_HOME`，OSごとの標準のインストール先から探す |
 
-コンパイルとテストに使うJDKは，Javaのtoolchainとして25を指定している．GradleはJDK 25を自動では取得しないので，各環境に入れておく．  
+コンパイルとテストに使うJDKは，Javaのtoolchainとして25を指定している．JDKの自動取得は`gradle.properties`で無効にしているので，各環境にJDK 25を入れておく．  
 
 | 環境 | JDK 25の入れ方 |
 |:-|:-|
-| クラウドのセッション | 環境のsetup scriptで，Ubuntuのパッケージ`openjdk-25-jdk-headless`を入れる |
+| Claude Codeのクラウドのセッション | Claude Codeの環境の設定にあるsetup script(リポジトリには含めない)で，`apt-get install -y openjdk-25-jdk-headless`を実行して入れる |
 | 手元のPC | JDK 25のインストーラで入れる |
 
-GradleがJDK 25を見つけられない場合，ビルドは`Cannot find a Java installation on your machine`で始まるエラーで止まる．このときは，環境変数`JAVA_HOME`をJDK 25のディレクトリにする．  
+GradleがJDK 25を見つけられない場合，ビルドは`Cannot find a Java installation on your machine`を含むエラーで止まる．このときは，環境変数`JAVA_HOME`をJDK 25のディレクトリにする．Gradleを動かすJDKもJDK 25になるが，JDK 25は両方の役割を満たす．  
 
 ### コマンド
 
-リポジトリの最上位のディレクトリで，次のコマンドを実行する．  
+リポジトリの最上位のディレクトリで，次のコマンドを実行する．Windowsのコマンドは，コマンドプロンプトとPowerShellのどちらでも動く．  
 
 | 操作 | Linux | Windows |
 |:-|:-|:-|
-| ビルドとテスト | `./gradlew build` | `gradlew.bat build` |
-| テストだけ | `./gradlew test` | `gradlew.bat test` |
-| GradleがJDKを見つけられるかを確かめる | `./gradlew javaToolchains` | `gradlew.bat javaToolchains` |
+| ビルドとテスト | `./gradlew build` | `.\gradlew.bat build` |
+| テストだけ | `./gradlew test` | `.\gradlew.bat test` |
+| GradleがJDKを見つけられるかを確かめる | `./gradlew javaToolchains` | `.\gradlew.bat javaToolchains` |
+
+`javaToolchains`の出力に，`Language Version`が25のJDKがあれば，GradleはJDK 25を見つけている．  
 
 ## 手元のPCのGPU
 
