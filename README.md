@@ -8,7 +8,7 @@
 
 ```
 tetranous/
-├── .claude/       Claude Codeのプロジェクトの設定と，hookのスクリプト
+├── .claude/       Claude Codeのプロジェクトの設定・hookのスクリプト・スキル
 ├── AGENTS.md      AIエージェントが作業するときに読むファイルの案内
 ├── LICENSE.md     ライセンス
 ├── apps/          (まだ無い) ライブラリを使うプログラム(学習・生成・測定など)と，その使い方と実行の記録
