@@ -135,15 +135,6 @@ claude -p --model <モデル> < "<スクラッチパッド>/request-review-<観�
    gh api -X PATCH repos/tt-and-tk/tetranous/pulls/<PR番号> -F body=@"<スクラッチパッド>/pr-body.md" --jq .html_url
    ```
 
-1. 次のコマンドでCIの結果を確かめる．結果に応じて，次のように進める  
-    - 失敗している: 「CIの失敗への対応」を行ってから，次へ進む  
-    - 実行中: 終わってから確かめ直す  
-    - 成功している，またはCIの結果が1件も無い: 次へ進む  
-
-   ```
-   gh api repos/tt-and-tk/tetranous/commits/<ブランチ名>/check-runs --jq '.check_runs[] | {name, status, conclusion}'
-   ```
-
 1. PRのURLと，自動レビューで対応しなかった指摘とその理由をユーザーに伝え，人間レビューを依頼する  
 
 ## PRのイベントへの対応
