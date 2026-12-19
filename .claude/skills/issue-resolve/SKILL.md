@@ -232,7 +232,7 @@ CIを成功させるために，ユーザーの承認なく仕様を変えては
 | 作業ツリーの名前 | `issue-<番号>-<内容を表す短い語句>` |
 | 場所 | `.claude/worktrees/<作業ツリーの名前>/` |
 | ブランチ名 | `worktree-<作業ツリーの名前>`．手順のコマンドの`<ブランチ名>`は，このブランチ名を指す |
-| 起点 | origin/main．`.claude/settings.json`の`worktree.baseRef`を`fresh`にして固定している |
+| 起点 | origin/main．Claude Codeの設定`worktree.baseRef`の既定値`fresh`による |
 
 ### 作業ツリーを作る
 
