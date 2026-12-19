@@ -1,5 +1,6 @@
 {
   "autoMemoryEnabled": false,
+  "promptSuggestionEnabled": false,
   "permissions": {
     "ask": [
       "Bash(rm -rf:*)",
