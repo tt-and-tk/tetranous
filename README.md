@@ -8,7 +8,7 @@
 
 ```
 tetranous/
-├── .claude/       Claude Codeのプロジェクトの設定・hookのスクリプト・スキル
+├── .claude/       Claude Codeのプロジェクトの設定・スキル
 │   └── worktrees/ (gitで管理しない) issueごとの作業ツリー
 ├── AGENTS.md      AIエージェントが作業するときに読むファイルの案内
 ├── LICENSE.md     ライセンス

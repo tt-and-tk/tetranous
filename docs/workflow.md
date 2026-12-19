@@ -6,6 +6,7 @@
 
 ## issueとPR
 
+- AIエージェントは，mainを直接変えない．手元のmainにコミットを加えず，リモートのmainへpushもしない  
 - AIエージェントは，issueの起票をスキル`issue-create`の手順で，issueへの対応をスキル`issue-resolve`の手順で行う  
 - PRのマージとissueのクローズは，ユーザーが行う．AIエージェントは，`gh api`を含め，どの方法でも行わない  
 
