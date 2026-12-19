@@ -4,8 +4,7 @@
   "permissions": {
     "ask": [
       "Bash(rm -rf:*)",
-      "Edit(/**/.claude/settings*.json)",
-      "Edit(/**/.claude/hooks/**)"
+      "Edit(/**/.claude/settings*.json)"
     ],
     "deny": [
       "Edit(/**/.git)",
@@ -21,19 +20,6 @@
       "Bash(git clean -fd:*)",
       "Bash(git branch -D:*)",
       "Bash(git push --delete:*)"
-    ]
-  },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-default-branch.sh\""
-          }
-        ]
-      }
     ]
   }
 }
