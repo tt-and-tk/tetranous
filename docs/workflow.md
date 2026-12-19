@@ -6,14 +6,7 @@
 
 ## issueとPR
 
-- 1つのPRは，そのPRだけでCIが通り，mainに入れられる1つの成果物を扱う  
-- 1つのPRに収まらない作業は，GitHubのsub-issueの機能で，作業全体のissueと，PRごとのsub-issueに分ける．sub-issueを持つissueを親issueと呼ぶ  
-- 起票のときは，明らかに1つのPRに収まらない作業だけを分ける．対応のときの調査で収まらないと分かった作業は，対応中のissueを親issueとして，sub-issueを起票する  
-- 作業は，親issueを除くissueごとにブランチを作って行い，PRでmainに入れる  
-- issueがほかのissueの完了を前提とする場合は，GitHubのissueの依存関係(blocked by)で結び付ける．前提とされるほうのissueを依存先と呼ぶ  
-- 親issueの閉じていない最後のsub-issueのPRには，ユーザーに確かめたうえで，親issueの`Closes`も書く  
 - AIエージェントは，issueの起票をスキル`issue-create`の手順で，issueへの対応をスキル`issue-resolve`の手順で行う  
-- PRは，draftとして作る．CIが通ったら，AIエージェントがdraftを解除し，ユーザーにレビューを依頼する  
 - PRのマージとissueのクローズは，ユーザーが行う．AIエージェントは，`gh api`を含め，どの方法でも行わない  
 
 ## 新しい種類のモデルや層

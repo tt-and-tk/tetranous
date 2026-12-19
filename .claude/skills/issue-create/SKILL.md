@@ -3,22 +3,24 @@ name: issue-create
 description: "課題や要望をGitHubのissueとして起票する．「issue作って」「〜をissueにして」で起動する．"
 ---
 
-課題や要望を，`tt-and-tk/tetranous`のissueとして起票する．  
+課題や要望を，`tt-and-tk/tetranous`のissueとして起票する．1つのPRに収まらない作業は，親issueとsub-issueに分けて起票する(「作業の分け方」の節を参照)．  
 
-この時点では，ソースの調査と対応方法の決定を行わない．どちらも，issueへの対応(スキル`issue-resolve`)で行う．対応方法とは，課題を解決する手段(どのファイルに何を書くかなど)のうち，ユーザーが求めていないものをいう．作業を親issueとsub-issueに分けることは，対応方法に含めない．  
-
-スキル`issue-resolve`の対応中に，対応中のissueを親issueとしてsub-issueを起票する場合も，この手順で行う．この場合は，次のようにする．  
-
-- 手順2では，分けることを決まったものとし，分け方だけを決める  
-- 親issueは起票しない  
-- 対応で調べた結果を，各sub-issueの本文の補足の節に書く  
+ソースの調査と対応方法の決定は，issueへの対応(スキル`issue-resolve`)で行い，起票では行わない．対応方法とは，課題を解決する手段(どのファイルに何を書くかなど)のうち，ユーザーが求めていないものをいう．  
 
 作業中は，`docs/workflow.md`の「エージェントの決まり」に従う．  
+
+## 作業の分け方
+
+- 1つのPRは，そのPRだけでCIが通り，mainに入れられる1つの成果物を扱う  
+- 1つのPRに収まらない作業は，GitHubのsub-issueの機能で，作業全体を表すissueと，PRごとのsub-issueに分ける．sub-issueを持つissueを親issueと呼ぶ  
+- 分けるのは，ユーザーとの話し合いと`docs/roadmap.md`から，明らかに1つのPRに収まらないと分かる作業だけである．明らかでなければ，1つのissueとして起票する  
+- 対応の調査で1つのPRに収まらないと分かった作業は，スキル`issue-resolve`がこのスキルを使って分ける．このときは，対応中のissueを親issueとし，sub-issueだけを起票する．調べた結果は，各sub-issueの本文の補足の節に書く  
+- issueがほかのissueの完了を前提とする場合は，GitHubのissueの依存関係(blocked by)で結び付ける．前提とされるほうのissueを依存先と呼ぶ  
 
 ## 手順
 
 1. issueにしたい内容をユーザーと話し合い，詳しくする  
-1. 作業を親issueとsub-issueに分けるかを，`docs/workflow.md`の「issueとPR」に従って決める．分ける場合は，sub-issueの分け方と，sub-issueの間の依存関係を決める．以降の種類・本文・マイルストーンは，issueごとに決める  
+1. 作業を親issueとsub-issueに分けるかを，「作業の分け方」に従って決める．分ける場合は，sub-issueの分け方と，sub-issueの間の依存関係を決める．以降の種類・本文・マイルストーンは，issueごとに決める  
 1. issueの種類を決める．次の表の種類を上から順に確かめ，最初に当たった種類と，そのラベルに決める．どの種類に当たるか判断できない場合は，本文を下書きする前にユーザーに尋ねる  
 
    | 種類 | 当たる課題 | ラベル |
@@ -47,7 +49,7 @@ description: "課題や要望をGitHubのissueとして起票する．「issue�
    gh api repos/tt-and-tk/tetranous/milestones -F title=@"<スクラッチパッド>/milestone-title.txt" -F description=@"<スクラッチパッド>/milestone-description.md" --jq .number
    ```
 
-1. タイトルと本文をファイルに書き出し，次のコマンドで作り，出力された番号と`id`を控える．マイルストーンを付けない場合は，`-F milestone=<番号>`を除く．分ける場合は，親issueを先に作る  
+1. タイトルと本文をファイルに書き出し，次のコマンドで作り，出力された番号と`id`を控える．マイルストーンを付けない場合は，`-F milestone=<番号>`を除く．分ける場合は，親issueを先に作る．既にあるissueを親issueにする場合は，親issueを作らない  
 
    ```
    gh api repos/tt-and-tk/tetranous/issues -F title=@"<スクラッチパッド>/issue-title.txt" -F body=@"<スクラッチパッド>/issue-body.md" -f "labels[]=<ラベル>" -F milestone=<番号> --jq '{html_url, number, id}'

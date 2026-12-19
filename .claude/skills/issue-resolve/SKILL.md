@@ -7,7 +7,7 @@ description: "GitHubのissueに対応する．1回の実行で1つのissueを扱
 
 対応は，issueごとに作る作業ツリー(「作業ツリー」の節を参照)の中で行う．元の作業ツリーのブランチと内容は，対応の間に変えない．  
 
-この手順は，対応するissueの依存先がすべて閉じていることを前提とする．前提と違う場合と，この手順に書いていない状況では，ユーザーに確かめてから進める．親issue・sub-issue・依存先の決まりは，`docs/workflow.md`の「issueとPR」にある．  
+この手順は，対応するissueの依存先がすべて閉じていることを前提とする．前提と違う場合と，この手順に書いていない状況では，ユーザーに確かめてから進める．親issue・sub-issue・依存先と，1つのPRに収まる大きさの決まりは，スキル`issue-create`の「作業の分け方」にある．  
 
 ## 手順
 
@@ -41,7 +41,7 @@ gh api --paginate repos/tt-and-tk/tetranous/issues/<番号>/dependencies/blocked
 
 修正の対象のファイルを特定する．issueに推測が書かれている場合は，事実かどうかを確かめる．  
 
-調査の結果，1つのPRに収まらないと分かった場合は，その旨と理由をユーザーに伝える．ユーザーが分けると答えたら，次を行う．  
+調査の結果，作業が1つのPRに収まらないと分かった場合は，その旨と理由をユーザーに伝える．ユーザーが分けると答えたら，次を行う．  
 
 1. 「作業ツリーを消す」を行う  
 1. スキル`issue-create`で，このissueを親issueとしてsub-issueを起票する  
@@ -105,7 +105,7 @@ claude -p --model <モデル> --allowedTools "Bash(gh api repos/tt-and-tk/tetran
    git push -u origin HEAD
    ```
 
-1. draftのPRを作る．本文には，`Closes tt-and-tk/tetranous#<番号>`と，変更内容と，ユーザーと決めた事柄を書く．このissueが親issueの閉じていない最後のsub-issueであれば，`docs/workflow.md`の「issueとPR」に従い，親issueの`Closes`も書く．閉じていないsub-issueは，手順1のsub-issueを調べるコマンドに，親issueの番号を入れて調べる．PRの本文を書き直すときも，`Closes`の行は残す  
+1. draftのPRを作る．本文には，`Closes tt-and-tk/tetranous#<番号>`と，変更内容と，ユーザーと決めた事柄を書く．このissueが親issueの閉じていない最後のsub-issueであれば，ユーザーに確かめたうえで，親issueの`Closes`も書く．閉じていないsub-issueは，手順1のsub-issueを調べるコマンドに，親issueの番号を入れて調べる．PRの本文を書き直すときも，`Closes`の行は残す  
 
    ```
    gh api repos/tt-and-tk/tetranous/pulls -F title=@"<スクラッチパッド>/pr-title.txt" -f head=<ブランチ名> -f base=main -F body=@"<スクラッチパッド>/pr-body.md" -F draft=true --jq .html_url
