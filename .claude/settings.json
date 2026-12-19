@@ -1,7 +1,6 @@
 {
   "autoMemoryEnabled": false,
   "permissions": {
-    "defaultMode": "auto",
     "ask": [
       "Bash(rm -rf:*)",
       "Edit(/**/.claude/settings*.json)",
@@ -27,7 +26,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
