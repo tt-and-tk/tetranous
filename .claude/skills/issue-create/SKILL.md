@@ -12,15 +12,14 @@ description: "課題や要望をGitHubのissueとして起票する．「issue�
 ## 作業の分け方
 
 - 1つのPRは，そのPRだけでCIが通り，mainに入れられる1つの成果物を扱う  
-- 1つのPRに収まらない作業は，GitHubのsub-issueの機能で，作業全体を表すissueと，PRごとのsub-issueに分ける．sub-issueを持つissueを親issueと呼ぶ  
-- 分けるのは，ユーザーとの話し合いと`docs/roadmap.md`から，明らかに1つのPRに収まらないと分かる作業だけである．明らかでなければ，1つのissueとして起票する  
-- 対応の調査で1つのPRに収まらないと分かった作業は，スキル`issue-resolve`がこのスキルを使って分ける．このときは，対応中のissueを親issueとし，sub-issueだけを起票する．調べた結果は，各sub-issueの本文の補足の節に書く  
-- issueがほかのissueの完了を前提とする場合は，GitHubのissueの依存関係(blocked by)で結び付ける．前提とされるほうのissueを依存先と呼ぶ  
+- 1つのPRに収まらない作業は，作業全体を表す親issueと，PRごとのsub-issueに分けて起票する  
+- 起票のときに分けるのは，ユーザーとの話し合いと`docs/roadmap.md`から，明らかに1つのPRに収まらないと分かる作業だけとする．大きさを見誤って起票しても，対応の調査で分かった時点で分けられる  
+- issueがほかのissueの完了を前提とする場合は，前提とするissueを依存先として，依存関係(blocked by)で結び付ける  
 
 ## 手順
 
 1. issueにしたい内容をユーザーと話し合い，詳しくする  
-1. 作業を親issueとsub-issueに分けるかを，「作業の分け方」に従って決める．分ける場合は，sub-issueの分け方と，sub-issueの間の依存関係を決める．以降の種類・本文・マイルストーンは，issueごとに決める  
+1. 作業を親issueとsub-issueに分けるかを，「作業の分け方」に従って決める．分ける場合は，各sub-issueの範囲と，sub-issueの間の依存関係を決める．以降の手順の種類・本文・マイルストーンは，issueごとに決める  
 1. issueの種類を決める．次の表の種類を上から順に確かめ，最初に当たった種類と，そのラベルに決める．どの種類に当たるか判断できない場合は，本文を下書きする前にユーザーに尋ねる  
 
    | 種類 | 当たる課題 | ラベル |
@@ -42,20 +41,20 @@ description: "課題や要望をGitHubのissueとして起票する．「issue�
    gh api "repos/tt-and-tk/tetranous/milestones?state=all" --jq '.[] | {number, title, state}'
    ```
 
-1. タイトル・本文・ラベル・マイルストーン(作る場合はその名前と説明欄)をユーザーに示し，承認を得る．分ける場合は，sub-issueの間の依存関係も示す  
+1. タイトル・本文・ラベル・マイルストーン(作る場合はその名前と説明欄)をユーザーに示し，承認を得る．親issueとsub-issueに分けて起票する場合は，sub-issueの間の依存関係も示す  
 1. マイルストーンを作る場合は，次のコマンドで作り，出力された番号を控える  
 
    ```
    gh api repos/tt-and-tk/tetranous/milestones -F title=@"<スクラッチパッド>/milestone-title.txt" -F description=@"<スクラッチパッド>/milestone-description.md" --jq .number
    ```
 
-1. タイトルと本文をファイルに書き出し，次のコマンドで作り，出力された番号と`id`を控える．マイルストーンを付けない場合は，`-F milestone=<番号>`を除く．分ける場合は，親issueを先に作る．既にあるissueを親issueにする場合は，親issueを作らない  
+1. タイトルと本文をファイルに書き出し，次のコマンドで作り，出力された番号と`id`を控える．マイルストーンを付けない場合は，`-F milestone=<番号>`を除く．親issueとsub-issueに分けて起票する場合は，親issueを先に作る  
 
    ```
    gh api repos/tt-and-tk/tetranous/issues -F title=@"<スクラッチパッド>/issue-title.txt" -F body=@"<スクラッチパッド>/issue-body.md" -f "labels[]=<ラベル>" -F milestone=<番号> --jq '{html_url, number, id}'
    ```
 
-1. 分ける場合は，1つ目のコマンドでsub-issueを親issueに結び付け，2つ目のコマンドでsub-issueの間の依存関係を結び付ける．どちらのコマンドも，結び付けるissueを番号ではなく`id`で渡す  
+1. 親issueとsub-issueに分けて起票する場合は，1つ目のコマンドでsub-issueを親issueに結び付け，2つ目のコマンドでsub-issueの間の依存関係を結び付ける．どちらのコマンドも，結び付けるissueを番号ではなく`id`で渡す  
 
    ```
    gh api repos/tt-and-tk/tetranous/issues/<親issueの番号>/sub_issues -F sub_issue_id=<sub-issueのid> --jq .html_url
