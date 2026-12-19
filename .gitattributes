@@ -1,0 +1,8 @@
+# 改行コードはLFに揃える(Windowsのコマンドプロンプトで実行するファイルだけCRLFにする)
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# バイナリとして扱うファイル
+*.jar binary
+*.png binary

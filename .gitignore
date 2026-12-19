@@ -1,0 +1,21 @@
+# Gradleのビルド出力とキャッシュ
+build/
+.gradle/
+.kotlin/
+
+# IDEの設定とビルド出力
+.idea/
+*.iml
+.vscode/
+bin/
+out/
+
+# 取得スクリプトがダウンロード・前処理したデータ
+data/cache/
+
+# 学習の出力(チェックポイント・ログ)
+runs/
+
+# Claude Codeの作業用worktree
+.worktrees/
+.claude/worktrees/
