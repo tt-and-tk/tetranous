@@ -29,7 +29,7 @@ if [ -z "$default_branch" ]; then
 fi
 
 if [ "$current_branch" = "$default_branch" ]; then
-  jq -n --arg b "$default_branch" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "デフォルトブランチ(\($b))上で，コミットを作るgitの操作は禁止されています．issue用のブランチを作成してから実行してください．ブランチの作成とコミットは，別のコマンドに分けてください．"}}'
+  jq -n --arg b "$default_branch" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "デフォルトブランチ(\($b))上で，コミットを作るgitの操作は禁止されています．スキル`issue-resolve`の手順に従い，issueの作業ツリーの中で実行してください．"}}'
   exit 0
 fi
 
