@@ -1,4 +1,4 @@
-# AIエージェントが作業するときに読むファイルの案内
+# AGENTS.md
 
 GitHubリポジトリ名: `tt-and-tk/tetranous`．  
 
