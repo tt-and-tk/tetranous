@@ -566,9 +566,9 @@ class TensorTest {
         Assertions.assertThrows(ArithmeticException.class, overflow::mean);
     }
 
-    /// {@summary `sum`と`mean`は，次元の添字の小さい順に`float`のまま足す．}  
+    /// {@summary `sum`と`mean`は，次元の添字の小さい順に足す．}  
     @Test
-    void sumAccumulatesInFloatInOrder() {
+    void sumAccumulatesInOrder() {
 
         // 2^24に1を足しても，floatでは2^24のまま変わらない
         Tensor largeFirst = Tensor.of(new int[] {3}, new float[] {16777216f, 1f, 1f});
@@ -717,5 +717,134 @@ class TensorTest {
         t.argmax(0);
         Assertions.assertArrayEquals(new int[] {2, 2}, t.shape());
         Assertions.assertArrayEquals(new float[] {1, 2, 3, 4}, t.toArray());
+    }
+
+    /// {@summary `matrixMultiply`は，形状`(m, k)`と`(k, n)`のテンソルから，各要素が対応する行と列の要素の積の和である，形状`(m, n)`のテンソルを返す．}  
+    @Test
+    void matrixMultiply() {
+        Tensor a = Tensor.of(new int[] {2, 3}, new float[] {1, 2, 3, 4, 5, 6});
+        Tensor b = Tensor.of(new int[] {3, 2}, new float[] {7, 8, 9, 10, 11, 12});
+        Tensor result = a.matrixMultiply(b);
+        Assertions.assertArrayEquals(new int[] {2, 2}, result.shape());
+        Assertions.assertArrayEquals(new float[] {58, 64, 139, 154}, result.toArray());
+    }
+
+    /// {@summary `matrixMultiply`は，長さ1の次元を含む形状でも，行と列の要素の積の和を返す．}  
+    @Test
+    void matrixMultiplyWithLengthOneDimensions() {
+        Tensor row = Tensor.of(new int[] {1, 3}, new float[] {1, 2, 3});
+        Tensor column = Tensor.of(new int[] {3, 1}, new float[] {4, 5, 6});
+        Tensor rowTimesColumn = row.matrixMultiply(column);
+        Assertions.assertArrayEquals(new int[] {1, 1}, rowTimesColumn.shape());
+        Assertions.assertArrayEquals(new float[] {32}, rowTimesColumn.toArray());
+        Tensor columnTimesRow = column.matrixMultiply(row);
+        Assertions.assertArrayEquals(new int[] {3, 3}, columnTimesRow.shape());
+        Assertions.assertArrayEquals(new float[] {4, 8, 12, 5, 10, 15, 6, 12, 18}, columnTimesRow.toArray());
+    }
+
+    /// {@summary `matrixMultiply`は，`k`が0なら，すべての要素が0の，形状`(m, n)`のテンソルを返す．}  
+    @Test
+    void matrixMultiplyWithZeroK() {
+        Tensor a = Tensor.of(new int[] {2, 0}, new float[0]);
+        Tensor b = Tensor.of(new int[] {0, 3}, new float[0]);
+        Tensor result = a.matrixMultiply(b);
+        Assertions.assertArrayEquals(new int[] {2, 3}, result.shape());
+        Assertions.assertArrayEquals(new float[] {0, 0, 0, 0, 0, 0}, result.toArray());
+    }
+
+    /// {@summary `matrixMultiply`は，`m`か`n`が0なら，要素を持たない，形状`(m, n)`のテンソルを返す．}  
+    @Test
+    void matrixMultiplyWithZeroMOrN() {
+        Tensor empty = Tensor.of(new int[] {0, 2}, new float[0]);
+        Tensor b = Tensor.of(new int[] {2, 3}, new float[] {1, 2, 3, 4, 5, 6});
+        Tensor noRows = empty.matrixMultiply(b);
+        Assertions.assertArrayEquals(new int[] {0, 3}, noRows.shape());
+        Assertions.assertArrayEquals(new float[0], noRows.toArray());
+        Tensor a = Tensor.of(new int[] {3, 2}, new float[] {1, 2, 3, 4, 5, 6});
+        Tensor noColumns = a.matrixMultiply(empty.transpose());
+        Assertions.assertArrayEquals(new int[] {3, 0}, noColumns.shape());
+        Assertions.assertArrayEquals(new float[0], noColumns.toArray());
+    }
+
+    /// {@summary `matrixMultiply`は，積を`p`の小さい順に足す．}  
+    @Test
+    void matrixMultiplyAccumulatesInOrder() {
+        Tensor ones = Tensor.of(new int[] {3, 1}, new float[] {1, 1, 1});
+
+        // 2^24に1を足しても，floatでは2^24のまま変わらない
+        Tensor largeFirst = Tensor.of(new int[] {1, 3}, new float[] {16777216f, 1f, 1f});
+        Assertions.assertArrayEquals(new float[] {16777216f}, largeFirst.matrixMultiply(ones).toArray());
+
+        // 先に1どうしを足すと，2^24に2を足すことになり，floatで表せる
+        Tensor largeLast = Tensor.of(new int[] {1, 3}, new float[] {1f, 1f, 16777216f});
+        Assertions.assertArrayEquals(new float[] {16777218f}, largeLast.matrixMultiply(ones).toArray());
+
+        // 結果の先頭でない列でも，pの小さい順に足す
+        Tensor columns = Tensor.of(new int[] {3, 2}, new float[] {16777216f, 1f, 1f, 1f, 1f, 16777216f});
+        Tensor row = Tensor.of(new int[] {1, 3}, new float[] {1, 1, 1});
+        Assertions.assertArrayEquals(new float[] {16777216f, 16777218f}, row.matrixMultiply(columns).toArray());
+    }
+
+    /// {@summary `matrixMultiply`は，各積を`float`に丸めてから足す．}  
+    @Test
+    void matrixMultiplyRoundsEachProductToFloat() {
+
+        // (1 + 2^-12)^2 = 1 + 2^-11 + 2^-24は，floatでは1 + 2^-11に丸められる
+        float a = 1 + 0x1p-12f;
+        Tensor left = Tensor.of(new int[] {1, 2}, new float[] {a, 1 + 0x1p-11f});
+        Tensor right = Tensor.of(new int[] {2, 1}, new float[] {a, -1});
+        Assertions.assertArrayEquals(new float[] {0}, left.matrixMultiply(right).toArray());
+    }
+
+    /// {@summary `matrixMultiply`は，`p = 0`の積を初めの値とするので，積が`-0`だけなら`-0`を返す．}  
+    @Test
+    void matrixMultiplyStartsFromFirstProduct() {
+        Tensor negativeZero = Tensor.of(new int[] {1, 1}, new float[] {-0f});
+        Tensor one = Tensor.of(new int[] {1, 1}, new float[] {1f});
+        Assertions.assertArrayEquals(new float[] {-0f}, negativeZero.matrixMultiply(one).toArray());
+    }
+
+    /// {@summary `matrixMultiply`は，元のテンソルを書き換えない．}  
+    @Test
+    void matrixMultiplyDoesNotChangeOperands() {
+        Tensor a = Tensor.of(new int[] {1, 2}, new float[] {1, 2});
+        Tensor b = Tensor.of(new int[] {2, 1}, new float[] {3, 4});
+        a.matrixMultiply(b);
+        Assertions.assertArrayEquals(new int[] {1, 2}, a.shape());
+        Assertions.assertArrayEquals(new float[] {1, 2}, a.toArray());
+        Assertions.assertArrayEquals(new int[] {2, 1}, b.shape());
+        Assertions.assertArrayEquals(new float[] {3, 4}, b.toArray());
+    }
+
+    /// {@summary `matrixMultiply`は，`other`が`null`の場合，このテンソルか`other`の次元数が2でない場合，このテンソルの次元1の長さと`other`の次元0の長さが違う場合，結果の要素の数が`int`の範囲を超える場合に，例外を投げる．}  
+    @Test
+    void matrixMultiplyRejectsInvalidOperands() {
+        Tensor matrix = Tensor.of(new int[] {2, 2}, new float[] {1, 2, 3, 4});
+        Tensor vector = Tensor.of(new int[] {2}, new float[] {1, 2});
+        Tensor cube = Tensor.of(new int[] {2, 2, 1}, new float[] {1, 2, 3, 4});
+        Tensor scalar = Tensor.scalar(1);
+        Tensor tall = Tensor.of(new int[] {3, 2}, new float[] {1, 2, 3, 4, 5, 6});
+        Assertions.assertThrows(NullPointerException.class, () -> matrix.matrixMultiply(null));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> matrix.matrixMultiply(vector));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> vector.matrixMultiply(matrix));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> matrix.matrixMultiply(cube));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> cube.matrixMultiply(matrix));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> matrix.matrixMultiply(scalar));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> scalar.matrixMultiply(matrix));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> matrix.matrixMultiply(tall));
+        Tensor column = Tensor.of(new int[] {65536, 1}, new float[65536]);
+        Tensor row = Tensor.of(new int[] {1, 65536}, new float[65536]);
+        Assertions.assertThrows(IllegalArgumentException.class, () -> column.matrixMultiply(row));
+    }
+
+    /// {@summary `matrixMultiply`は，掛ける途中で0と無限大の積が生じる場合と，足す途中で正の無限大と負の無限大の和が生じる場合に，例外を投げる．}  
+    @Test
+    void matrixMultiplyRejectsNaNResults() {
+        Tensor zero = Tensor.of(new int[] {1, 1}, new float[] {0});
+        Tensor infinity = Tensor.of(new int[] {1, 1}, new float[] {Float.POSITIVE_INFINITY});
+        Assertions.assertThrows(ArithmeticException.class, () -> zero.matrixMultiply(infinity));
+        Tensor infinities = Tensor.of(new int[] {1, 2}, new float[] {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY});
+        Tensor ones = Tensor.of(new int[] {2, 1}, new float[] {1, 1});
+        Assertions.assertThrows(ArithmeticException.class, () -> infinities.matrixMultiply(ones));
     }
 }
