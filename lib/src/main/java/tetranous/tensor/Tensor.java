@@ -339,6 +339,125 @@ public final class Tensor {
         return this.map(a -> (float) Math.log(a));
     }
 
+    /// {@summary すべての要素の和を返す．}  
+    ///
+    /// 要素を行優先の順に`float`のまま足す．要素が無ければ0を返す．  
+    ///
+    /// @return 和を要素に持つ，形状`()`のテンソル  
+    /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
+    public Tensor sum() {
+        return this.reshape(this.values.length).sum(0).reshape();
+    }
+
+    /// {@summary 指定した次元に沿った和を返す．}  
+    ///
+    /// 指定した次元の長さを1にした形状のテンソルを返す．その次元の添字が0の位置の要素は，その次元の添字だけが違う要素の和である．形状`(2, 3)`のテンソルの`sum(1)`は，各行の和を並べた形状`(2, 1)`のテンソルである．  
+    ///
+    /// その次元の添字の小さい順に`float`のまま足す．その次元の長さが0なら，和は0である．  
+    ///
+    /// @param dimension 和をとる次元．0以上，次元数未満  
+    /// @return 和を要素に持つテンソル  
+    /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
+    /// @throws IllegalArgumentException 結果の要素の数が`int`の範囲を超える場合  
+    /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
+    public Tensor sum(int dimension) {
+        return this.reduce(dimension, (a, b) -> a + b);
+    }
+
+    /// {@summary すべての要素の平均を返す．}  
+    ///
+    /// [#sum()]の値を要素の数で割る．  
+    ///
+    /// @return 平均を要素に持つ，形状`()`のテンソル  
+    /// @throws IllegalArgumentException 要素が無い場合  
+    /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
+    public Tensor mean() {
+        this.requireElements();
+        return this.reshape(this.values.length).mean(0).reshape();
+    }
+
+    /// {@summary 指定した次元に沿った平均を返す．}  
+    ///
+    /// [#sum(int)]の各要素を，指定した次元の長さで割る．結果の形状は[#sum(int)]と同じである．  
+    ///
+    /// @param dimension 平均をとる次元．0以上，次元数未満  
+    /// @return 平均を要素に持つテンソル  
+    /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
+    /// @throws IllegalArgumentException 指定した次元の長さが0の場合  
+    /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
+    public Tensor mean(int dimension) {
+        this.requireNonZeroLength(dimension);
+        float length = this.shape[dimension];
+        return this.sum(dimension).map(a -> a / length);
+    }
+
+    /// {@summary すべての要素の最大値を返す．}  
+    ///
+    /// @return 最大値を要素に持つ，形状`()`のテンソル  
+    /// @throws IllegalArgumentException 要素が無い場合  
+    public Tensor max() {
+        this.requireElements();
+        return this.reshape(this.values.length).max(0).reshape();
+    }
+
+    /// {@summary 指定した次元に沿った最大値を返す．}  
+    ///
+    /// 指定した次元の長さを1にした形状のテンソルを返す．その次元の添字が0の位置の要素は，その次元の添字だけが違う要素のうちの最大値である．形状`(2, 3)`のテンソルの`max(1)`は，各行の最大値を並べた形状`(2, 1)`のテンソルである．  
+    ///
+    /// 最大値が複数あれば，その次元の添字が最も小さい要素の値を返す．`0`と`-0`のように`==`で等しい値は同じ大きさとして扱うので，返す値の符号は添字の順で決まる．  
+    ///
+    /// @param dimension 最大値をとる次元．0以上，次元数未満  
+    /// @return 最大値を要素に持つテンソル  
+    /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
+    /// @throws IllegalArgumentException 指定した次元の長さが0の場合  
+    public Tensor max(int dimension) {
+        this.requireNonZeroLength(dimension);
+        return this.reduce(dimension, (a, b) -> b > a ? b : a);
+    }
+
+    /// {@summary 指定した次元に沿った最大値の，その次元での添字を返す．}  
+    ///
+    /// 最大値が複数あれば，最も小さい添字を返す．添字の要素の値は，[#max(int)]の値と一致する．  
+    ///
+    /// @param dimension 最大値をとる次元．0以上，次元数未満  
+    /// @return 最大値の添字の配列．[#max(int)]の結果の[#toArray()]と同じ順に並ぶ．形状`(2, 3)`のテンソルの`argmax(1)`は，各行で最大の要素の列の添字を2つ並べた配列である  
+    /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
+    /// @throws IllegalArgumentException 指定した次元の長さが0の場合  
+    public int[] argmax(int dimension) {
+        this.requireNonZeroLength(dimension);
+
+        // 要素が無ければ，空の配列を返す．ほかの次元の長さの積がintの範囲を超えても，ループを回さないようにする
+        if (this.values.length == 0) {
+            return new int[0];
+        }
+
+        int length = this.shape[dimension];
+        int inner = this.innerSize(dimension);
+        int outer = this.values.length / (length * inner);
+
+        // 結果の各位置について，その次元の添字の小さい順に比べ，より大きい値を見つけたときだけ添字を更新する
+        int[] result = new int[outer * inner];
+        for (int o = 0; o < outer; o++) {
+            for (int i = 0; i < inner; i++) {
+                int base = o * length * inner + i;
+                float best = this.values[base];
+                int bestIndex = 0;
+                for (int k = 1; k < length; k++) {
+                    float value = this.values[base + k * inner];
+
+                    // より大きい値なら，値と添字を更新する
+                    if (value > best) {
+                        best = value;
+                        bestIndex = k;
+                    }
+                }
+                result[o * inner + i] = bestIndex;
+            }
+        }
+
+        return result;
+    }
+
     /// {@summary デバイスが設定されていることを確かめる．}  
     ///
     /// @throws IllegalStateException デバイスが設定されていない場合  
@@ -394,6 +513,89 @@ public final class Tensor {
         }
 
         return size;
+    }
+
+    /// {@summary 要素があることを確かめる．}  
+    ///
+    /// @throws IllegalArgumentException 要素が無い場合  
+    private void requireElements() {
+
+        // 要素が無ければ，例外を投げる
+        if (this.values.length == 0) {
+            throw new IllegalArgumentException("形状" + Arrays.toString(this.shape) + "のテンソルは要素を持たない");
+        }
+    }
+
+    /// {@summary 次元が範囲内にあり，その長さが0でないことを確かめる．}  
+    ///
+    /// @param dimension 確かめる次元  
+    /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
+    /// @throws IllegalArgumentException 指定した次元の長さが0の場合  
+    private void requireNonZeroLength(int dimension) {
+        Objects.checkIndex(dimension, this.shape.length);
+
+        // 次元の長さが0なら，例外を投げる
+        if (this.shape[dimension] == 0) {
+            throw new IllegalArgumentException(
+                    "形状" + Arrays.toString(this.shape) + "の次元" + dimension + "の長さが0である");
+        }
+    }
+
+    /// {@summary 指定した次元より後のすべての次元の長さの積を返す．}  
+    ///
+    /// 呼び出し側は，積が`int`の範囲に収まることを確かめてから呼ぶ．  
+    ///
+    /// @param dimension 次元  
+    /// @return 指定した次元より後の次元の長さの積．後に次元が無ければ1  
+    private int innerSize(int dimension) {
+
+        // 後ろの次元の長さを順に掛ける
+        int size = 1;
+        for (int d = dimension + 1; d < this.shape.length; d++) {
+            size *= this.shape[d];
+        }
+
+        return size;
+    }
+
+    /// {@summary 指定した次元に沿って，要素を二項演算で畳み込んだ結果を返す．}  
+    ///
+    /// その次元の添字が0の要素から始め，添字1，2，…の要素を順に`operator`で畳み込む．その次元の長さが0なら，結果の要素は0である．  
+    ///
+    /// @param dimension 畳み込む次元  
+    /// @param operator 畳み込む演算．第1引数がそれまでの結果，第2引数が次の要素  
+    /// @return 指定した次元の長さを1にした形状のテンソル  
+    /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
+    /// @throws IllegalArgumentException 結果の要素の数が`int`の範囲を超える場合  
+    /// @throws ArithmeticException 結果の要素にNaNが生じる場合  
+    private Tensor reduce(int dimension, FloatBinaryOperator operator) {
+        Objects.checkIndex(dimension, this.shape.length);
+        int[] resultShape = this.shape.clone();
+        resultShape[dimension] = 1;
+        float[] result = new float[Tensor.sizeOf(resultShape)];
+        int length = this.shape[dimension];
+
+        // 結果か元のテンソルが要素を持たなければ，0の要素を返す．ほかの次元の長さの積がintの範囲を超えても，ループを回さないようにする
+        if (result.length == 0 || length == 0) {
+            return new Tensor(resultShape, result);
+        }
+
+        int inner = this.innerSize(dimension);
+        int outer = result.length / inner;
+
+        // 結果の各位置について，その次元の添字の小さい順に要素を畳み込む
+        for (int o = 0; o < outer; o++) {
+            for (int i = 0; i < inner; i++) {
+                int base = o * length * inner + i;
+                float accumulated = this.values[base];
+                for (int k = 1; k < length; k++) {
+                    accumulated = operator.apply(accumulated, this.values[base + k * inner]);
+                }
+                result[o * inner + i] = accumulated;
+            }
+        }
+
+        return new Tensor(resultShape, result);
     }
 
     /// {@summary このテンソルを指定した形状に広げられないことを表す例外を作る．}  
