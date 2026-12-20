@@ -92,7 +92,7 @@ class TensorTest {
         Assertions.assertArrayEquals(new float[] {1, 2}, t.toArray());
     }
 
-    /// {@summary `of`は，`null`の引数，負の長さ，`int`の範囲を超える要素の数，形状に合わない値の個数に対して，例外を投げる．}  
+    /// {@summary `of`は，`null`の引数，負の長さ，`int`の範囲を超える要素の数，形状に合わない値の個数，NaNの値に対して，例外を投げる．}  
     @Test
     void ofRejectsInvalidArguments() {
         Assertions.assertThrows(NullPointerException.class, () -> Tensor.of(null, new float[0]));
@@ -103,6 +103,21 @@ class TensorTest {
         IllegalArgumentException negativeAfterOverflow = Assertions.assertThrows(
                 IllegalArgumentException.class, () -> Tensor.of(new int[] {65536, 65536, -1}, new float[0]));
         Assertions.assertTrue(negativeAfterOverflow.getMessage().contains("負の長さ"));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> Tensor.of(new int[] {2}, new float[] {1, Float.NaN}));
+    }
+
+    /// {@summary `scalar`は，NaNの値に対して例外を投げる．}  
+    @Test
+    void scalarRejectsNaN() {
+        Assertions.assertThrows(IllegalArgumentException.class, () -> Tensor.scalar(Float.NaN));
+    }
+
+    /// {@summary 無限大は，要素として持てる．}  
+    @Test
+    void infinitiesAreAllowed() {
+        Tensor t = Tensor.of(new int[] {2}, new float[] {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY});
+        Assertions.assertArrayEquals(new float[] {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY}, t.toArray());
+        Assertions.assertEquals(Float.NEGATIVE_INFINITY, Tensor.scalar(Float.NEGATIVE_INFINITY).get());
     }
 
     /// {@summary `get`は，`null`，次元数と違う個数の添字，範囲外の添字に対して，例外を投げる．}  
@@ -335,13 +350,27 @@ class TensorTest {
         Assertions.assertArrayEquals(new float[] {2, 0.25f, -3}, a.divide(b).toArray());
     }
 
-    /// {@summary `divide`で0で割った要素は，IEEE 754の規則に従って無限大かNaNになる．}  
+    /// {@summary `divide`で0でない値を0で割った要素は，IEEE 754の規則に従って無限大になる．}  
     @Test
-    void divideByZeroFollowsIeee754() {
-        Tensor a = Tensor.of(new int[] {3}, new float[] {1, -1, 0});
-        Tensor b = Tensor.of(new int[] {3}, new float[] {0, 0, 0});
+    void divideNonZeroByZeroIsInfinity() {
+        Tensor a = Tensor.of(new int[] {2}, new float[] {1, -1});
+        Tensor b = Tensor.of(new int[] {2}, new float[] {0, 0});
         Assertions.assertArrayEquals(
-                new float[] {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NaN}, a.divide(b).toArray());
+                new float[] {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY}, a.divide(b).toArray());
+    }
+
+    /// {@summary 二項演算は，結果の要素にNaNが生じる場合に例外を投げる．}  
+    @Test
+    void binaryOperationsRejectNaNResults() {
+        Tensor infinity = Tensor.of(new int[] {1}, new float[] {Float.POSITIVE_INFINITY});
+        Tensor negativeInfinity = Tensor.of(new int[] {1}, new float[] {Float.NEGATIVE_INFINITY});
+        Tensor zero = Tensor.of(new int[] {1}, new float[] {0});
+        Assertions.assertThrows(ArithmeticException.class, () -> infinity.add(negativeInfinity));
+        Assertions.assertThrows(ArithmeticException.class, () -> infinity.subtract(infinity));
+        Assertions.assertThrows(ArithmeticException.class, () -> negativeInfinity.subtract(negativeInfinity));
+        Assertions.assertThrows(ArithmeticException.class, () -> zero.multiply(infinity));
+        Assertions.assertThrows(ArithmeticException.class, () -> zero.divide(zero));
+        Assertions.assertThrows(ArithmeticException.class, () -> infinity.divide(negativeInfinity));
     }
 
     /// {@summary `maximum`は，要素ごとの大きいほうの値を返す．}  
@@ -350,14 +379,6 @@ class TensorTest {
         Tensor a = Tensor.of(new int[] {3}, new float[] {1, 5, -2});
         Tensor b = Tensor.of(new int[] {3}, new float[] {3, 4, -2});
         Assertions.assertArrayEquals(new float[] {3, 5, -2}, a.maximum(b).toArray());
-    }
-
-    /// {@summary `maximum`の結果は，どちらかの要素がNaNならNaNになる．}  
-    @Test
-    void maximumPropagatesNaN() {
-        Tensor a = Tensor.of(new int[] {2}, new float[] {Float.NaN, 1});
-        Tensor b = Tensor.of(new int[] {2}, new float[] {1, Float.NaN});
-        Assertions.assertArrayEquals(new float[] {Float.NaN, Float.NaN}, a.maximum(b).toArray());
     }
 
     /// {@summary スカラーを広げたテンソルとの演算は，各要素とスカラーの演算になる．}  
@@ -445,10 +466,17 @@ class TensorTest {
         Assertions.assertEquals((float) Math.log(10), t.get(2), 1e-6f);
     }
 
-    /// {@summary `log`は，0に対して負の無限大を，負の値に対してNaNを返す．}  
+    /// {@summary `log`は，0に対して負の無限大を返す．}  
     @Test
-    void logOfZeroAndNegative() {
-        Tensor t = Tensor.of(new int[] {2}, new float[] {0, -1}).log();
-        Assertions.assertArrayEquals(new float[] {Float.NEGATIVE_INFINITY, Float.NaN}, t.toArray());
+    void logOfZero() {
+        Tensor t = Tensor.of(new int[] {1}, new float[] {0}).log();
+        Assertions.assertArrayEquals(new float[] {Float.NEGATIVE_INFINITY}, t.toArray());
+    }
+
+    /// {@summary `log`は，負の要素に対して例外を投げる．}  
+    @Test
+    void logRejectsNegative() {
+        Tensor t = Tensor.of(new int[] {2}, new float[] {1, -1});
+        Assertions.assertThrows(ArithmeticException.class, t::log);
     }
 }

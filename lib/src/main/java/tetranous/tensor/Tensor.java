@@ -7,7 +7,9 @@ import java.util.Objects;
 ///
 /// テンソルは不変である．作った後に形状と要素の値は変わらず，演算は常に新しいテンソルを返す．  
 ///
-/// 形状は，各次元の長さを並べたものである．次元の個数を次元数と呼ぶ．次元数0の形状`()`は，要素を1個持つスカラーを表す．長さ0の次元を持つ形状は，要素を持たない．  
+/// 形状は，各次元の長さを並べたものである．次元の個数を次元数と呼ぶ．次元は0から数える．次元数0の形状`()`は，要素を1個持つスカラーを表す．長さ0の次元を持つ形状は，要素を持たない．  
+///
+/// 要素はNaNにならない．NaNを指定してテンソルを作ることはできず，演算の結果にNaNが生じる場合は[ArithmeticException]が投げられる．正と負の無限大は，要素として持てる．  
 public final class Tensor {
 
     /// {@summary プログラム全体で使うデバイスの設定．}  
@@ -25,11 +27,18 @@ public final class Tensor {
 
     /// {@summary 形状と要素の配列をそのまま持つテンソルを作る．}  
     ///
-    /// 引数の配列は複製せずに持つので，呼び出し側は渡した後に配列を書き換えない．  
+    /// 引数の配列は複製せずに持つので，呼び出し側は渡した後に配列を書き換えない．すべてのテンソルはこのコンストラクタで作るので，要素にNaNが無いことをここで確かめる．  
     ///
     /// @param shape 検査済みの形状  
     /// @param values 要素の数が`shape`に合う配列  
+    /// @throws ArithmeticException `values`にNaNがある場合  
     private Tensor(int[] shape, float[] values) {
+
+        // NaNの要素があれば，例外を投げる
+        if (Tensor.containsNaN(values)) {
+            throw new ArithmeticException("演算の結果にNaNが生じた");
+        }
+
         this.shape = shape;
         this.values = values;
     }
@@ -51,7 +60,7 @@ public final class Tensor {
     /// @param values 要素の値．行優先の順，つまり最後の次元の添字が最も速く変わる順に並べる．形状`(2, 3)`では，添字`(0, 0)`，`(0, 1)`，`(0, 2)`，`(1, 0)`，`(1, 1)`，`(1, 2)`の要素の順である．引数の配列は複製される  
     /// @return 作ったテンソル  
     /// @throws NullPointerException `shape`か`values`が`null`の場合  
-    /// @throws IllegalArgumentException 形状に負の長さがある場合，要素の数が`int`の範囲を超える場合，`values`の長さが形状の要素の数と違う場合  
+    /// @throws IllegalArgumentException 形状に負の長さがある場合，要素の数が`int`の範囲を超える場合，`values`の長さが形状の要素の数と違う場合，`values`にNaNがある場合  
     /// @throws IllegalStateException デバイスが設定されていない場合([#setDevice(Device)]を参照)  
     public static Tensor of(int[] shape, float[] values) {
         Objects.requireNonNull(shape, "shape");
@@ -65,6 +74,11 @@ public final class Tensor {
                     "valuesの長さ" + values.length + "が，形状" + Arrays.toString(shape) + "の要素の数" + size + "と違う");
         }
 
+        // NaNの値があれば，例外を投げる
+        if (Tensor.containsNaN(values)) {
+            throw new IllegalArgumentException("valuesにNaNがある");
+        }
+
         return new Tensor(shape.clone(), values.clone());
     }
 
@@ -72,9 +86,16 @@ public final class Tensor {
     ///
     /// @param value 要素の値  
     /// @return 作ったテンソル  
+    /// @throws IllegalArgumentException `value`がNaNの場合  
     /// @throws IllegalStateException デバイスが設定されていない場合([#setDevice(Device)]を参照)  
     public static Tensor scalar(float value) {
         Tensor.requireDevice();
+
+        // NaNなら，例外を投げる
+        if (Float.isNaN(value)) {
+            throw new IllegalArgumentException("valueがNaNである");
+        }
+
         return new Tensor(new int[0], new float[] {value});
     }
 
@@ -244,6 +265,7 @@ public final class Tensor {
     /// @return 要素ごとに`this + other`を計算したテンソル  
     /// @throws NullPointerException `other`が`null`の場合  
     /// @throws IllegalArgumentException 形状が違う場合  
+    /// @throws ArithmeticException 正の無限大と負の無限大を足す要素がある場合  
     public Tensor add(Tensor other) {
         return this.combine(other, (a, b) -> a + b);
     }
@@ -254,6 +276,7 @@ public final class Tensor {
     /// @return 要素ごとに`this - other`を計算したテンソル  
     /// @throws NullPointerException `other`が`null`の場合  
     /// @throws IllegalArgumentException 形状が違う場合  
+    /// @throws ArithmeticException 同じ符号の無限大どうしを引く要素がある場合  
     public Tensor subtract(Tensor other) {
         return this.combine(other, (a, b) -> a - b);
     }
@@ -264,25 +287,25 @@ public final class Tensor {
     /// @return 要素ごとに`this * other`を計算したテンソル  
     /// @throws NullPointerException `other`が`null`の場合  
     /// @throws IllegalArgumentException 形状が違う場合  
+    /// @throws ArithmeticException 0と無限大を掛ける要素がある場合  
     public Tensor multiply(Tensor other) {
         return this.combine(other, (a, b) -> a * b);
     }
 
     /// {@summary 要素ごとの商を返す．}  
     ///
-    /// 0で割った要素は，IEEE 754の規則に従って無限大かNaNになる．  
+    /// 0でない値を0で割った要素は，IEEE 754の規則に従って無限大になる．  
     ///
     /// @param other 割るテンソル．形状がこのテンソルと同じであること．形状が違う場合は，先に[#broadcastTo(int...)]でそろえる  
     /// @return 要素ごとに`this / other`を計算したテンソル  
     /// @throws NullPointerException `other`が`null`の場合  
     /// @throws IllegalArgumentException 形状が違う場合  
+    /// @throws ArithmeticException 0を0で割る要素か，無限大を無限大で割る要素がある場合  
     public Tensor divide(Tensor other) {
         return this.combine(other, (a, b) -> a / b);
     }
 
     /// {@summary 要素ごとの大きいほうの値を返す．}  
-    ///
-    /// どちらかの要素がNaNであれば，結果の要素はNaNになる．  
     ///
     /// @param other 比べるテンソル．形状がこのテンソルと同じであること．形状が違う場合は，先に[#broadcastTo(int...)]でそろえる  
     /// @return 要素ごとに`this`と`other`の大きいほうを並べたテンソル  
@@ -308,9 +331,10 @@ public final class Tensor {
 
     /// {@summary 要素ごとの自然対数を返す．}  
     ///
-    /// 0の要素は負の無限大に，負の要素はNaNになる．  
+    /// 0の要素は負の無限大になる．  
     ///
     /// @return 要素ごとに`this`の自然対数を計算したテンソル  
+    /// @throws ArithmeticException 負の要素がある場合  
     public Tensor log() {
         return this.map(a -> (float) Math.log(a));
     }
@@ -320,6 +344,21 @@ public final class Tensor {
     /// @throws IllegalStateException デバイスが設定されていない場合  
     private static void requireDevice() {
         Tensor.DEVICE_SETTING.get();
+    }
+
+    /// {@summary 配列にNaNがあるかを返す．}  
+    ///
+    /// @param values 調べる配列  
+    /// @return NaNがあれば`true`  
+    private static boolean containsNaN(float[] values) {
+
+        // 前から調べ，NaNを見つけた時点で返す
+        for (float value : values) {
+            if (Float.isNaN(value)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// {@summary 形状を検査し，要素の数を返す．}  
