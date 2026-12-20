@@ -785,7 +785,7 @@ class TensorTest {
         Assertions.assertArrayEquals(new float[] {16777216f, 16777218f}, row.matrixMultiply(columns).toArray());
     }
 
-    /// {@summary `matrixMultiply`は，積と和の計算の1回ごとに結果を`float`に丸める．}  
+    /// {@summary `matrixMultiply`は，各積を`float`に丸めてから足す．}  
     @Test
     void matrixMultiplyRoundsEachProductToFloat() {
 
