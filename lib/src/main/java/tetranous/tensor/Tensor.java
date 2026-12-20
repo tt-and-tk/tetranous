@@ -460,6 +460,60 @@ public final class Tensor {
         return result;
     }
 
+    /// {@summary 次元数2のテンソルどうしの行列積を返す．}  
+    ///
+    /// 形状`(m, k)`のこのテンソルと形状`(k, n)`の`other`から，形状`(m, n)`のテンソルを作る．結果の添字`(i, j)`の要素は，このテンソルの添字`(i, p)`の要素と`other`の添字`(p, j)`の要素の積を，`p = 0, 1, …, k - 1`について足した値である．  
+    ///
+    /// 積は`float`で求める．`p = 0`の積を初めの値とし，`p = 1, 2, …`の積を`p`の小さい順に`float`のまま足す．`k`が0なら，結果のすべての要素は0である．  
+    ///
+    /// @param other 右から掛けるテンソル．次元数が2で，次元0の長さがこのテンソルの次元1の長さと同じであること  
+    /// @return 行列積を要素に持つ，形状`(m, n)`のテンソル  
+    /// @throws NullPointerException `other`が`null`の場合  
+    /// @throws IllegalArgumentException このテンソルか`other`の次元数が2でない場合，このテンソルの次元1の長さと`other`の次元0の長さが違う場合，結果の要素の数が`int`の範囲を超える場合  
+    /// @throws ArithmeticException 掛ける途中で0と無限大の積が生じる場合か，足す途中で正の無限大と負の無限大の和が生じる場合  
+    public Tensor matrixMultiply(Tensor other) {
+        Objects.requireNonNull(other, "other");
+
+        // どちらかの次元数が2でなければ，例外を投げる
+        if (this.shape.length != 2 || other.shape.length != 2) {
+            throw new IllegalArgumentException(
+                    "次元数2のテンソルどうしだけの行列積を求められ，形状" + Arrays.toString(this.shape) + "と"
+                            + Arrays.toString(other.shape) + "の行列積は求められない");
+        }
+
+        int rows = this.shape[0];
+        int inner = this.shape[1];
+        int columns = other.shape[1];
+
+        // 内側の長さが違えば，例外を投げる
+        if (other.shape[0] != inner) {
+            throw new IllegalArgumentException(
+                    "形状" + Arrays.toString(this.shape) + "の次元1の長さと，形状" + Arrays.toString(other.shape)
+                            + "の次元0の長さが違う");
+        }
+
+        int[] resultShape = {rows, columns};
+        float[] result = new float[Tensor.sizeOf(resultShape)];
+
+        // 結果が要素を持たないか，足す積が無ければ，0の要素を返す
+        if (result.length == 0 || inner == 0) {
+            return new Tensor(resultShape, result);
+        }
+
+        // 結果の各位置について，p = 0の積を初めの値とし，pの小さい順に積を足す
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < columns; j++) {
+                float accumulated = this.values[i * inner] * other.values[j];
+                for (int p = 1; p < inner; p++) {
+                    accumulated += this.values[i * inner + p] * other.values[p * columns + j];
+                }
+                result[i * columns + j] = accumulated;
+            }
+        }
+
+        return new Tensor(resultShape, result);
+    }
+
     /// {@summary デバイスが設定されていることを確かめる．}  
     ///
     /// @throws IllegalStateException デバイスが設定されていない場合  
