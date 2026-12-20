@@ -6,14 +6,14 @@ import org.junit.jupiter.api.Test;
 /// {@summary [DeviceSetting]のテスト．}  
 class DeviceSettingTest {
 
-    /// {@summary 設定する前に`get`を呼ぶと，例外を投げる．}  
+    /// {@summary 設定する前の`get`は，`IllegalStateException`を投げる．}  
     @Test
     void getBeforeSetThrows() {
         DeviceSetting setting = new DeviceSetting();
         Assertions.assertThrows(IllegalStateException.class, setting::get);
     }
 
-    /// {@summary `get`が，設定したデバイスを返す．}  
+    /// {@summary `get`は，設定したデバイスを返す．}  
     @Test
     void getReturnsSetDevice() {
         DeviceSetting setting = new DeviceSetting();
@@ -21,7 +21,7 @@ class DeviceSettingTest {
         Assertions.assertEquals(Device.CPU, setting.get());
     }
 
-    /// {@summary 同じデバイスで設定し直せる．}  
+    /// {@summary 設定済みのデバイスと同じデバイスは，設定し直せる．}  
     @Test
     void setSameDeviceAgainIsAllowed() {
         DeviceSetting setting = new DeviceSetting();
@@ -30,7 +30,7 @@ class DeviceSettingTest {
         Assertions.assertEquals(Device.CPU, setting.get());
     }
 
-    /// {@summary `null`を設定しようとすると，例外を投げる．}  
+    /// {@summary `set`は，`null`に対して`NullPointerException`を投げる．}  
     @Test
     void setNullThrows() {
         DeviceSetting setting = new DeviceSetting();
