@@ -3,6 +3,7 @@ package tetranous.tensor;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -15,8 +16,6 @@ class TensorTest {
     static void setDevice() {
         Tensor.setDevice(Device.CPU);
     }
-
-    // 作成と取得
 
     /// {@summary `of`で作ったテンソルが，指定した形状と値を持つことを確かめる．}
     @Test
@@ -36,7 +35,7 @@ class TensorTest {
         assertEquals(6, t.get(1, 2));
     }
 
-    /// {@summary 3次元のテンソルで，`get`が指定した位置の要素を返すことを確かめる．}
+    /// {@summary 次元数3のテンソルで，`get`が指定した位置の要素を返すことを確かめる．}
     @Test
     void getReadsThreeDimensionalTensor() {
         Tensor t = Tensor.of(new int[] {2, 2, 2}, new float[] {0, 1, 2, 3, 4, 5, 6, 7});
@@ -105,6 +104,9 @@ class TensorTest {
         assertThrows(IllegalArgumentException.class, () -> Tensor.of(new int[] {-1}, new float[0]));
         assertThrows(IllegalArgumentException.class, () -> Tensor.of(new int[] {2, 2}, new float[] {1, 2, 3}));
         assertThrows(IllegalArgumentException.class, () -> Tensor.of(new int[] {65536, 65536}, new float[0]));
+        IllegalArgumentException negativeAfterOverflow = assertThrows(
+                IllegalArgumentException.class, () -> Tensor.of(new int[] {65536, 65536, -1}, new float[0]));
+        assertTrue(negativeAfterOverflow.getMessage().contains("負の長さ"));
     }
 
     /// {@summary `get`が，不正な添字に対して例外を投げることを確かめる．}
@@ -119,9 +121,7 @@ class TensorTest {
         assertThrows(IndexOutOfBoundsException.class, () -> t.get(-1, 0));
     }
 
-    // ブロードキャスト
-
-    /// {@summary 1次元のテンソルを，2次元の各行に繰り返して広げられることを確かめる．}
+    /// {@summary 次元数1のテンソルを，次元数2のテンソルの各行に繰り返して広げられることを確かめる．}
     @Test
     void broadcastVectorToRows() {
         Tensor t = Tensor.of(new int[] {3}, new float[] {1, 2, 3}).broadcastTo(2, 3);
@@ -136,7 +136,7 @@ class TensorTest {
         assertArrayEquals(new float[] {1, 1, 1, 2, 2, 2}, t.toArray());
     }
 
-    /// {@summary スカラーを2次元のテンソルに広げられることを確かめる．}
+    /// {@summary スカラーを次元数2のテンソルに広げられることを確かめる．}
     @Test
     void broadcastScalar() {
         Tensor t = Tensor.scalar(4).broadcastTo(2, 2);
@@ -196,8 +196,6 @@ class TensorTest {
         assertThrows(IllegalArgumentException.class, () -> t.broadcastTo(-1));
         assertThrows(IllegalArgumentException.class, () -> t.broadcastTo(65536, 65536));
     }
-
-    // 要素ごとの二項演算
 
     /// {@summary `add`が要素ごとの和を返すことを確かめる．}
     @Test
@@ -307,8 +305,6 @@ class TensorTest {
         assertThrows(IllegalArgumentException.class, () -> a.maximum(row));
         assertThrows(NullPointerException.class, () -> a.add(null));
     }
-
-    // 要素ごとの単項演算
 
     /// {@summary `negate`が要素ごとに符号を反転することを確かめる．}
     @Test

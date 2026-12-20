@@ -7,7 +7,7 @@ import java.util.Objects;
 ///
 /// テンソルは不変である．作った後に形状と要素の値は変わらず，演算は常に新しいテンソルを返す．
 ///
-/// 形状は，各次元の長さを並べたものである．次元数0の形状`()`は，要素を1個持つスカラーを表す．長さ0の次元を持つ形状は，要素を持たない．
+/// 形状は，各次元の長さを並べたものである．次元の個数を次元数と呼ぶ．次元数0の形状`()`は，要素を1個持つスカラーを表す．長さ0の次元を持つ形状は，要素を持たない．
 public final class Tensor {
 
     /// {@summary プログラム全体で使うデバイスの設定．}
@@ -15,12 +15,12 @@ public final class Tensor {
 
     /// {@summary 各次元の長さ．}
     ///
-    /// 外へは複製だけを渡し，書き換えない．
+    /// このクラスは，作った後にこの配列を書き換えず，外へは複製だけを渡す．このため，演算の結果のテンソルとこの配列を共有してよい．
     private final int[] shape;
 
     /// {@summary 要素の値．}
     ///
-    /// [#of(int[], float[])]の`values`と同じ順に並べる．外へは複製だけを渡し，書き換えない．
+    /// [#of(int\[\], float\[\])]の`values`と同じ順に並べる．このクラスは，作った後にこの配列を書き換えず，外へは複製だけを渡す．
     private final float[] values;
 
     /// {@summary 形状と要素の配列をそのまま持つテンソルを作る．}
@@ -113,7 +113,7 @@ public final class Tensor {
 
     /// {@summary すべての要素の値を並べた配列を返す．}
     ///
-    /// @return 要素の値の配列の複製．[#of(int[], float[])]の`values`と同じ順に並ぶ
+    /// @return 要素の値の配列の複製．[#of(int\[\], float\[\])]の`values`と同じ順に並ぶ
     public float[] toArray() {
         return this.values.clone();
     }
@@ -127,7 +127,7 @@ public final class Tensor {
     ///
     /// 長さ1の次元は，その要素を繰り返して指定した長さに広げる．返すテンソルは，広げた後のすべての要素を持つ．
     ///
-    /// 形状が違うテンソルどうしの要素ごとの演算([#add(Tensor)]など)は，先にこのメソッドで形状をそろえて行う．スカラーとの演算は，[#scalar(float)]で作ったテンソルをこのメソッドで広げて行う．
+    /// スカラーとの要素ごとの演算([#add(Tensor)]など)は，[#scalar(float)]で作ったテンソルをこのメソッドで広げて行う．
     ///
     /// @param targetShape 広げた後の形状
     /// @return 広げたテンソル
@@ -274,7 +274,7 @@ public final class Tensor {
     /// @throws IllegalArgumentException 負の長さがある場合，要素の数が`int`の範囲を超える場合
     private static int sizeOf(int[] shape) {
 
-        // 長さ0の次元を除いて，各次元の長さを掛けていく．途中で`int`の範囲を超えても，長さ0の次元があれば要素の数は0なので，超えたことを記録して最後まで調べる
+        // 長さ0の次元の有無と範囲の超過を記録しながら，長さ0でない次元の長さを掛ける
         int size = 1;
         boolean hasZero = false;
         boolean overflow = false;
