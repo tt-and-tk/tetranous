@@ -2,17 +2,17 @@ package tetranous.tensor;
 
 import java.util.Objects;
 
-/// {@summary デバイスの設定を1つ持つ．}
+/// {@summary デバイスの設定を1つ持つ．}  
 final class DeviceSetting {
 
-    /// {@summary 設定されたデバイス．未設定なら`null`．}
+    /// {@summary 設定されたデバイス．未設定なら`null`．}  
     private volatile Device device;
 
-    /// {@summary デバイスを設定する．}
+    /// {@summary デバイスを設定する．}  
     ///
-    /// @param device 設定するデバイス
-    /// @throws NullPointerException `device`が`null`の場合
-    /// @throws IllegalStateException 既に別のデバイスが設定されている場合
+    /// @param device 設定するデバイス  
+    /// @throws NullPointerException `device`が`null`の場合  
+    /// @throws IllegalStateException 既に別のデバイスが設定されている場合  
     synchronized void set(Device device) {
         Objects.requireNonNull(device, "device");
 
@@ -25,10 +25,10 @@ final class DeviceSetting {
         }
     }
 
-    /// {@summary 設定されたデバイスを返す．}
+    /// {@summary 設定されたデバイスを返す．}  
     ///
-    /// @return 設定されたデバイス
-    /// @throws IllegalStateException デバイスが設定されていない場合
+    /// @return 設定されたデバイス  
+    /// @throws IllegalStateException デバイスが設定されていない場合  
     Device get() {
         Device current = this.device;
 
