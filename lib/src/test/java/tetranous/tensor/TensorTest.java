@@ -734,17 +734,17 @@ class TensorTest {
     void matrixMultiplyWithLengthOneDimensions() {
         Tensor row = Tensor.of(new int[] {1, 3}, new float[] {1, 2, 3});
         Tensor column = Tensor.of(new int[] {3, 1}, new float[] {4, 5, 6});
-        Tensor inner = row.matrixMultiply(column);
-        Assertions.assertArrayEquals(new int[] {1, 1}, inner.shape());
-        Assertions.assertArrayEquals(new float[] {32}, inner.toArray());
-        Tensor outer = column.matrixMultiply(row);
-        Assertions.assertArrayEquals(new int[] {3, 3}, outer.shape());
-        Assertions.assertArrayEquals(new float[] {4, 8, 12, 5, 10, 15, 6, 12, 18}, outer.toArray());
+        Tensor rowTimesColumn = row.matrixMultiply(column);
+        Assertions.assertArrayEquals(new int[] {1, 1}, rowTimesColumn.shape());
+        Assertions.assertArrayEquals(new float[] {32}, rowTimesColumn.toArray());
+        Tensor columnTimesRow = column.matrixMultiply(row);
+        Assertions.assertArrayEquals(new int[] {3, 3}, columnTimesRow.shape());
+        Assertions.assertArrayEquals(new float[] {4, 8, 12, 5, 10, 15, 6, 12, 18}, columnTimesRow.toArray());
     }
 
     /// {@summary `matrixMultiply`は，`k`が0なら，すべての要素が0の，形状`(m, n)`のテンソルを返す．}  
     @Test
-    void matrixMultiplyWithZeroInnerLength() {
+    void matrixMultiplyWithZeroK() {
         Tensor a = Tensor.of(new int[] {2, 0}, new float[0]);
         Tensor b = Tensor.of(new int[] {0, 3}, new float[0]);
         Tensor result = a.matrixMultiply(b);
@@ -754,7 +754,7 @@ class TensorTest {
 
     /// {@summary `matrixMultiply`は，`m`か`n`が0なら，要素を持たない，形状`(m, n)`のテンソルを返す．}  
     @Test
-    void matrixMultiplyWithZeroOuterLength() {
+    void matrixMultiplyWithZeroMOrN() {
         Tensor empty = Tensor.of(new int[] {0, 2}, new float[0]);
         Tensor b = Tensor.of(new int[] {2, 3}, new float[] {1, 2, 3, 4, 5, 6});
         Tensor noRows = empty.matrixMultiply(b);
@@ -816,7 +816,7 @@ class TensorTest {
         Assertions.assertArrayEquals(new float[] {3, 4}, b.toArray());
     }
 
-    /// {@summary `matrixMultiply`は，`null`，次元数が2でないテンソル，内側の長さが違うテンソル，`int`の範囲を超える結果の要素の数に対して，例外を投げる．}  
+    /// {@summary `matrixMultiply`は，`other`が`null`の場合，このテンソルか`other`の次元数が2でない場合，このテンソルの次元1の長さと`other`の次元0の長さが違う場合，結果の要素の数が`int`の範囲を超える場合に，例外を投げる．}  
     @Test
     void matrixMultiplyRejectsInvalidOperands() {
         Tensor matrix = Tensor.of(new int[] {2, 2}, new float[] {1, 2, 3, 4});

@@ -477,16 +477,16 @@ public final class Tensor {
         // どちらかの次元数が2でなければ，例外を投げる
         if (this.shape.length != 2 || other.shape.length != 2) {
             throw new IllegalArgumentException(
-                    "次元数2のテンソルどうしだけの行列積を求められ，形状" + Arrays.toString(this.shape) + "と"
+                    "行列積は次元数2のテンソルどうしだけで求められ，形状" + Arrays.toString(this.shape) + "と"
                             + Arrays.toString(other.shape) + "の行列積は求められない");
         }
 
         int rows = this.shape[0];
-        int inner = this.shape[1];
+        int terms = this.shape[1];
         int columns = other.shape[1];
 
-        // 内側の長さが違えば，例外を投げる
-        if (other.shape[0] != inner) {
+        // このテンソルの次元1の長さとotherの次元0の長さが違えば，例外を投げる
+        if (other.shape[0] != terms) {
             throw new IllegalArgumentException(
                     "形状" + Arrays.toString(this.shape) + "の次元1の長さと，形状" + Arrays.toString(other.shape)
                             + "の次元0の長さが違う");
@@ -496,16 +496,16 @@ public final class Tensor {
         float[] result = new float[Tensor.sizeOf(resultShape)];
 
         // 結果が要素を持たないか，足す積が無ければ，0の要素を返す
-        if (result.length == 0 || inner == 0) {
+        if (result.length == 0 || terms == 0) {
             return new Tensor(resultShape, result);
         }
 
         // 結果の各位置について，p = 0の積を初めの値とし，pの小さい順に積を足す
         for (int i = 0; i < rows; i++) {
             for (int j = 0; j < columns; j++) {
-                float accumulated = this.values[i * inner] * other.values[j];
-                for (int p = 1; p < inner; p++) {
-                    accumulated += this.values[i * inner + p] * other.values[p * columns + j];
+                float accumulated = this.values[i * terms] * other.values[j];
+                for (int p = 1; p < terms; p++) {
+                    accumulated += this.values[i * terms + p] * other.values[p * columns + j];
                 }
                 result[i * columns + j] = accumulated;
             }
