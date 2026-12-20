@@ -566,9 +566,9 @@ class TensorTest {
         Assertions.assertThrows(ArithmeticException.class, overflow::mean);
     }
 
-    /// {@summary `sum`と`mean`は，次元の添字の小さい順に`float`のまま足す．}  
+    /// {@summary `sum`と`mean`は，次元の添字の小さい順に足す．}  
     @Test
-    void sumAccumulatesInFloatInOrder() {
+    void sumAccumulatesInOrder() {
 
         // 2^24に1を足しても，floatでは2^24のまま変わらない
         Tensor largeFirst = Tensor.of(new int[] {3}, new float[] {16777216f, 1f, 1f});
@@ -766,9 +766,9 @@ class TensorTest {
         Assertions.assertArrayEquals(new float[0], noColumns.toArray());
     }
 
-    /// {@summary `matrixMultiply`は，積を`p`の小さい順に`float`のまま足す．}  
+    /// {@summary `matrixMultiply`は，積を`p`の小さい順に足す．}  
     @Test
-    void matrixMultiplyAccumulatesInFloatInOrder() {
+    void matrixMultiplyAccumulatesInOrder() {
         Tensor ones = Tensor.of(new int[] {3, 1}, new float[] {1, 1, 1});
 
         // 2^24に1を足しても，floatでは2^24のまま変わらない
@@ -785,7 +785,7 @@ class TensorTest {
         Assertions.assertArrayEquals(new float[] {16777216f, 16777218f}, row.matrixMultiply(columns).toArray());
     }
 
-    /// {@summary `matrixMultiply`は，各積を`float`に丸めてから足す．}  
+    /// {@summary `matrixMultiply`は，積と和の計算の1回ごとに結果を`float`に丸める．}  
     @Test
     void matrixMultiplyRoundsEachProductToFloat() {
 
