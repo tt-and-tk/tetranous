@@ -92,7 +92,7 @@ class TensorTest {
         Assertions.assertArrayEquals(new float[] {1, 2}, t.toArray());
     }
 
-    /// {@summary `of`は，`null`の引数，負の長さ，`int`の範囲を超える要素の数，形状に合わない値の個数に対して，例外を投げる．}  
+    /// {@summary `of`は，`null`の引数，負の長さ，`int`の範囲を超える要素の数，形状に合わない値の個数，NaNの値に対して，例外を投げる．}  
     @Test
     void ofRejectsInvalidArguments() {
         Assertions.assertThrows(NullPointerException.class, () -> Tensor.of(null, new float[0]));
@@ -103,6 +103,21 @@ class TensorTest {
         IllegalArgumentException negativeAfterOverflow = Assertions.assertThrows(
                 IllegalArgumentException.class, () -> Tensor.of(new int[] {65536, 65536, -1}, new float[0]));
         Assertions.assertTrue(negativeAfterOverflow.getMessage().contains("負の長さ"));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> Tensor.of(new int[] {2}, new float[] {1, Float.NaN}));
+    }
+
+    /// {@summary `scalar`は，NaNの値に対して例外を投げる．}  
+    @Test
+    void scalarRejectsNaN() {
+        Assertions.assertThrows(IllegalArgumentException.class, () -> Tensor.scalar(Float.NaN));
+    }
+
+    /// {@summary 無限大は，要素として持てる．}  
+    @Test
+    void infinitiesAreAllowed() {
+        Tensor t = Tensor.of(new int[] {2}, new float[] {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY});
+        Assertions.assertArrayEquals(new float[] {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY}, t.toArray());
+        Assertions.assertEquals(Float.NEGATIVE_INFINITY, Tensor.scalar(Float.NEGATIVE_INFINITY).get());
     }
 
     /// {@summary `get`は，`null`，次元数と違う個数の添字，範囲外の添字に対して，例外を投げる．}  
@@ -335,13 +350,27 @@ class TensorTest {
         Assertions.assertArrayEquals(new float[] {2, 0.25f, -3}, a.divide(b).toArray());
     }
 
-    /// {@summary `divide`で0で割った要素は，IEEE 754の規則に従って無限大かNaNになる．}  
+    /// {@summary `divide`で0でない値を0で割った要素は，IEEE 754の規則に従って無限大になる．}  
     @Test
-    void divideByZeroFollowsIeee754() {
-        Tensor a = Tensor.of(new int[] {3}, new float[] {1, -1, 0});
-        Tensor b = Tensor.of(new int[] {3}, new float[] {0, 0, 0});
+    void divideNonZeroByZeroIsInfinity() {
+        Tensor a = Tensor.of(new int[] {2}, new float[] {1, -1});
+        Tensor b = Tensor.of(new int[] {2}, new float[] {0, 0});
         Assertions.assertArrayEquals(
-                new float[] {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NaN}, a.divide(b).toArray());
+                new float[] {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY}, a.divide(b).toArray());
+    }
+
+    /// {@summary 二項演算は，結果の要素にNaNが生じる場合に例外を投げる．}  
+    @Test
+    void binaryOperationsRejectNaNResults() {
+        Tensor infinity = Tensor.of(new int[] {1}, new float[] {Float.POSITIVE_INFINITY});
+        Tensor negativeInfinity = Tensor.of(new int[] {1}, new float[] {Float.NEGATIVE_INFINITY});
+        Tensor zero = Tensor.of(new int[] {1}, new float[] {0});
+        Assertions.assertThrows(ArithmeticException.class, () -> infinity.add(negativeInfinity));
+        Assertions.assertThrows(ArithmeticException.class, () -> infinity.subtract(infinity));
+        Assertions.assertThrows(ArithmeticException.class, () -> negativeInfinity.subtract(negativeInfinity));
+        Assertions.assertThrows(ArithmeticException.class, () -> zero.multiply(infinity));
+        Assertions.assertThrows(ArithmeticException.class, () -> zero.divide(zero));
+        Assertions.assertThrows(ArithmeticException.class, () -> infinity.divide(negativeInfinity));
     }
 
     /// {@summary `maximum`は，要素ごとの大きいほうの値を返す．}  
@@ -352,12 +381,12 @@ class TensorTest {
         Assertions.assertArrayEquals(new float[] {3, 5, -2}, a.maximum(b).toArray());
     }
 
-    /// {@summary `maximum`の結果は，どちらかの要素がNaNならNaNになる．}  
+    /// {@summary `maximum`は，`0`と`-0`では順によらず`0`を返す．}  
     @Test
-    void maximumPropagatesNaN() {
-        Tensor a = Tensor.of(new int[] {2}, new float[] {Float.NaN, 1});
-        Tensor b = Tensor.of(new int[] {2}, new float[] {1, Float.NaN});
-        Assertions.assertArrayEquals(new float[] {Float.NaN, Float.NaN}, a.maximum(b).toArray());
+    void maximumOfSignedZeros() {
+        Tensor a = Tensor.of(new int[] {2}, new float[] {-0f, 0f});
+        Tensor b = Tensor.of(new int[] {2}, new float[] {0f, -0f});
+        Assertions.assertArrayEquals(new float[] {0f, 0f}, a.maximum(b).toArray());
     }
 
     /// {@summary スカラーを広げたテンソルとの演算は，各要素とスカラーの演算になる．}  
@@ -445,10 +474,248 @@ class TensorTest {
         Assertions.assertEquals((float) Math.log(10), t.get(2), 1e-6f);
     }
 
-    /// {@summary `log`は，0に対して負の無限大を，負の値に対してNaNを返す．}  
+    /// {@summary `log`は，0に対して負の無限大を返す．}  
     @Test
-    void logOfZeroAndNegative() {
-        Tensor t = Tensor.of(new int[] {2}, new float[] {0, -1}).log();
-        Assertions.assertArrayEquals(new float[] {Float.NEGATIVE_INFINITY, Float.NaN}, t.toArray());
+    void logOfZero() {
+        Tensor t = Tensor.of(new int[] {1}, new float[] {0}).log();
+        Assertions.assertArrayEquals(new float[] {Float.NEGATIVE_INFINITY}, t.toArray());
+    }
+
+    /// {@summary `log`は，負の要素に対して例外を投げる．}  
+    @Test
+    void logRejectsNegative() {
+        Tensor t = Tensor.of(new int[] {2}, new float[] {1, -1});
+        Assertions.assertThrows(ArithmeticException.class, t::log);
+    }
+
+    /// {@summary `sum`は，指定した次元に沿った和を，その次元の長さを1にした形状で返す．}  
+    @Test
+    void sumAlongDimension() {
+        Tensor t = Tensor.of(new int[] {2, 3}, new float[] {1, 2, 3, 4, 5, 6});
+        Tensor rows = t.sum(1);
+        Assertions.assertArrayEquals(new int[] {2, 1}, rows.shape());
+        Assertions.assertArrayEquals(new float[] {6, 15}, rows.toArray());
+        Tensor columns = t.sum(0);
+        Assertions.assertArrayEquals(new int[] {1, 3}, columns.shape());
+        Assertions.assertArrayEquals(new float[] {5, 7, 9}, columns.toArray());
+    }
+
+    /// {@summary `sum`は，次元数3のテンソルの真ん中の次元に沿っても，同じ添字の組の要素を足す．}  
+    @Test
+    void sumAlongMiddleDimension() {
+        Tensor t = Tensor.of(new int[] {2, 3, 2}, new float[] {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11});
+        Tensor result = t.sum(1);
+        Assertions.assertArrayEquals(new int[] {2, 1, 2}, result.shape());
+        Assertions.assertArrayEquals(new float[] {6, 9, 24, 27}, result.toArray());
+    }
+
+    /// {@summary 引数の無い`sum`は，すべての要素の和を形状`()`で返す．}  
+    @Test
+    void sumOfAllElements() {
+        Tensor t = Tensor.of(new int[] {2, 3}, new float[] {1, 2, 3, 4, 5, 6});
+        Assertions.assertArrayEquals(new int[0], t.sum().shape());
+        Assertions.assertEquals(21, t.sum().get());
+        Assertions.assertEquals(7, Tensor.scalar(7).sum().get());
+    }
+
+    /// {@summary 長さ0の次元に沿った和と，要素の無いテンソルのすべての要素の和は，0である．}  
+    @Test
+    void sumOfZeroLengthIsZero() {
+        Tensor t = Tensor.of(new int[] {2, 0}, new float[0]);
+        Tensor rows = t.sum(1);
+        Assertions.assertArrayEquals(new int[] {2, 1}, rows.shape());
+        Assertions.assertArrayEquals(new float[] {0, 0}, rows.toArray());
+        Tensor columns = t.sum(0);
+        Assertions.assertArrayEquals(new int[] {1, 0}, columns.shape());
+        Assertions.assertArrayEquals(new float[0], columns.toArray());
+        Assertions.assertEquals(0, t.sum().get());
+    }
+
+    /// {@summary 要素の無いテンソルの集約は，ほかの次元の長さの積が`int`の範囲を超えても，要素の無い結果を返す．}  
+    @Test
+    void reduceEmptyTensorWithLargeDimensions() {
+        Tensor t = Tensor.of(new int[] {Integer.MAX_VALUE, 2, 0}, new float[0]);
+        Assertions.assertArrayEquals(new int[] {Integer.MAX_VALUE, 1, 0}, t.sum(1).shape());
+        Assertions.assertArrayEquals(new int[] {Integer.MAX_VALUE, 1, 0}, t.max(1).shape());
+        Assertions.assertArrayEquals(new int[] {Integer.MAX_VALUE, 1, 0}, t.mean(1).shape());
+        Assertions.assertArrayEquals(new int[0], t.argmax(1));
+    }
+
+    /// {@summary `sum`は，結果の要素の数が`int`の範囲を超える場合に例外を投げる．}  
+    @Test
+    void sumRejectsTooLargeResult() {
+        Tensor t = Tensor.of(new int[] {65536, 0, 65536}, new float[0]);
+        Assertions.assertThrows(IllegalArgumentException.class, () -> t.sum(1));
+    }
+
+    /// {@summary `sum`は，足す途中で正の無限大と負の無限大の和が生じる場合に例外を投げる．}  
+    @Test
+    void sumRejectsNaNResult() {
+        Tensor infinities = Tensor.of(new int[] {2}, new float[] {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY});
+        Assertions.assertThrows(ArithmeticException.class, () -> infinities.sum(0));
+        Assertions.assertThrows(ArithmeticException.class, infinities::sum);
+        Tensor overflow = Tensor.of(new int[] {3}, new float[] {3e38f, 3e38f, Float.NEGATIVE_INFINITY});
+        Assertions.assertThrows(ArithmeticException.class, overflow::sum);
+    }
+
+    /// {@summary `mean`は，足す途中で正の無限大と負の無限大の和が生じる場合に例外を投げる．}  
+    @Test
+    void meanRejectsNaNResult() {
+        Tensor overflow = Tensor.of(new int[] {3}, new float[] {3e38f, 3e38f, Float.NEGATIVE_INFINITY});
+        Assertions.assertThrows(ArithmeticException.class, () -> overflow.mean(0));
+        Assertions.assertThrows(ArithmeticException.class, overflow::mean);
+    }
+
+    /// {@summary `sum`と`mean`は，次元の添字の小さい順に`float`のまま足す．}  
+    @Test
+    void sumAccumulatesInFloatInOrder() {
+
+        // 2^24に1を足しても，floatでは2^24のまま変わらない
+        Tensor largeFirst = Tensor.of(new int[] {3}, new float[] {16777216f, 1f, 1f});
+        Assertions.assertEquals(16777216f, largeFirst.sum().get());
+        Assertions.assertEquals(16777216f / 3, largeFirst.mean().get());
+
+        // 先に1どうしを足すと，2^24に2を足すことになり，floatで表せる
+        Tensor largeLast = Tensor.of(new int[] {3}, new float[] {1f, 1f, 16777216f});
+        Assertions.assertEquals(16777218f, largeLast.sum().get());
+
+        // 先頭でない次元に沿っても，その次元の添字の小さい順に足す
+        Tensor columns = Tensor.of(new int[] {3, 2}, new float[] {16777216f, 1f, 1f, 1f, 1f, 16777216f});
+        Assertions.assertArrayEquals(new float[] {16777216f, 16777218f}, columns.sum(0).toArray());
+    }
+
+    /// {@summary `mean`は，指定した次元に沿った平均を，その次元の長さを1にした形状で返す．}  
+    @Test
+    void meanAlongDimension() {
+        Tensor t = Tensor.of(new int[] {2, 3}, new float[] {1, 2, 3, 4, 5, 6});
+        Tensor rows = t.mean(1);
+        Assertions.assertArrayEquals(new int[] {2, 1}, rows.shape());
+        Assertions.assertArrayEquals(new float[] {2, 5}, rows.toArray());
+        Tensor columns = t.mean(0);
+        Assertions.assertArrayEquals(new int[] {1, 3}, columns.shape());
+        Assertions.assertArrayEquals(new float[] {2.5f, 3.5f, 4.5f}, columns.toArray());
+    }
+
+    /// {@summary 引数の無い`mean`は，すべての要素の平均を形状`()`で返す．}  
+    @Test
+    void meanOfAllElements() {
+        Tensor t = Tensor.of(new int[] {2, 2}, new float[] {1, 2, 3, 6});
+        Assertions.assertArrayEquals(new int[0], t.mean().shape());
+        Assertions.assertEquals(3, t.mean().get());
+        Assertions.assertEquals(7, Tensor.scalar(7).mean().get());
+    }
+
+    /// {@summary `max`は，指定した次元に沿った最大値を，その次元の長さを1にした形状で返す．}  
+    @Test
+    void maxAlongDimension() {
+        Tensor t = Tensor.of(new int[] {2, 3}, new float[] {1, 5, 3, 6, -2, 4});
+        Tensor rows = t.max(1);
+        Assertions.assertArrayEquals(new int[] {2, 1}, rows.shape());
+        Assertions.assertArrayEquals(new float[] {5, 6}, rows.toArray());
+        Tensor columns = t.max(0);
+        Assertions.assertArrayEquals(new int[] {1, 3}, columns.shape());
+        Assertions.assertArrayEquals(new float[] {6, 5, 4}, columns.toArray());
+    }
+
+    /// {@summary `max`は，次元数3のテンソルの真ん中の次元に沿っても，同じ添字の組の要素の最大値を返す．}  
+    @Test
+    void maxAlongMiddleDimension() {
+        Tensor t = Tensor.of(new int[] {2, 3, 2}, new float[] {0, 9, 2, 3, 4, 5, 6, 7, 8, 1, 10, 11});
+        Tensor result = t.max(1);
+        Assertions.assertArrayEquals(new int[] {2, 1, 2}, result.shape());
+        Assertions.assertArrayEquals(new float[] {4, 9, 10, 11}, result.toArray());
+    }
+
+    /// {@summary `max`は，負の値と負の無限大だけの要素からも最大値を返す．}  
+    @Test
+    void maxOfNegativeValuesAndInfinity() {
+        Tensor t = Tensor.of(new int[] {3}, new float[] {-3, Float.NEGATIVE_INFINITY, -1});
+        Assertions.assertArrayEquals(new float[] {-1}, t.max(0).toArray());
+        Tensor infinities = Tensor.of(new int[] {2}, new float[] {Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY});
+        Assertions.assertEquals(Float.NEGATIVE_INFINITY, infinities.max().get());
+    }
+
+    /// {@summary `max`は，`==`で等しい値が複数あれば，添字が最も小さい要素の値を返す．}  
+    @Test
+    void maxReturnsFirstOfEqualValues() {
+        Tensor t = Tensor.of(new int[] {2, 2}, new float[] {-0f, 0f, 0f, -0f});
+        Assertions.assertArrayEquals(new float[] {-0f, 0f}, t.max(1).toArray());
+    }
+
+    /// {@summary 引数の無い`max`は，すべての要素の最大値を形状`()`で返す．}  
+    @Test
+    void maxOfAllElements() {
+        Tensor t = Tensor.of(new int[] {2, 3}, new float[] {1, 5, 3, 6, -2, 4});
+        Assertions.assertArrayEquals(new int[0], t.max().shape());
+        Assertions.assertEquals(6, t.max().get());
+        Assertions.assertEquals(7, Tensor.scalar(7).max().get());
+    }
+
+    /// {@summary `argmax`は，指定した次元に沿った最大値の，その次元での添字を，`max`の結果と同じ順に返す．}  
+    @Test
+    void argmaxAlongDimension() {
+        Tensor t = Tensor.of(new int[] {2, 3}, new float[] {1, 5, 3, 6, -2, 4});
+        Assertions.assertArrayEquals(new int[] {1, 0}, t.argmax(1));
+        Assertions.assertArrayEquals(new int[] {1, 0, 1}, t.argmax(0));
+    }
+
+    /// {@summary `argmax`は，次元数3のテンソルの真ん中の次元に沿っても，同じ添字の組の要素の最大値の添字を返す．}  
+    @Test
+    void argmaxAlongMiddleDimension() {
+        Tensor t = Tensor.of(new int[] {2, 3, 2}, new float[] {0, 9, 2, 3, 4, 5, 6, 7, 8, 1, 10, 11});
+        Assertions.assertArrayEquals(new int[] {2, 0, 2, 2}, t.argmax(1));
+    }
+
+    /// {@summary `argmax`は，`==`で等しい最大値が複数あれば，最も小さい添字を返す．}  
+    @Test
+    void argmaxReturnsFirstOfEqualValues() {
+        Tensor t = Tensor.of(new int[] {2, 3}, new float[] {2, 7, 7, -0f, 0f, -1});
+        Assertions.assertArrayEquals(new int[] {1, 0}, t.argmax(1));
+    }
+
+    /// {@summary 長さ1の次元に沿った`argmax`は，0を並べた配列を返す．}  
+    @Test
+    void argmaxAlongLengthOneDimension() {
+        Tensor t = Tensor.of(new int[] {3, 1}, new float[] {4, 5, 6});
+        Assertions.assertArrayEquals(new int[] {0, 0, 0}, t.argmax(1));
+    }
+
+    /// {@summary `mean`・`max`・`argmax`は，長さ0の次元に沿った場合と，要素の無いテンソルのすべての要素に対して，例外を投げる．}  
+    @Test
+    void reductionsRejectZeroLength() {
+        Tensor t = Tensor.of(new int[] {2, 0}, new float[0]);
+        Assertions.assertThrows(IllegalArgumentException.class, () -> t.mean(1));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> t.max(1));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> t.argmax(1));
+        Assertions.assertThrows(IllegalArgumentException.class, t::mean);
+        Assertions.assertThrows(IllegalArgumentException.class, t::max);
+        Tensor large = Tensor.of(new int[] {65536, 0, 65536}, new float[0]);
+        Assertions.assertThrows(IllegalArgumentException.class, () -> large.mean(1));
+    }
+
+    /// {@summary 次元を指定する集約は，範囲外の次元に対して例外を投げる．}  
+    @Test
+    void reductionsRejectInvalidDimension() {
+        Tensor t = Tensor.of(new int[] {2, 3}, new float[] {1, 2, 3, 4, 5, 6});
+        Tensor scalar = Tensor.scalar(1);
+        Assertions.assertThrows(IndexOutOfBoundsException.class, () -> t.sum(-1));
+        Assertions.assertThrows(IndexOutOfBoundsException.class, () -> t.sum(2));
+        Assertions.assertThrows(IndexOutOfBoundsException.class, () -> t.mean(2));
+        Assertions.assertThrows(IndexOutOfBoundsException.class, () -> t.max(-1));
+        Assertions.assertThrows(IndexOutOfBoundsException.class, () -> t.argmax(2));
+        Assertions.assertThrows(IndexOutOfBoundsException.class, () -> scalar.sum(0));
+        Assertions.assertThrows(IndexOutOfBoundsException.class, () -> scalar.argmax(0));
+    }
+
+    /// {@summary 集約は，元のテンソルを書き換えない．}  
+    @Test
+    void reductionsDoNotChangeOperand() {
+        Tensor t = Tensor.of(new int[] {2, 2}, new float[] {1, 2, 3, 4});
+        t.sum(0);
+        t.mean();
+        t.max(1);
+        t.argmax(0);
+        Assertions.assertArrayEquals(new int[] {2, 2}, t.shape());
+        Assertions.assertArrayEquals(new float[] {1, 2, 3, 4}, t.toArray());
     }
 }

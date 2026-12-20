@@ -7,7 +7,9 @@ import java.util.Objects;
 ///
 /// テンソルは不変である．作った後に形状と要素の値は変わらず，演算は常に新しいテンソルを返す．  
 ///
-/// 形状は，各次元の長さを並べたものである．次元の個数を次元数と呼ぶ．次元数0の形状`()`は，要素を1個持つスカラーを表す．長さ0の次元を持つ形状は，要素を持たない．  
+/// 形状は，各次元の長さを並べたものである．次元数0の形状`()`は，要素を1個持つスカラーを表す．長さ0の次元を持つ形状は，要素を持たない．  
+///
+/// 要素はNaNにならない．NaNを指定してテンソルを作ることはできず，演算の結果にNaNが生じる場合は[ArithmeticException]が投げられる．正と負の無限大は，要素として持てる．  
 public final class Tensor {
 
     /// {@summary プログラム全体で使うデバイスの設定．}  
@@ -25,11 +27,18 @@ public final class Tensor {
 
     /// {@summary 形状と要素の配列をそのまま持つテンソルを作る．}  
     ///
-    /// 引数の配列は複製せずに持つので，呼び出し側は渡した後に配列を書き換えない．  
+    /// 引数の配列は複製せずに持つので，呼び出し側は渡した後に配列を書き換えない．すべてのテンソルはこのコンストラクタで作るので，要素にNaNが無いことをここで確かめる．  
     ///
     /// @param shape 検査済みの形状  
     /// @param values 要素の数が`shape`に合う配列  
+    /// @throws ArithmeticException `values`にNaNがある場合  
     private Tensor(int[] shape, float[] values) {
+
+        // NaNの要素があれば，例外を投げる
+        if (Tensor.containsNaN(values)) {
+            throw new ArithmeticException("演算の結果にNaNが生じた");
+        }
+
         this.shape = shape;
         this.values = values;
     }
@@ -51,7 +60,7 @@ public final class Tensor {
     /// @param values 要素の値．行優先の順，つまり最後の次元の添字が最も速く変わる順に並べる．形状`(2, 3)`では，添字`(0, 0)`，`(0, 1)`，`(0, 2)`，`(1, 0)`，`(1, 1)`，`(1, 2)`の要素の順である．引数の配列は複製される  
     /// @return 作ったテンソル  
     /// @throws NullPointerException `shape`か`values`が`null`の場合  
-    /// @throws IllegalArgumentException 形状に負の長さがある場合，要素の数が`int`の範囲を超える場合，`values`の長さが形状の要素の数と違う場合  
+    /// @throws IllegalArgumentException 形状に負の長さがある場合，要素の数が`int`の範囲を超える場合，`values`の長さが形状の要素の数と違う場合，`values`にNaNがある場合  
     /// @throws IllegalStateException デバイスが設定されていない場合([#setDevice(Device)]を参照)  
     public static Tensor of(int[] shape, float[] values) {
         Objects.requireNonNull(shape, "shape");
@@ -65,6 +74,11 @@ public final class Tensor {
                     "valuesの長さ" + values.length + "が，形状" + Arrays.toString(shape) + "の要素の数" + size + "と違う");
         }
 
+        // NaNの値があれば，例外を投げる
+        if (Tensor.containsNaN(values)) {
+            throw new IllegalArgumentException("valuesにNaNがある");
+        }
+
         return new Tensor(shape.clone(), values.clone());
     }
 
@@ -72,9 +86,16 @@ public final class Tensor {
     ///
     /// @param value 要素の値  
     /// @return 作ったテンソル  
+    /// @throws IllegalArgumentException `value`がNaNの場合  
     /// @throws IllegalStateException デバイスが設定されていない場合([#setDevice(Device)]を参照)  
     public static Tensor scalar(float value) {
         Tensor.requireDevice();
+
+        // NaNなら，例外を投げる
+        if (Float.isNaN(value)) {
+            throw new IllegalArgumentException("valueがNaNである");
+        }
+
         return new Tensor(new int[0], new float[] {value});
     }
 
@@ -244,6 +265,7 @@ public final class Tensor {
     /// @return 要素ごとに`this + other`を計算したテンソル  
     /// @throws NullPointerException `other`が`null`の場合  
     /// @throws IllegalArgumentException 形状が違う場合  
+    /// @throws ArithmeticException 正の無限大と負の無限大を足す要素がある場合  
     public Tensor add(Tensor other) {
         return this.combine(other, (a, b) -> a + b);
     }
@@ -254,6 +276,7 @@ public final class Tensor {
     /// @return 要素ごとに`this - other`を計算したテンソル  
     /// @throws NullPointerException `other`が`null`の場合  
     /// @throws IllegalArgumentException 形状が違う場合  
+    /// @throws ArithmeticException 同じ符号の無限大どうしを引く要素がある場合  
     public Tensor subtract(Tensor other) {
         return this.combine(other, (a, b) -> a - b);
     }
@@ -264,25 +287,27 @@ public final class Tensor {
     /// @return 要素ごとに`this * other`を計算したテンソル  
     /// @throws NullPointerException `other`が`null`の場合  
     /// @throws IllegalArgumentException 形状が違う場合  
+    /// @throws ArithmeticException 0と無限大を掛ける要素がある場合  
     public Tensor multiply(Tensor other) {
         return this.combine(other, (a, b) -> a * b);
     }
 
     /// {@summary 要素ごとの商を返す．}  
     ///
-    /// 0で割った要素は，IEEE 754の規則に従って無限大かNaNになる．  
+    /// 0でない値を0で割った要素は，IEEE 754の規則に従って無限大になる．  
     ///
     /// @param other 割るテンソル．形状がこのテンソルと同じであること．形状が違う場合は，先に[#broadcastTo(int...)]でそろえる  
     /// @return 要素ごとに`this / other`を計算したテンソル  
     /// @throws NullPointerException `other`が`null`の場合  
     /// @throws IllegalArgumentException 形状が違う場合  
+    /// @throws ArithmeticException 0を0で割る要素か，無限大を無限大で割る要素がある場合  
     public Tensor divide(Tensor other) {
         return this.combine(other, (a, b) -> a / b);
     }
 
     /// {@summary 要素ごとの大きいほうの値を返す．}  
     ///
-    /// どちらかの要素がNaNであれば，結果の要素はNaNになる．  
+    /// `0`と`-0`では，順によらず`0`を返す([Math#max(float, float)]と同じ)．  
     ///
     /// @param other 比べるテンソル．形状がこのテンソルと同じであること．形状が違う場合は，先に[#broadcastTo(int...)]でそろえる  
     /// @return 要素ごとに`this`と`other`の大きいほうを並べたテンソル  
@@ -308,11 +333,131 @@ public final class Tensor {
 
     /// {@summary 要素ごとの自然対数を返す．}  
     ///
-    /// 0の要素は負の無限大に，負の要素はNaNになる．  
+    /// 0の要素は負の無限大になる．  
     ///
     /// @return 要素ごとに`this`の自然対数を計算したテンソル  
+    /// @throws ArithmeticException 負の要素がある場合  
     public Tensor log() {
         return this.map(a -> (float) Math.log(a));
+    }
+
+    /// {@summary すべての要素の和を返す．}  
+    ///
+    /// 要素を行優先の順に`float`のまま足す．要素が無ければ0を返す．  
+    ///
+    /// @return 和を要素に持つ，形状`()`のテンソル  
+    /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
+    public Tensor sum() {
+        return this.reshape(this.values.length).sum(0).reshape();
+    }
+
+    /// {@summary 指定した次元に沿った和を返す．}  
+    ///
+    /// 指定した次元の長さを1にした形状のテンソルを返す．結果の各要素は，このテンソルのうち，指定した次元以外の添字が結果の要素と同じ要素すべての和である．形状`(2, 3)`のテンソルの`sum(1)`は，各行の和を並べた形状`(2, 1)`のテンソルである．  
+    ///
+    /// その次元の添字の小さい順に`float`のまま足す．その次元の長さが0なら，和は0である．  
+    ///
+    /// @param dimension 和をとる次元．0以上，次元数未満  
+    /// @return 和を要素に持つテンソル  
+    /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
+    /// @throws IllegalArgumentException 結果の要素の数が`int`の範囲を超える場合  
+    /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
+    public Tensor sum(int dimension) {
+        return this.reduce(dimension, (a, b) -> a + b);
+    }
+
+    /// {@summary すべての要素の平均を返す．}  
+    ///
+    /// [#sum()]の値を要素の数で割る．  
+    ///
+    /// @return 平均を要素に持つ，形状`()`のテンソル  
+    /// @throws IllegalArgumentException 要素が無い場合  
+    /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
+    public Tensor mean() {
+        this.requireElements();
+        return this.reshape(this.values.length).mean(0).reshape();
+    }
+
+    /// {@summary 指定した次元に沿った平均を返す．}  
+    ///
+    /// [#sum(int)]の各要素を，指定した次元の長さで割る．結果の形状は[#sum(int)]と同じである．  
+    ///
+    /// @param dimension 平均をとる次元．0以上，次元数未満  
+    /// @return 平均を要素に持つテンソル  
+    /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
+    /// @throws IllegalArgumentException 指定した次元の長さが0の場合  
+    /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
+    public Tensor mean(int dimension) {
+        this.requireNonZeroLength(dimension);
+        float length = this.shape[dimension];
+        return this.sum(dimension).map(a -> a / length);
+    }
+
+    /// {@summary すべての要素の最大値を返す．}  
+    ///
+    /// @return 最大値を要素に持つ，形状`()`のテンソル  
+    /// @throws IllegalArgumentException 要素が無い場合  
+    public Tensor max() {
+        this.requireElements();
+        return this.reshape(this.values.length).max(0).reshape();
+    }
+
+    /// {@summary 指定した次元に沿った最大値を返す．}  
+    ///
+    /// 指定した次元の長さを1にした形状のテンソルを返す．結果の各要素は，このテンソルのうち，指定した次元以外の添字が結果の要素と同じ要素すべての最大値である．形状`(2, 3)`のテンソルの`max(1)`は，各行の最大値を並べた形状`(2, 1)`のテンソルである．  
+    ///
+    /// 最大値が複数あれば，その次元の添字が最も小さい要素の値を返す．`0`と`-0`のように`==`で等しい値は同じ大きさとして扱うので，返す値の符号は添字の順で決まる．  
+    ///
+    /// @param dimension 最大値をとる次元．0以上，次元数未満  
+    /// @return 最大値を要素に持つテンソル  
+    /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
+    /// @throws IllegalArgumentException 指定した次元の長さが0の場合  
+    public Tensor max(int dimension) {
+        this.requireNonZeroLength(dimension);
+        return this.reduce(dimension, (a, b) -> b > a ? b : a);
+    }
+
+    /// {@summary 指定した次元に沿った最大値の，その次元での添字を返す．}  
+    ///
+    /// 最大値が複数あれば，最も小さい添字を返す．返した添字の位置にあるこのテンソルの要素は，[#max(int)]の結果の対応する要素と等しい．  
+    ///
+    /// @param dimension 最大値をとる次元．0以上，次元数未満  
+    /// @return 最大値の添字の配列．[#max(int)]の結果の[#toArray()]と同じ順に並ぶ．形状`(2, 3)`のテンソルの`argmax(1)`は，各行で最大の要素の列の添字を2つ並べた配列である  
+    /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
+    /// @throws IllegalArgumentException 指定した次元の長さが0の場合  
+    public int[] argmax(int dimension) {
+        this.requireNonZeroLength(dimension);
+
+        // 要素が無ければ，空の配列を返す．ほかの次元の長さの積がintの範囲を超えても，ループを回さないようにする
+        if (this.values.length == 0) {
+            return new int[0];
+        }
+
+        int length = this.shape[dimension];
+        int inner = this.innerSize(dimension);
+        int outer = this.values.length / (length * inner);
+
+        // 結果の各位置について，その次元の添字の小さい順に比べ，より大きい値を見つけたときだけ添字を更新する
+        int[] result = new int[outer * inner];
+        for (int o = 0; o < outer; o++) {
+            for (int i = 0; i < inner; i++) {
+                int base = o * length * inner + i;
+                float best = this.values[base];
+                int bestIndex = 0;
+                for (int k = 1; k < length; k++) {
+                    float value = this.values[base + k * inner];
+
+                    // より大きい値なら，値と添字を更新する
+                    if (value > best) {
+                        best = value;
+                        bestIndex = k;
+                    }
+                }
+                result[o * inner + i] = bestIndex;
+            }
+        }
+
+        return result;
     }
 
     /// {@summary デバイスが設定されていることを確かめる．}  
@@ -320,6 +465,21 @@ public final class Tensor {
     /// @throws IllegalStateException デバイスが設定されていない場合  
     private static void requireDevice() {
         Tensor.DEVICE_SETTING.get();
+    }
+
+    /// {@summary 配列にNaNがあるかを返す．}  
+    ///
+    /// @param values 調べる配列  
+    /// @return NaNがあれば`true`  
+    private static boolean containsNaN(float[] values) {
+
+        // 前から調べ，NaNを見つけた時点で返す
+        for (float value : values) {
+            if (Float.isNaN(value)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// {@summary 形状を検査し，要素の数を返す．}  
@@ -357,6 +517,89 @@ public final class Tensor {
         return size;
     }
 
+    /// {@summary 要素があることを確かめる．}  
+    ///
+    /// @throws IllegalArgumentException 要素が無い場合  
+    private void requireElements() {
+
+        // 要素が無ければ，例外を投げる
+        if (this.values.length == 0) {
+            throw new IllegalArgumentException("形状" + Arrays.toString(this.shape) + "のテンソルは要素を持たない");
+        }
+    }
+
+    /// {@summary 次元が範囲内にあり，その長さが0でないことを確かめる．}  
+    ///
+    /// @param dimension 確かめる次元  
+    /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
+    /// @throws IllegalArgumentException 指定した次元の長さが0の場合  
+    private void requireNonZeroLength(int dimension) {
+        Objects.checkIndex(dimension, this.shape.length);
+
+        // 次元の長さが0なら，例外を投げる
+        if (this.shape[dimension] == 0) {
+            throw new IllegalArgumentException(
+                    "形状" + Arrays.toString(this.shape) + "の次元" + dimension + "の長さが0である");
+        }
+    }
+
+    /// {@summary 指定した次元より後のすべての次元の長さの積を返す．}  
+    ///
+    /// 呼び出し側は，積が`int`の範囲に収まることを確かめてから呼ぶ．  
+    ///
+    /// @param dimension 次元  
+    /// @return 指定した次元より後の次元の長さの積．後に次元が無ければ1  
+    private int innerSize(int dimension) {
+
+        // 後ろの次元の長さを順に掛ける
+        int size = 1;
+        for (int d = dimension + 1; d < this.shape.length; d++) {
+            size *= this.shape[d];
+        }
+
+        return size;
+    }
+
+    /// {@summary 指定した次元に沿って，要素を二項演算で集約した結果を返す．}  
+    ///
+    /// その次元の添字が0の要素を初めの値とし，添字1，2，…の要素を順に`operator`でそれまでの値と組み合わせる．その次元の長さが0なら，結果の要素は0である．  
+    ///
+    /// @param dimension 集約する次元  
+    /// @param operator 集約に使う演算．第1引数がそれまでの値，第2引数が次の要素  
+    /// @return 指定した次元の長さを1にした形状のテンソル  
+    /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
+    /// @throws IllegalArgumentException 結果の要素の数が`int`の範囲を超える場合  
+    /// @throws ArithmeticException 結果の要素にNaNが生じる場合  
+    private Tensor reduce(int dimension, FloatBinaryOperator operator) {
+        Objects.checkIndex(dimension, this.shape.length);
+        int[] resultShape = this.shape.clone();
+        resultShape[dimension] = 1;
+        float[] result = new float[Tensor.sizeOf(resultShape)];
+        int length = this.shape[dimension];
+
+        // 結果か元のテンソルが要素を持たなければ，0の要素を返す．ほかの次元の長さの積がintの範囲を超えても，ループを回さないようにする
+        if (result.length == 0 || length == 0) {
+            return new Tensor(resultShape, result);
+        }
+
+        int inner = this.innerSize(dimension);
+        int outer = result.length / inner;
+
+        // 結果の各位置について，その次元の添字の小さい順に要素を組み合わせる
+        for (int o = 0; o < outer; o++) {
+            for (int i = 0; i < inner; i++) {
+                int base = o * length * inner + i;
+                float accumulated = this.values[base];
+                for (int k = 1; k < length; k++) {
+                    accumulated = operator.apply(accumulated, this.values[base + k * inner]);
+                }
+                result[o * inner + i] = accumulated;
+            }
+        }
+
+        return new Tensor(resultShape, result);
+    }
+
     /// {@summary このテンソルを指定した形状に広げられないことを表す例外を作る．}  
     ///
     /// @param targetShape 広げようとした形状  
@@ -373,6 +616,7 @@ public final class Tensor {
     /// @return 要素ごとに`operator`を施したテンソル  
     /// @throws NullPointerException `other`が`null`の場合  
     /// @throws IllegalArgumentException 形状が違う場合  
+    /// @throws ArithmeticException 結果の要素にNaNが生じる場合  
     private Tensor combine(Tensor other, FloatBinaryOperator operator) {
         Objects.requireNonNull(other, "other");
 
@@ -395,6 +639,7 @@ public final class Tensor {
     ///
     /// @param operator 要素に施す演算  
     /// @return 要素ごとに`operator`を施したテンソル  
+    /// @throws ArithmeticException 結果の要素にNaNが生じる場合  
     private Tensor map(FloatUnaryOperator operator) {
 
         // 各要素に演算を施す
