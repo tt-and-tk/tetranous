@@ -307,6 +307,8 @@ public final class Tensor {
 
     /// {@summary 要素ごとの大きいほうの値を返す．}  
     ///
+    /// `0`と`-0`では，順によらず`0`を返す([Math#max(float, float)]と同じ)．  
+    ///
     /// @param other 比べるテンソル．形状がこのテンソルと同じであること．形状が違う場合は，先に[#broadcastTo(int...)]でそろえる  
     /// @return 要素ごとに`this`と`other`の大きいほうを並べたテンソル  
     /// @throws NullPointerException `other`が`null`の場合  
@@ -351,7 +353,7 @@ public final class Tensor {
 
     /// {@summary 指定した次元に沿った和を返す．}  
     ///
-    /// 指定した次元の長さを1にした形状のテンソルを返す．その次元の添字が0の位置の要素は，その次元の添字だけが違う要素の和である．形状`(2, 3)`のテンソルの`sum(1)`は，各行の和を並べた形状`(2, 1)`のテンソルである．  
+    /// 指定した次元の長さを1にした形状のテンソルを返す．結果の各要素は，このテンソルのうち，指定した次元以外の添字が結果の要素と同じ要素すべての和である．形状`(2, 3)`のテンソルの`sum(1)`は，各行の和を並べた形状`(2, 1)`のテンソルである．  
     ///
     /// その次元の添字の小さい順に`float`のまま足す．その次元の長さが0なら，和は0である．  
     ///
@@ -402,7 +404,7 @@ public final class Tensor {
 
     /// {@summary 指定した次元に沿った最大値を返す．}  
     ///
-    /// 指定した次元の長さを1にした形状のテンソルを返す．その次元の添字が0の位置の要素は，その次元の添字だけが違う要素のうちの最大値である．形状`(2, 3)`のテンソルの`max(1)`は，各行の最大値を並べた形状`(2, 1)`のテンソルである．  
+    /// 指定した次元の長さを1にした形状のテンソルを返す．結果の各要素は，このテンソルのうち，指定した次元以外の添字が結果の要素と同じ要素すべての最大値である．形状`(2, 3)`のテンソルの`max(1)`は，各行の最大値を並べた形状`(2, 1)`のテンソルである．  
     ///
     /// 最大値が複数あれば，その次元の添字が最も小さい要素の値を返す．`0`と`-0`のように`==`で等しい値は同じ大きさとして扱うので，返す値の符号は添字の順で決まる．  
     ///
@@ -417,7 +419,7 @@ public final class Tensor {
 
     /// {@summary 指定した次元に沿った最大値の，その次元での添字を返す．}  
     ///
-    /// 最大値が複数あれば，最も小さい添字を返す．添字の要素の値は，[#max(int)]の値と一致する．  
+    /// 最大値が複数あれば，最も小さい添字を返す．返した添字の位置にあるこのテンソルの要素は，[#max(int)]の結果の対応する要素と等しい．  
     ///
     /// @param dimension 最大値をとる次元．0以上，次元数未満  
     /// @return 最大値の添字の配列．[#max(int)]の結果の[#toArray()]と同じ順に並ぶ．形状`(2, 3)`のテンソルの`argmax(1)`は，各行で最大の要素の列の添字を2つ並べた配列である  
@@ -558,12 +560,12 @@ public final class Tensor {
         return size;
     }
 
-    /// {@summary 指定した次元に沿って，要素を二項演算で畳み込んだ結果を返す．}  
+    /// {@summary 指定した次元に沿って，要素を二項演算で集約した結果を返す．}  
     ///
-    /// その次元の添字が0の要素から始め，添字1，2，…の要素を順に`operator`で畳み込む．その次元の長さが0なら，結果の要素は0である．  
+    /// その次元の添字が0の要素を初めの値とし，添字1，2，…の要素を順に`operator`でそれまでの値と組み合わせる．その次元の長さが0なら，結果の要素は0である．  
     ///
-    /// @param dimension 畳み込む次元  
-    /// @param operator 畳み込む演算．第1引数がそれまでの結果，第2引数が次の要素  
+    /// @param dimension 集約する次元  
+    /// @param operator 集約に使う演算．第1引数がそれまでの値，第2引数が次の要素  
     /// @return 指定した次元の長さを1にした形状のテンソル  
     /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
     /// @throws IllegalArgumentException 結果の要素の数が`int`の範囲を超える場合  
@@ -583,7 +585,7 @@ public final class Tensor {
         int inner = this.innerSize(dimension);
         int outer = result.length / inner;
 
-        // 結果の各位置について，その次元の添字の小さい順に要素を畳み込む
+        // 結果の各位置について，その次元の添字の小さい順に要素を組み合わせる
         for (int o = 0; o < outer; o++) {
             for (int i = 0; i < inner; i++) {
                 int base = o * length * inner + i;
@@ -614,6 +616,7 @@ public final class Tensor {
     /// @return 要素ごとに`operator`を施したテンソル  
     /// @throws NullPointerException `other`が`null`の場合  
     /// @throws IllegalArgumentException 形状が違う場合  
+    /// @throws ArithmeticException 結果の要素にNaNが生じる場合  
     private Tensor combine(Tensor other, FloatBinaryOperator operator) {
         Objects.requireNonNull(other, "other");
 
@@ -636,6 +639,7 @@ public final class Tensor {
     ///
     /// @param operator 要素に施す演算  
     /// @return 要素ごとに`operator`を施したテンソル  
+    /// @throws ArithmeticException 結果の要素にNaNが生じる場合  
     private Tensor map(FloatUnaryOperator operator) {
 
         // 各要素に演算を施す

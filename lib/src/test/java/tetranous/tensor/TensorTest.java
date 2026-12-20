@@ -381,6 +381,14 @@ class TensorTest {
         Assertions.assertArrayEquals(new float[] {3, 5, -2}, a.maximum(b).toArray());
     }
 
+    /// {@summary `maximum`は，`0`と`-0`では順によらず`0`を返す．}  
+    @Test
+    void maximumOfSignedZeros() {
+        Tensor a = Tensor.of(new int[] {2}, new float[] {-0f, 0f});
+        Tensor b = Tensor.of(new int[] {2}, new float[] {0f, -0f});
+        Assertions.assertArrayEquals(new float[] {0f, 0f}, a.maximum(b).toArray());
+    }
+
     /// {@summary スカラーを広げたテンソルとの演算は，各要素とスカラーの演算になる．}  
     @Test
     void scalarOperationAfterBroadcast() {
@@ -548,7 +556,32 @@ class TensorTest {
         Assertions.assertThrows(ArithmeticException.class, infinities::sum);
         Tensor overflow = Tensor.of(new int[] {3}, new float[] {3e38f, 3e38f, Float.NEGATIVE_INFINITY});
         Assertions.assertThrows(ArithmeticException.class, overflow::sum);
+    }
+
+    /// {@summary `mean`は，足す途中で正の無限大と負の無限大の和が生じる場合に例外を投げる．}  
+    @Test
+    void meanRejectsNaNResult() {
+        Tensor overflow = Tensor.of(new int[] {3}, new float[] {3e38f, 3e38f, Float.NEGATIVE_INFINITY});
+        Assertions.assertThrows(ArithmeticException.class, () -> overflow.mean(0));
         Assertions.assertThrows(ArithmeticException.class, overflow::mean);
+    }
+
+    /// {@summary `sum`と`mean`は，次元の添字の小さい順に`float`のまま足す．}  
+    @Test
+    void sumAccumulatesInFloatInOrder() {
+
+        // 2^24に1を足しても，floatでは2^24のまま変わらない
+        Tensor largeFirst = Tensor.of(new int[] {3}, new float[] {16777216f, 1f, 1f});
+        Assertions.assertEquals(16777216f, largeFirst.sum().get());
+        Assertions.assertEquals(16777216f / 3, largeFirst.mean().get());
+
+        // 先に1どうしを足すと，2^24に2を足すことになり，floatで表せる
+        Tensor largeLast = Tensor.of(new int[] {3}, new float[] {1f, 1f, 16777216f});
+        Assertions.assertEquals(16777218f, largeLast.sum().get());
+
+        // 先頭でない次元に沿っても，その次元の添字の小さい順に足す
+        Tensor columns = Tensor.of(new int[] {3, 2}, new float[] {16777216f, 1f, 1f, 1f, 1f, 16777216f});
+        Assertions.assertArrayEquals(new float[] {16777216f, 16777218f}, columns.sum(0).toArray());
     }
 
     /// {@summary `mean`は，指定した次元に沿った平均を，その次元の長さを1にした形状で返す．}  
