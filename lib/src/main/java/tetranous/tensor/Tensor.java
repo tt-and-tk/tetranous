@@ -20,7 +20,7 @@ public final class Tensor {
 
     /// {@summary 要素の値．}  
     ///
-    /// [#of(int\[\], float\[\])]の`values`と同じ順に並べる．このクラスは，作った後にこの配列を書き換えず，外へは複製だけを渡す．  
+    /// [#of(int\[\], float\[\])]の`values`と同じ順に並べる．このクラスは，作った後にこの配列を書き換えず，外へは複製だけを渡す．このため，演算の結果のテンソルとこの配列を共有してよい．  
     private final float[] values;
 
     /// {@summary 形状と要素の配列をそのまま持つテンソルを作る．}  
@@ -116,6 +116,61 @@ public final class Tensor {
     /// @return 要素の値の配列の複製．[#of(int\[\], float\[\])]の`values`と同じ順に並ぶ  
     public float[] toArray() {
         return this.values.clone();
+    }
+
+    /// {@summary 要素の値と並びを保ったまま，形状を変えたテンソルを返す．}  
+    ///
+    /// 返すテンソルの[#toArray()]は，このテンソルの[#toArray()]と同じ配列を返す．  
+    ///
+    /// @param targetShape 変えた後の形状．空の配列は形状`()`を表す  
+    /// @return 形状を変えたテンソル  
+    /// @throws NullPointerException `targetShape`が`null`の場合  
+    /// @throws IllegalArgumentException 形状に負の長さがある場合，要素の数が`int`の範囲を超える場合，要素の数がこのテンソルの要素の数と違う場合  
+    public Tensor reshape(int... targetShape) {
+        Objects.requireNonNull(targetShape, "targetShape");
+        int size = Tensor.sizeOf(targetShape);
+
+        // 要素の数が違えば，例外を投げる
+        if (size != this.values.length) {
+            throw new IllegalArgumentException(
+                    "形状" + Arrays.toString(this.shape) + "の要素の数" + this.values.length + "が，形状"
+                            + Arrays.toString(targetShape) + "の要素の数" + size + "と違う");
+        }
+
+        return new Tensor(targetShape.clone(), this.values);
+    }
+
+    /// {@summary 次元数2のテンソルを転置したテンソルを返す．}  
+    ///
+    /// 形状`(m, n)`のテンソルから，形状`(n, m)`で，添字`(j, i)`の要素がこのテンソルの添字`(i, j)`の要素であるテンソルを作る．  
+    ///
+    /// @return 転置したテンソル  
+    /// @throws IllegalArgumentException このテンソルの次元数が2でない場合  
+    public Tensor transpose() {
+
+        // 次元数が2でなければ，例外を投げる
+        if (this.shape.length != 2) {
+            throw new IllegalArgumentException(
+                    "次元数2のテンソルだけを転置でき，形状" + Arrays.toString(this.shape) + "は転置できない");
+        }
+
+        int rows = this.shape[0];
+        int columns = this.shape[1];
+
+        // 要素が無ければ，次元の長さだけを入れ替える．片方の長さが0でも，もう片方の長さだけループを回さないようにする
+        if (this.values.length == 0) {
+            return new Tensor(new int[] {columns, rows}, this.values);
+        }
+
+        // 元の添字(i, j)の要素を，転置した後の添字(j, i)の位置に置く
+        float[] result = new float[this.values.length];
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < columns; j++) {
+                result[j * rows + i] = this.values[i * columns + j];
+            }
+        }
+
+        return new Tensor(new int[] {columns, rows}, result);
     }
 
     /// {@summary 指定した形状に広げたテンソルを返す(ブロードキャスト)．}  
