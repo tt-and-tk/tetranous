@@ -120,9 +120,9 @@ public final class Tensor {
 
     /// {@summary 要素の値と並びを保ったまま，形状を変えたテンソルを返す．}  
     ///
-    /// 要素は，[#toArray()]で並べたときに，このテンソルと同じ順に並ぶ．  
+    /// 返すテンソルの[#toArray()]は，このテンソルの[#toArray()]と同じ配列を返す．  
     ///
-    /// @param targetShape 変えた後の形状．空の配列は形状`()`を表す．`-1`などの負の長さは受け付けず，長さを自動では決めない．引数の配列は複製される  
+    /// @param targetShape 変えた後の形状．空の配列は形状`()`を表す  
     /// @return 形状を変えたテンソル  
     /// @throws NullPointerException `targetShape`が`null`の場合  
     /// @throws IllegalArgumentException 形状に負の長さがある場合，要素の数が`int`の範囲を超える場合，要素の数がこのテンソルの要素の数と違う場合  
