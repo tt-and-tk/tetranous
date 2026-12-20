@@ -4,8 +4,6 @@ import java.util.Objects;
 
 /**
  * {@summary デバイスの設定を1つ持つ．}
- *
- * <p>最初の設定の後は，同じ値での再設定だけを受け付ける．
  */
 final class DeviceSetting {
 
@@ -38,9 +36,12 @@ final class DeviceSetting {
      */
     Device get() {
         Device current = device;
+
+        // 設定されていなければ，例外を投げる
         if (current == null) {
             throw new IllegalStateException("デバイスが設定されていない．先にTensor.setDeviceを呼ぶ");
         }
+
         return current;
     }
 }
