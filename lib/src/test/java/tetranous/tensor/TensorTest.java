@@ -117,7 +117,112 @@ class TensorTest {
         Assertions.assertThrows(IndexOutOfBoundsException.class, () -> t.get(-1, 0));
     }
 
-    /// {@summary 形状`(3)`のテンソルを`(2, 3)`に広げると，同じ行が2回並ぶ．}  
+    /// {@summary `reshape`したテンソルは，指定した形状を持ち，要素を元と同じ順に並べる．}
+    @Test
+    void reshapeKeepsValuesInOrder() {
+        Tensor t = Tensor.of(new int[] {2, 3}, new float[] {1, 2, 3, 4, 5, 6});
+        Tensor reshaped = t.reshape(3, 2);
+        Assertions.assertArrayEquals(new int[] {3, 2}, reshaped.shape());
+        Assertions.assertArrayEquals(new float[] {1, 2, 3, 4, 5, 6}, reshaped.toArray());
+        Assertions.assertEquals(3, reshaped.get(1, 0));
+        Tensor flattened = t.reshape(6);
+        Assertions.assertArrayEquals(new int[] {6}, flattened.shape());
+        Assertions.assertArrayEquals(new float[] {1, 2, 3, 4, 5, 6}, flattened.toArray());
+    }
+
+    /// {@summary 次元数3のテンソルを`reshape`で次元数2にすると，後ろの2つの次元が1つにまとまる．}
+    @Test
+    void reshapeMergesTrailingDimensions() {
+        Tensor t = Tensor.of(new int[] {2, 2, 2}, new float[] {0, 1, 2, 3, 4, 5, 6, 7}).reshape(2, 4);
+        Assertions.assertArrayEquals(new int[] {2, 4}, t.shape());
+        Assertions.assertEquals(6, t.get(1, 2));
+    }
+
+    /// {@summary 要素が1個のテンソルは，`reshape`でスカラーにでき，スカラーからも戻せる．}
+    @Test
+    void reshapeBetweenScalarAndSingleElement() {
+        Tensor scalar = Tensor.of(new int[] {1, 1}, new float[] {7}).reshape();
+        Assertions.assertArrayEquals(new int[0], scalar.shape());
+        Assertions.assertEquals(7, scalar.get());
+        Tensor single = Tensor.scalar(7).reshape(1);
+        Assertions.assertArrayEquals(new int[] {1}, single.shape());
+        Assertions.assertEquals(7, single.get(0));
+    }
+
+    /// {@summary 要素を持たないテンソルは，要素を持たないほかの形状に`reshape`できる．}
+    @Test
+    void reshapeEmptyTensor() {
+        Tensor t = Tensor.of(new int[] {0, 3}, new float[0]).reshape(Integer.MAX_VALUE, Integer.MAX_VALUE, 0);
+        Assertions.assertArrayEquals(new int[] {Integer.MAX_VALUE, Integer.MAX_VALUE, 0}, t.shape());
+        Assertions.assertArrayEquals(new float[0], t.toArray());
+    }
+
+    /// {@summary `reshape`は，元のテンソルを変えず，渡した配列を後から書き換えても結果を変えない．}
+    @Test
+    void reshapeLeavesOriginalAndCopiesArgument() {
+        Tensor t = Tensor.of(new int[] {2, 2}, new float[] {1, 2, 3, 4});
+        int[] newShape = {4};
+        Tensor reshaped = t.reshape(newShape);
+        newShape[0] = 9;
+        Assertions.assertArrayEquals(new int[] {4}, reshaped.shape());
+        Assertions.assertArrayEquals(new int[] {2, 2}, t.shape());
+        Assertions.assertArrayEquals(new float[] {1, 2, 3, 4}, t.toArray());
+    }
+
+    /// {@summary `reshape`は，`null`，負の長さ，`int`の範囲を超える要素の数，元と違う要素の数に対して，例外を投げる．}
+    @Test
+    void reshapeRejectsInvalidShapes() {
+        Tensor t = Tensor.of(new int[] {2, 3}, new float[] {1, 2, 3, 4, 5, 6});
+        Assertions.assertThrows(NullPointerException.class, () -> t.reshape((int[]) null));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> t.reshape(-1, 3));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> t.reshape(65536, 65536));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> t.reshape(4));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> t.reshape(2, 2, 2));
+    }
+
+    /// {@summary `transpose`したテンソルは，形状`(m, n)`を`(n, m)`にし，添字`(j, i)`に元の添字`(i, j)`の要素を持つ．}
+    @Test
+    void transposeSwapsIndices() {
+        Tensor t = Tensor.of(new int[] {2, 3}, new float[] {1, 2, 3, 4, 5, 6});
+        Tensor transposed = t.transpose();
+        Assertions.assertArrayEquals(new int[] {3, 2}, transposed.shape());
+        Assertions.assertArrayEquals(new float[] {1, 4, 2, 5, 3, 6}, transposed.toArray());
+        for (int i = 0; i < 2; i++) {
+            for (int j = 0; j < 3; j++) {
+                Assertions.assertEquals(t.get(i, j), transposed.get(j, i));
+            }
+        }
+        Assertions.assertArrayEquals(new float[] {1, 2, 3, 4, 5, 6}, t.toArray());
+    }
+
+    /// {@summary 2回`transpose`したテンソルは，元と同じ形状と値を持つ．}
+    @Test
+    void transposeTwiceRestoresOriginal() {
+        Tensor t = Tensor.of(new int[] {3, 2}, new float[] {1, 2, 3, 4, 5, 6}).transpose().transpose();
+        Assertions.assertArrayEquals(new int[] {3, 2}, t.shape());
+        Assertions.assertArrayEquals(new float[] {1, 2, 3, 4, 5, 6}, t.toArray());
+    }
+
+    /// {@summary 長さ0の次元を持つテンソルを`transpose`すると，2つの次元の長さが入れ替わり，要素を持たない．}
+    @Test
+    void transposeEmptyTensor() {
+        Tensor rowsEmpty = Tensor.of(new int[] {0, 3}, new float[0]).transpose();
+        Assertions.assertArrayEquals(new int[] {3, 0}, rowsEmpty.shape());
+        Assertions.assertArrayEquals(new float[0], rowsEmpty.toArray());
+        Tensor columnsEmpty = Tensor.of(new int[] {3, 0}, new float[0]).transpose();
+        Assertions.assertArrayEquals(new int[] {0, 3}, columnsEmpty.shape());
+        Assertions.assertArrayEquals(new float[0], columnsEmpty.toArray());
+    }
+
+    /// {@summary `transpose`は，次元数が2でないテンソルに対して，例外を投げる．}
+    @Test
+    void transposeRejectsNonTwoDimensionalTensors() {
+        Assertions.assertThrows(IllegalArgumentException.class, () -> Tensor.scalar(1).transpose());
+        Assertions.assertThrows(IllegalArgumentException.class, () -> Tensor.of(new int[] {3}, new float[] {1, 2, 3}).transpose());
+        Assertions.assertThrows(IllegalArgumentException.class, () -> Tensor.of(new int[] {1, 1, 1}, new float[] {1}).transpose());
+    }
+
+    /// {@summary 形状`(3)`のテンソルを`(2, 3)`に広げると，同じ行が2回並ぶ．}
     @Test
     void broadcastVectorToRows() {
         Tensor t = Tensor.of(new int[] {3}, new float[] {1, 2, 3}).broadcastTo(2, 3);
@@ -292,10 +397,10 @@ class TensorTest {
     void binaryOperationsRejectDifferentShapes() {
         Tensor a = Tensor.of(new int[] {2, 3}, new float[] {1, 2, 3, 4, 5, 6});
         Tensor row = Tensor.of(new int[] {3}, new float[] {1, 2, 3});
-        Tensor transposed = Tensor.of(new int[] {3, 2}, new float[] {1, 2, 3, 4, 5, 6});
+        Tensor otherShape = Tensor.of(new int[] {3, 2}, new float[] {1, 2, 3, 4, 5, 6});
         Tensor scalar = Tensor.scalar(1);
         Assertions.assertThrows(IllegalArgumentException.class, () -> a.add(row));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> a.subtract(transposed));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> a.subtract(otherShape));
         Assertions.assertThrows(IllegalArgumentException.class, () -> a.multiply(scalar));
         Assertions.assertThrows(IllegalArgumentException.class, () -> a.divide(row));
         Assertions.assertThrows(IllegalArgumentException.class, () -> a.maximum(row));
