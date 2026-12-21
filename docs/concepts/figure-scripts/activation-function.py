@@ -1,4 +1,4 @@
-"""docs/concepts/activation-function.mdの図を描き，このスクリプトと同じディレクトリにPNGで書き出す．"""
+"""docs/concepts/activation-function.mdの図を描き，docs/concepts/figures/にPNGで書き出す．"""
 
 from pathlib import Path
 
@@ -9,7 +9,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-OUTPUT_DIRECTORY = Path(__file__).resolve().parent
+OUTPUT_DIRECTORY = Path(__file__).resolve().parent.parent / "figures"
 
 # XORの4点の入力と，XORの値
 XOR_INPUTS = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])

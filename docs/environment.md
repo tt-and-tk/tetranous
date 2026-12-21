@@ -57,7 +57,7 @@ CIのJDK 25は，ワークフローの中で入れる．JDKの版を変えると
 
 | 操作 | Linux | Windows |
 |:-|:-|:-|
-| 図を描き直す | `python3 docs/concepts/figures/<スクリプト>.py` | `py docs\concepts\figures\<スクリプト>.py` |
+| 図を描き直す | `python3 docs/concepts/figure-scripts/<スクリプト>.py` | `py docs\concepts\figure-scripts\<スクリプト>.py` |
 
 ## 手元のPCのGPU
 
