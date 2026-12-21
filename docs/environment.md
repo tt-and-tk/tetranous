@@ -49,6 +49,16 @@ GradleがJDK 25を見つけられない場合，ビルドは`Cannot find a Java 
 
 CIのJDK 25は，ワークフローの中で入れる．JDKの版を変えるときは，Javaのtoolchainの指定と，ワークフローで入れるJDKの版の両方を変える．  
 
+## 解説の図
+
+`docs/concepts/`の解説の図は，`docs/concepts/figures/`のPythonのスクリプトで描く．図を描くには，Python 3とmatplotlibとNumPyを使う．matplotlibとNumPyは，`pip install matplotlib numpy`で入れる．  
+
+図を描き直すには，リポジトリの最上位のディレクトリで，次のコマンドを実行する．スクリプトは，スクリプトと同じディレクトリにPNGの画像を書き出す．  
+
+| 操作 | Linux | Windows |
+|:-|:-|:-|
+| 図を描き直す | `python3 docs/concepts/figures/<スクリプト>.py` | `py docs\concepts\figures\<スクリプト>.py` |
+
 ## 手元のPCのGPU
 
 手元のPCのGPUは，画面の表示も行っている．Windowsは，GPUの処理が約2秒を超えて続くと，GPUをリセットする．  
