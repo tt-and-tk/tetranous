@@ -51,9 +51,9 @@ CIのJDK 25は，ワークフローの中で入れる．JDKの版を変えると
 
 ## 解説の図
 
-`docs/concepts/`の解説の図は，`docs/concepts/figures/`のPythonのスクリプトで描く．図を描くには，Python 3とmatplotlibとNumPyを使う．matplotlibとNumPyは，`pip install matplotlib numpy`で入れる．  
+解説の図を描くには，Python 3とmatplotlibとNumPyを使う．matplotlibとNumPyは，`pip install matplotlib numpy`で入れる．  
 
-図を描き直すには，リポジトリの最上位のディレクトリで，次のコマンドを実行する．スクリプトは，スクリプトと同じディレクトリにPNGの画像を書き出す．  
+図を描き直すには，リポジトリの最上位のディレクトリで，次のコマンドを実行する．  
 
 | 操作 | Linux | Windows |
 |:-|:-|:-|

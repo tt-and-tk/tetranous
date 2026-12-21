@@ -47,46 +47,24 @@ def draw_function(name, title, function, y_limits):
     save(figure, name)
 
 
-def draw_points(axes, points):
-    """XORの値が0の点を丸で，1の点を三角で描く．"""
+def draw_xor(name, title, points, axis_labels, x_limits, boundary=None):
+    """XORの4点と，与えられれば4点を分ける直線を描いて書き出す．値が0の点は丸で，1の点は三角で描く．"""
+    figure, axes = plt.subplots(figsize=(4.0, 4.0))
     for output, marker, color in ((0, "o", "tab:blue"), (1, "^", "tab:orange")):
         selected = points[XOR_OUTPUTS == output]
         axes.scatter(selected[:, 0], selected[:, 1], marker=marker, s=120, color=color, label=f"XOR = {output}", zorder=3)
+    if boundary is not None:
+        x, y, label = boundary
+        axes.plot(x, y, color="tab:green", linestyle="--", label=label)
     axes.legend(loc="upper left")
     axes.set_aspect("equal")
     axes.grid(True, linewidth=0.3)
-
-
-def draw_xor_input():
-    """XORの4点を，入力の平面に描いて書き出す．"""
-    figure, axes = plt.subplots(figsize=(4.0, 4.0))
-    draw_points(axes, XOR_INPUTS)
-    axes.set_xlim(-0.5, 1.5)
+    axes.set_xlim(*x_limits)
     axes.set_ylim(-0.5, 1.5)
-    axes.set_xlabel("$x_1$")
-    axes.set_ylabel("$x_2$")
-    axes.set_title("Input")
-    save(figure, "xor-input")
-
-
-def draw_xor_hidden():
-    """XORの4点を中間の層で写した点と，それを分ける直線を描いて書き出す．"""
-    sums = XOR_INPUTS[:, 0] + XOR_INPUTS[:, 1]
-    hidden = np.stack([relu(sums), relu(sums - 1.0)], axis=1)
-    figure, axes = plt.subplots(figsize=(4.0, 4.0))
-    draw_points(axes, hidden)
-
-    # 出力 h1 - 2 h2 が1/2になる直線
-    h1 = np.linspace(-0.5, 2.5, 2)
-    axes.plot(h1, (h1 - 0.5) / 2.0, color="tab:green", linestyle="--", label="$h_1 - 2 h_2 = 1/2$")
-    axes.legend(loc="upper left")
-
-    axes.set_xlim(-0.5, 2.5)
-    axes.set_ylim(-0.5, 1.5)
-    axes.set_xlabel("$h_1$")
-    axes.set_ylabel("$h_2$")
-    axes.set_title("Hidden layer")
-    save(figure, "xor-hidden")
+    axes.set_xlabel(axis_labels[0])
+    axes.set_ylabel(axis_labels[1])
+    axes.set_title(title)
+    save(figure, name)
 
 
 def main():
@@ -95,8 +73,17 @@ def main():
     draw_function("sigmoid", r"$\sigma(x)$", sigmoid, (-0.2, 1.2))
     draw_function("tanh", r"$\tanh(x)$", np.tanh, (-1.2, 1.2))
     draw_function("relu", r"$\mathrm{ReLU}(x)$", relu, (-1.0, 6.0))
-    draw_xor_input()
-    draw_xor_hidden()
+    draw_xor("xor-input", "Input", XOR_INPUTS, ("$x_1$", "$x_2$"), (-0.5, 1.5))
+
+    # 中間層で写した後の4点
+    sums = XOR_INPUTS[:, 0] + XOR_INPUTS[:, 1]
+    hidden = np.stack([relu(sums), relu(sums - 1.0)], axis=1)
+
+    # 出力 h1 - 2 h2 が1/2になる直線
+    h1 = np.linspace(-0.5, 2.5, 2)
+    boundary = (h1, (h1 - 0.5) / 2.0, "$h_1 - 2 h_2 = 1/2$")
+
+    draw_xor("xor-hidden", "Hidden layer", hidden, ("$h_1$", "$h_2$"), (-0.5, 2.5), boundary)
 
 
 if __name__ == "__main__":
