@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 
 OUTPUT_DIRECTORY = Path(__file__).resolve().parent.parent / "figures"
 
-# 入力とノードの円の半径
+# 入力の値とノードの円の半径
 INPUT_RADIUS = 0.3
 NODE_RADIUS = 0.45
 
@@ -65,7 +65,7 @@ def draw_node():
     sum_center = (3.0, 0.75)
     function_center = (4.6, 0.75)
 
-    # 入力から和への矢印と，矢印に掛ける重み
+    # 入力の値から和への矢印と，矢印に掛ける重み
     for height, index in zip(HEIGHTS, ("1", "2", "k")):
         draw_circle(axes, (0.0, height), INPUT_RADIUS, f"$x_{index}$", "tab:blue")
         draw_connection(axes, (0.0, height), INPUT_RADIUS, sum_center, NODE_RADIUS)
@@ -92,15 +92,15 @@ def draw_node():
 
 
 def draw_layer():
-    """すべてのノードがすべての入力を受け取る全結合層を描いて書き出す．"""
+    """すべてのノードがすべての入力の値を受け取る全結合層を描いて書き出す．"""
     figure, axes = create_axes((5.5, 4.5), (-0.6, 5.2), (-1.5, 3.6))
 
-    # すべての入力とすべてのノードの間の矢印
+    # すべての入力の値とすべてのノードの間の矢印
     for input_height in HEIGHTS:
         for node_height in HEIGHTS:
             draw_connection(axes, (0.0, input_height), INPUT_RADIUS, (3.0, node_height), NODE_RADIUS)
 
-    # 入力
+    # 入力の値
     for height, index in zip(HEIGHTS, ("1", "2", "k")):
         draw_circle(axes, (0.0, height), INPUT_RADIUS, f"$x_{index}$", "tab:blue")
 

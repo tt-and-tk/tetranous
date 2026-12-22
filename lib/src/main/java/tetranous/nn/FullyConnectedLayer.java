@@ -4,9 +4,9 @@ import java.util.Arrays;
 import java.util.Objects;
 import tetranous.tensor.Tensor;
 
-/// {@summary 重み・バイアス・活性化関数から，入力に対する出力を計算する全結合層．}  
+/// {@summary 全結合層．出力の値のそれぞれを，すべての入力の値と，重み・バイアス・活性化関数から計算する．}  
 ///
-/// 全結合層は不変である．1件の入力の値の個数を`k`，1件の出力の値の個数を`m`とすると，重みの形状は`(m, k)`，バイアスの形状は`(m)`である．重みの添字`(i, j)`の要素は，`j`番目の入力の値に掛けて`i`番目の出力の値に足す重みである．`k`と`m`は0でもよい．  
+/// 全結合層は不変である．1件の入力の値の個数を`k`，1件の出力の値の個数を`m`とすると，重みの形状は`(m, k)`，バイアスの形状は`(m)`である．重みの添字`(i, j)`の要素は，`i`番目の出力の値を求めるときに，`j`番目の入力の値に掛ける重みである．`k`と`m`は0でもよい．  
 ///
 /// 1件の入力に対する`i`番目の出力の値は，入力の値に重みの`i`行目を掛けた和にバイアスの`i`番目の要素を足し，活性化関数を施した値である．出力は[#apply(Tensor)]で求める．  
 ///
@@ -21,14 +21,14 @@ public final class FullyConnectedLayer {
     /// {@summary 形状`(m)`のバイアス．}  
     private final Tensor bias;
 
-    /// {@summary 出力の要素ごとに施す活性化関数．}  
+    /// {@summary 重み付き和にバイアスを足した値に，要素ごとに施す活性化関数．}  
     private final ActivationFunction activationFunction;
 
     /// {@summary 重み・バイアス・活性化関数を指定して全結合層を作る．}  
     ///
     /// @param weight 形状`(m, k)`の重み  
     /// @param bias 形状`(m)`のバイアス  
-    /// @param activationFunction 要素ごとに施す活性化関数  
+    /// @param activationFunction 重み付き和にバイアスを足した値に，要素ごとに施す活性化関数  
     /// @throws NullPointerException `weight`・`bias`・`activationFunction`のどれかが`null`の場合  
     /// @throws IllegalArgumentException `weight`の次元数が2でない場合，`bias`の次元数が1でない場合，`weight`の次元0の長さと`bias`の長さが違う場合  
     public FullyConnectedLayer(Tensor weight, Tensor bias, ActivationFunction activationFunction) {
@@ -88,7 +88,7 @@ public final class FullyConnectedLayer {
                             + Arrays.toString(weightShape) + "の次元1の長さが違う");
         }
 
-        // 入力と転置した重みの行列積の各行にバイアスを足し，活性化関数を施す
+        // 重みだけを転置して入力との行列積を求め，その各行にバイアスを足し，活性化関数を施す
         Tensor weightedSum = input.matrixMultiply(this.weight.transpose());
         Tensor shifted = weightedSum.add(this.bias.broadcastTo(weightedSum.shape()));
         return this.activationFunction.apply(shifted);

@@ -74,7 +74,7 @@ class FullyConnectedLayerTest {
     void eachOutputColumnMatchesSingleOutputLayer() {
         Tensor input = FullyConnectedLayerTest.matrix(FullyConnectedLayerTest.INPUT);
 
-        // 活性化関数と出力の列ごとに，出力が1つの層の出力と比べる
+        // 活性化関数と出力の列ごとに，1件の出力の値が1個の層の出力と比べる
         for (ActivationFunction function : ActivationFunction.values()) {
             Tensor output = FullyConnectedLayerTest.layer(function).apply(input);
             for (int i = 0; i < FullyConnectedLayerTest.BIAS.length; i++) {
@@ -98,7 +98,7 @@ class FullyConnectedLayerTest {
         // 活性化関数と出力の要素ごとに，重み付き和にバイアスを足して活性化関数を施した値と比べる
         for (ActivationFunction function : ActivationFunction.values()) {
             Tensor output = FullyConnectedLayerTest.layer(function).apply(input);
-            DoubleUnaryOperator definition = FullyConnectedLayerTest.definition(function);
+            DoubleUnaryOperator definition = ActivationFunctionTest.definition(function);
             for (int row = 0; row < FullyConnectedLayerTest.INPUT.length; row++) {
                 for (int i = 0; i < FullyConnectedLayerTest.BIAS.length; i++) {
                     double sum = FullyConnectedLayerTest.BIAS[i];
@@ -150,6 +150,17 @@ class FullyConnectedLayerTest {
                 FullyConnectedLayerTest.zeros(0, 3), FullyConnectedLayerTest.vector(), ActivationFunction.SIGMOID);
         FullyConnectedLayerTest.assertTensor(
                 new int[] {4, 0}, new float[0], layer.apply(FullyConnectedLayerTest.zeros(4, 3)));
+    }
+
+    /// {@summary 入力に無限大があっても，計算の途中でNaNが生じなければ，出力を計算する．}  
+    @Test
+    void acceptsInfinityWithoutNaN() {
+        FullyConnectedLayer layer = new FullyConnectedLayer(
+                FullyConnectedLayerTest.matrix(new float[][] {{2, 1}, {-2, 1}}),
+                FullyConnectedLayerTest.zeros(2),
+                ActivationFunction.SIGMOID);
+        Tensor input = FullyConnectedLayerTest.matrix(new float[][] {{Float.POSITIVE_INFINITY, 0}});
+        FullyConnectedLayerTest.assertTensor(new int[] {1, 2}, new float[] {1, 0}, layer.apply(input));
     }
 
     /// {@summary 重み・バイアス・活性化関数のどれかが`null`なら，作るときに[NullPointerException]を投げる．}  
@@ -272,19 +283,6 @@ class FullyConnectedLayerTest {
         Assertions.assertArrayEquals(values, actual.toArray());
     }
 
-    /// {@summary 活性化関数の正解の値を`double`で求める関数を返す．}  
-    ///
-    /// @param function 正解の値を求める活性化関数  
-    /// @return `function`の定義の式の値を，[Math]の`double`の計算で求める関数  
-    private static DoubleUnaryOperator definition(ActivationFunction function) {
-        return switch (function) {
-            case IDENTITY -> x -> x;
-            case SIGMOID -> x -> 1 / (1 + Math.exp(-x));
-            case TANH -> Math::tanh;
-            case RELU -> x -> Math.max(x, 0);
-        };
-    }
-
     /// {@summary [#WEIGHT]と[#BIAS]を持つ全結合層を作る．}  
     ///
     /// @param function 活性化関数  
@@ -300,6 +298,7 @@ class FullyConnectedLayerTest {
     ///
     /// @param rows 長さが同じ1つ以上の行  
     /// @return 作ったテンソル  
+    /// @throws IndexOutOfBoundsException `rows`が空の場合，1行目より短い行がある場合  
     private static Tensor matrix(float[][] rows) {
         int columns = rows[0].length;
 
