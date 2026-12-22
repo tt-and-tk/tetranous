@@ -43,7 +43,7 @@ class FullyConnectedLayerTest {
                 new int[] {4, 2}, new float[] {11, -16, 12, -15, 13, -14, 15, -9}, layer.forward(input));
     }
 
-    /// {@summary ノードが1個の層で，出力が手で計算した値と一致する．}  
+    /// {@summary ノードの数が1の層で，出力が手で計算した値と一致する．}  
     @Test
     void singleNodeMatchesHandCalculation() {
         FullyConnectedLayer layer = new FullyConnectedLayer(
@@ -54,7 +54,7 @@ class FullyConnectedLayerTest {
         FullyConnectedLayerTest.assertTensor(new int[] {2, 1}, new float[] {6, 0}, layer.forward(input));
     }
 
-    /// {@summary シグモイド関数を施す1つの層で，4つのデータのANDとORをまとめて計算できる．}  
+    /// {@summary シグモイド関数を施す1つの層で，4つのデータそれぞれのANDとORを，まとめて計算できる．}  
     @Test
     void computesAndAndOr() {
         FullyConnectedLayer layer = new FullyConnectedLayer(
@@ -74,7 +74,7 @@ class FullyConnectedLayerTest {
     void eachOutputColumnMatchesSingleNodeLayer() {
         Tensor input = FullyConnectedLayerTest.matrix(FullyConnectedLayerTest.INPUT);
 
-        // 活性化関数と出力の列ごとに，ノードが1個の層の出力と比べる
+        // 活性化関数と出力の列ごとに，ノードの数が1の層の出力と比べる
         for (ActivationFunction function : ActivationFunction.values()) {
             Tensor output = FullyConnectedLayerTest.layer(function).forward(input);
             for (int i = 0; i < FullyConnectedLayerTest.BIAS.length; i++) {

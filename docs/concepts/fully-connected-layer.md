@@ -56,7 +56,7 @@ $W$ の $i$ 行目は， $i$ 番目のノードの重みである．それぞれ
 
 学習では，複数のデータをまとめて計算することが多い．このまとまりをミニバッチと呼び，データの数 $n$ をバッチサイズと呼ぶ．ミニバッチの出力は，1つの行列の式でまとめて計算できる．  
 
-この式は，1つのデータ $\boldsymbol{x}$ に対する出力の式 $\boldsymbol{y} = f(W \boldsymbol{x} + \boldsymbol{b})$ から導ける．まず，両辺を転置する． $f$ は要素ごとに施すので，転置してから施しても結果は同じである．積の転置は $(W \boldsymbol{x})^\top = \boldsymbol{x}^\top W^\top$ なので，次の式になる．  
+1つのデータは， $k$ 個の入力を並べたベクトル $\boldsymbol{x}$ である．行列の式は，1つのデータに対する出力の式 $\boldsymbol{y} = f(W \boldsymbol{x} + \boldsymbol{b})$ から導ける．まず，両辺を転置する． $f$ は要素ごとに施すので，転置してから施しても結果は同じである．積の転置は $(W \boldsymbol{x})^\top = \boldsymbol{x}^\top W^\top$ なので，次の式になる．  
 
 ```math
 \boldsymbol{y}^\top = f(\boldsymbol{x}^\top W^\top + \boldsymbol{b}^\top)
@@ -70,7 +70,7 @@ Y = \begin{pmatrix} (\boldsymbol{y}^{(1)})^\top \\ \vdots \\ (\boldsymbol{y}^{(n
 B = \begin{pmatrix} \boldsymbol{b}^\top \\ \vdots \\ \boldsymbol{b}^\top \end{pmatrix}
 ```
 
-行列積 $X W^\top$ の各行は， $X$ の同じ行と $W^\top$ の積である．そのため， $n$ 個のデータの式は次の1つの式にまとまる．  
+行列積 $X W^\top$ の各行は， $X$ の同じ行と $W^\top$ の積である．そのため， $n$ 個のデータそれぞれに対する出力の式は次の1つの式にまとまる．  
 
 ```math
 Y = f(X W^\top + B)
