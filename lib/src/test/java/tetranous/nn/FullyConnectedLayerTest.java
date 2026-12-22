@@ -17,7 +17,7 @@ class FullyConnectedLayerTest {
     /// {@summary 論理演算の値(0か1)との差として許す絶対誤差．}  
     private static final float LOGIC_TOLERANCE = 1e-4f;
 
-    /// {@summary 1件の入力の値が3個，1件の出力の値が2個の層の重み．}  
+    /// {@summary 入力が3個，出力が2個の層の重み．}  
     private static final float[][] WEIGHT = {{0.5f, -1, 0.25f}, {-0.75f, 0.5f, 1}};
 
     /// {@summary [#WEIGHT]と組み合わせるバイアス．}  
@@ -32,7 +32,7 @@ class FullyConnectedLayerTest {
         Tensor.setDevice(Device.CPU);
     }
 
-    /// {@summary 入力の件数と，1件の入力・出力の値の個数がすべて違う層で，出力が手で計算した値と一致する．}  
+    /// {@summary 入力の件数と，1件の入力・出力に含まれる値の個数がすべて違うとき，出力が手で計算した値と一致する．}  
     @Test
     void matchesHandCalculation() {
         Tensor weight = Tensor.of(new int[] {2, 3}, new float[] {1, 2, 3, 4, 5, 6});
@@ -40,10 +40,10 @@ class FullyConnectedLayerTest {
         FullyConnectedLayer layer = new FullyConnectedLayer(
                 weight, FullyConnectedLayerTest.vector(10, -20), ActivationFunction.IDENTITY);
         FullyConnectedLayerTest.assertTensor(
-                new int[] {4, 2}, new float[] {11, -16, 12, -15, 13, -14, 15, -9}, layer.apply(input));
+                new int[] {4, 2}, new float[] {11, -16, 12, -15, 13, -14, 15, -9}, layer.forward(input));
     }
 
-    /// {@summary 1件の出力の値が1個の層で，出力が手で計算した値と一致する．}  
+    /// {@summary 出力が1個の層で，出力が手で計算した値と一致する．}  
     @Test
     void singleOutputMatchesHandCalculation() {
         FullyConnectedLayer layer = new FullyConnectedLayer(
@@ -51,7 +51,7 @@ class FullyConnectedLayerTest {
                 FullyConnectedLayerTest.vector(1),
                 ActivationFunction.RELU);
         Tensor input = FullyConnectedLayerTest.matrix(new float[][] {{4, 1}, {1, 2}});
-        FullyConnectedLayerTest.assertTensor(new int[] {2, 1}, new float[] {6, 0}, layer.apply(input));
+        FullyConnectedLayerTest.assertTensor(new int[] {2, 1}, new float[] {6, 0}, layer.forward(input));
     }
 
     /// {@summary シグモイド関数を施す1つの層で，4件の入力のANDとORをまとめて計算できる．}  
@@ -61,7 +61,7 @@ class FullyConnectedLayerTest {
                 FullyConnectedLayerTest.matrix(new float[][] {{20, 20}, {20, 20}}),
                 FullyConnectedLayerTest.vector(-30, -10),
                 ActivationFunction.SIGMOID);
-        Tensor output = layer.apply(FullyConnectedLayerTest.matrix(new float[][] {{0, 0}, {0, 1}, {1, 0}, {1, 1}}));
+        Tensor output = layer.forward(FullyConnectedLayerTest.matrix(new float[][] {{0, 0}, {0, 1}, {1, 0}, {1, 1}}));
 
         // 各行を，ANDの値とORの値の組と比べる
         float[] expected = {0, 0, 0, 1, 0, 1, 1, 1};
@@ -74,15 +74,15 @@ class FullyConnectedLayerTest {
     void eachOutputColumnMatchesSingleOutputLayer() {
         Tensor input = FullyConnectedLayerTest.matrix(FullyConnectedLayerTest.INPUT);
 
-        // 活性化関数と出力の列ごとに，1件の出力の値が1個の層の出力と比べる
+        // 活性化関数と出力の列ごとに，出力が1個の層の出力と比べる
         for (ActivationFunction function : ActivationFunction.values()) {
-            Tensor output = FullyConnectedLayerTest.layer(function).apply(input);
+            Tensor output = FullyConnectedLayerTest.layer(function).forward(input);
             for (int i = 0; i < FullyConnectedLayerTest.BIAS.length; i++) {
                 FullyConnectedLayer single = new FullyConnectedLayer(
                         FullyConnectedLayerTest.matrix(new float[][] {FullyConnectedLayerTest.WEIGHT[i]}),
                         FullyConnectedLayerTest.vector(FullyConnectedLayerTest.BIAS[i]),
                         function);
-                Tensor singleOutput = single.apply(input);
+                Tensor singleOutput = single.forward(input);
                 for (int row = 0; row < FullyConnectedLayerTest.INPUT.length; row++) {
                     Assertions.assertEquals(singleOutput.get(row, 0), output.get(row, i));
                 }
@@ -97,7 +97,7 @@ class FullyConnectedLayerTest {
 
         // 活性化関数と出力の要素ごとに，重み付き和にバイアスを足して活性化関数を施した値と比べる
         for (ActivationFunction function : ActivationFunction.values()) {
-            Tensor output = FullyConnectedLayerTest.layer(function).apply(input);
+            Tensor output = FullyConnectedLayerTest.layer(function).forward(input);
             DoubleUnaryOperator definition = ActivationFunctionTest.definition(function);
             for (int row = 0; row < FullyConnectedLayerTest.INPUT.length; row++) {
                 for (int i = 0; i < FullyConnectedLayerTest.BIAS.length; i++) {
@@ -116,11 +116,11 @@ class FullyConnectedLayerTest {
     @Test
     void eachRowMatchesSingleInput() {
         FullyConnectedLayer layer = FullyConnectedLayerTest.layer(ActivationFunction.TANH);
-        Tensor output = layer.apply(FullyConnectedLayerTest.matrix(FullyConnectedLayerTest.INPUT));
+        Tensor output = layer.forward(FullyConnectedLayerTest.matrix(FullyConnectedLayerTest.INPUT));
 
         // 行ごとに，1件だけを渡した出力と比べる
         for (int row = 0; row < FullyConnectedLayerTest.INPUT.length; row++) {
-            Tensor single = layer.apply(
+            Tensor single = layer.forward(
                     FullyConnectedLayerTest.matrix(new float[][] {FullyConnectedLayerTest.INPUT[row]}));
             FullyConnectedLayerTest.assertTensor(
                     new int[] {1, 2}, new float[] {output.get(row, 0), output.get(row, 1)}, single);
@@ -130,26 +130,26 @@ class FullyConnectedLayerTest {
     /// {@summary 入力が0件なら，出力も0件である．}  
     @Test
     void acceptsNoInputs() {
-        Tensor output = FullyConnectedLayerTest.layer(ActivationFunction.SIGMOID).apply(FullyConnectedLayerTest.zeros(0, 3));
+        Tensor output = FullyConnectedLayerTest.layer(ActivationFunction.SIGMOID).forward(FullyConnectedLayerTest.zeros(0, 3));
         FullyConnectedLayerTest.assertTensor(new int[] {0, 2}, new float[0], output);
     }
 
-    /// {@summary 1件の入力の値が0個なら，出力の各行はバイアスに活性化関数を施した値である．}  
+    /// {@summary 1件の入力に含まれる値が0個なら，出力の各行はバイアスに活性化関数を施した値である．}  
     @Test
     void returnsActivatedBiasWithoutInputValues() {
         FullyConnectedLayer layer = new FullyConnectedLayer(
                 FullyConnectedLayerTest.zeros(2, 0), FullyConnectedLayerTest.vector(3, -4), ActivationFunction.RELU);
         FullyConnectedLayerTest.assertTensor(
-                new int[] {3, 2}, new float[] {3, 0, 3, 0, 3, 0}, layer.apply(FullyConnectedLayerTest.zeros(3, 0)));
+                new int[] {3, 2}, new float[] {3, 0, 3, 0, 3, 0}, layer.forward(FullyConnectedLayerTest.zeros(3, 0)));
     }
 
-    /// {@summary 1件の出力の値が0個なら，出力は入力と同じ件数で，要素を持たない．}  
+    /// {@summary 1件の出力に含まれる値が0個なら，出力は入力と同じ件数で，要素を持たない．}  
     @Test
     void acceptsNoOutputValues() {
         FullyConnectedLayer layer = new FullyConnectedLayer(
                 FullyConnectedLayerTest.zeros(0, 3), FullyConnectedLayerTest.vector(), ActivationFunction.SIGMOID);
         FullyConnectedLayerTest.assertTensor(
-                new int[] {4, 0}, new float[0], layer.apply(FullyConnectedLayerTest.zeros(4, 3)));
+                new int[] {4, 0}, new float[0], layer.forward(FullyConnectedLayerTest.zeros(4, 3)));
     }
 
     /// {@summary 入力に無限大があっても，計算の途中でNaNが生じなければ，出力を計算する．}  
@@ -160,7 +160,7 @@ class FullyConnectedLayerTest {
                 FullyConnectedLayerTest.zeros(2),
                 ActivationFunction.SIGMOID);
         Tensor input = FullyConnectedLayerTest.matrix(new float[][] {{Float.POSITIVE_INFINITY, 0}});
-        FullyConnectedLayerTest.assertTensor(new int[] {1, 2}, new float[] {1, 0}, layer.apply(input));
+        FullyConnectedLayerTest.assertTensor(new int[] {1, 2}, new float[] {1, 0}, layer.forward(input));
     }
 
     /// {@summary 重み・バイアス・活性化関数のどれかが`null`なら，作るときに[NullPointerException]を投げる．}  
@@ -204,53 +204,53 @@ class FullyConnectedLayerTest {
 
     /// {@summary 入力が`null`なら，[NullPointerException]を投げる．}  
     @Test
-    void applyRejectsNull() {
+    void forwardRejectsNull() {
         FullyConnectedLayer layer = FullyConnectedLayerTest.layer(ActivationFunction.IDENTITY);
-        Assertions.assertThrows(NullPointerException.class, () -> layer.apply(null));
+        Assertions.assertThrows(NullPointerException.class, () -> layer.forward(null));
     }
 
     /// {@summary 入力の次元数が2でなければ，[IllegalArgumentException]を投げる．}  
     @Test
-    void applyRejectsInputThatIsNotMatrix() {
+    void forwardRejectsInputThatIsNotMatrix() {
         FullyConnectedLayer layer = FullyConnectedLayerTest.layer(ActivationFunction.IDENTITY);
         Assertions.assertThrows(
-                IllegalArgumentException.class, () -> layer.apply(FullyConnectedLayerTest.zeros(3)));
+                IllegalArgumentException.class, () -> layer.forward(FullyConnectedLayerTest.zeros(3)));
         Assertions.assertThrows(
-                IllegalArgumentException.class, () -> layer.apply(FullyConnectedLayerTest.zeros(1, 3, 1)));
+                IllegalArgumentException.class, () -> layer.forward(FullyConnectedLayerTest.zeros(1, 3, 1)));
     }
 
     /// {@summary 入力の次元1の長さと重みの次元1の長さが違えば，[IllegalArgumentException]を投げる．}  
     @Test
-    void applyRejectsMismatchedInputLength() {
+    void forwardRejectsMismatchedInputLength() {
         FullyConnectedLayer layer = FullyConnectedLayerTest.layer(ActivationFunction.IDENTITY);
         Assertions.assertThrows(
-                IllegalArgumentException.class, () -> layer.apply(FullyConnectedLayerTest.zeros(3, 2)));
+                IllegalArgumentException.class, () -> layer.forward(FullyConnectedLayerTest.zeros(3, 2)));
     }
 
     /// {@summary 出力の要素の数が`int`の範囲を超えれば，[IllegalArgumentException]を投げる．}  
     @Test
-    void applyRejectsTooManyOutputElements() {
+    void forwardRejectsTooManyOutputElements() {
         int length = 1 << 16;
         FullyConnectedLayer layer = new FullyConnectedLayer(
                 FullyConnectedLayerTest.zeros(length, 0),
                 FullyConnectedLayerTest.zeros(length),
                 ActivationFunction.IDENTITY);
         Assertions.assertThrows(
-                IllegalArgumentException.class, () -> layer.apply(FullyConnectedLayerTest.zeros(length, 0)));
+                IllegalArgumentException.class, () -> layer.forward(FullyConnectedLayerTest.zeros(length, 0)));
     }
 
     /// {@summary 計算の途中で0と無限大の積が生じれば，[ArithmeticException]を投げる．}  
     @Test
-    void applyRejectsProductOfZeroAndInfinity() {
+    void forwardRejectsProductOfZeroAndInfinity() {
         FullyConnectedLayer layer = new FullyConnectedLayer(
                 FullyConnectedLayerTest.zeros(1, 1), FullyConnectedLayerTest.zeros(1), ActivationFunction.SIGMOID);
         Tensor input = FullyConnectedLayerTest.matrix(new float[][] {{Float.POSITIVE_INFINITY}});
-        Assertions.assertThrows(ArithmeticException.class, () -> layer.apply(input));
+        Assertions.assertThrows(ArithmeticException.class, () -> layer.forward(input));
     }
 
     /// {@summary 重み付き和の途中か，バイアスを足すときに，正の無限大と負の無限大の和が生じれば，[ArithmeticException]を投げる．}  
     @Test
-    void applyRejectsSumOfOppositeInfinities() {
+    void forwardRejectsSumOfOppositeInfinities() {
         Tensor weight = FullyConnectedLayerTest.matrix(new float[][] {{1, 1}});
         FullyConnectedLayer layer = new FullyConnectedLayer(
                 weight, FullyConnectedLayerTest.zeros(1), ActivationFunction.SIGMOID);
@@ -259,8 +259,8 @@ class FullyConnectedLayerTest {
         Tensor oppositeInfinities =
                 FullyConnectedLayerTest.matrix(new float[][] {{Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY}});
         Tensor positiveInfinity = FullyConnectedLayerTest.matrix(new float[][] {{Float.POSITIVE_INFINITY, 0}});
-        Assertions.assertThrows(ArithmeticException.class, () -> layer.apply(oppositeInfinities));
-        Assertions.assertThrows(ArithmeticException.class, () -> infiniteBiasLayer.apply(positiveInfinity));
+        Assertions.assertThrows(ArithmeticException.class, () -> layer.forward(oppositeInfinities));
+        Assertions.assertThrows(ArithmeticException.class, () -> infiniteBiasLayer.forward(positiveInfinity));
     }
 
     /// {@summary 重みとバイアスから全結合層を作ると，[IllegalArgumentException]を投げることを確かめる．}  
