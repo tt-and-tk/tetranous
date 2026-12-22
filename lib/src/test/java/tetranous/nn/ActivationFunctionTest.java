@@ -176,7 +176,7 @@ class ActivationFunctionTest {
     ///
     /// @param function 正解の値を求める活性化関数  
     /// @return `function`の定義の式の値を，[Math]の`double`の計算で求める関数  
-    private static DoubleUnaryOperator definition(ActivationFunction function) {
+    static DoubleUnaryOperator definition(ActivationFunction function) {
         return switch (function) {
             case IDENTITY -> x -> x;
             case SIGMOID -> x -> 1 / (1 + Math.exp(-x));
