@@ -106,13 +106,7 @@ claude -p --model <モデル> --allowedTools "Bash(gh api repos/tt-and-tk/tetran
 
 1. 「実装役に修正させる」を行う  
 1. 「コミットしてpushする」を行う  
-1. PRをdraftにするかを決める．次のコマンドで，ブランチの変更(ブランチがmainから分かれたコミットからHEADまでの変更)のファイルを調べる．CIの対象外のファイル(`docs/environment.md`の「CI」を参照)だけなら，draftにしない．CIの対象のファイルを含むなら，draftにする  
-
-   ```
-   git diff --name-only --no-renames origin/main...HEAD
-   ```
-
-1. PRを作る．本文には，`Closes tt-and-tk/tetranous#<番号>`と，仕様書の全文と，変更内容を書く．PRの本文を書き直すときも，`Closes`の行は残す．このissueに親issueがある場合は，1つ目のコマンドで親issueのsub-issueを調べる．このissueのほかに閉じていないsub-issueが無ければ，ユーザーに確かめたうえで，親issueの`Closes`も書く．PRは，2つ目のコマンドで作る．`<draftにするか>`には，draftにするなら`true`，しないなら`false`を入れる  
+1. PRを作る．「CIの対象のファイルを含むかの確認」を行い，ブランチの変更がCIの対象のファイルを含むならdraftにし，含まないならdraftにしない．本文には，`Closes tt-and-tk/tetranous#<番号>`と，仕様書の全文と，変更内容を書く．PRの本文を書き直すときも，`Closes`の行は残す．このissueに親issueがある場合は，1つ目のコマンドで親issueのsub-issueを調べる．このissueのほかに閉じていないsub-issueが無ければ，ユーザーに確かめたうえで，親issueの`Closes`も書く．PRは，2つ目のコマンドで作る．`<draftにするか>`には，draftにするなら`true`，しないなら`false`を入れる  
 
    ```
    gh api --paginate repos/tt-and-tk/tetranous/issues/<親issueの番号>/sub_issues --jq '.[] | {number, title, state}'
@@ -133,7 +127,7 @@ claude -p --model <モデル> --allowedTools "Bash(gh api repos/tt-and-tk/tetran
    gh api -X PATCH repos/tt-and-tk/tetranous/pulls/<PR番号> -F body=@"<スクラッチパッド>/pr-body.md" --jq .html_url
    ```
 
-1. ブランチの変更のファイルを，手順5と同じコマンドで調べる．CIの対象外のファイルだけなら，CIの結果を確かめずに次へ進む．CIの対象のファイルを含むなら，ブランチで最後に起動したCIの結果を1つ目のコマンドで，そのCIのコミット(`head_sha`)からHEADまでの変更のファイルを2つ目のコマンドで調べる  
+1. 「CIの対象のファイルを含むかの確認」を行う．ブランチの変更がCIの対象のファイルを含まないなら，CIの結果を確かめずに次へ進む．含むなら，ブランチで最後に起動したCIの結果を1つ目のコマンドで，そのCIのコミット(`head_sha`)からHEADまでの変更のファイルを2つ目のコマンドで調べる  
 
    ```
    gh api "repos/tt-and-tk/tetranous/actions/workflows/build.yml/runs?branch=<ブランチ名>&per_page=1" --jq '.workflow_runs[] | {head_sha, status, conclusion}'
@@ -288,6 +282,16 @@ CIを成功させるために，ユーザーの承認なく仕様を変えては
    git commit -F "<スクラッチパッド>/commit-message.txt"
    git push -u origin HEAD
    ```
+
+### CIの対象のファイルを含むかの確認
+
+ブランチの変更とは，ブランチがmainから分かれたコミットからHEADまでの変更をいう．CIの対象のファイルとCIの対象外のファイルは，`docs/environment.md`の「CI」で定めている．  
+
+ブランチの変更がCIの対象のファイルを含むかは，次のコマンドで変更したファイルを調べて確かめる．  
+
+```
+git diff --name-only --no-renames origin/main...HEAD
+```
 
 ## ユーザーへの質問
 
