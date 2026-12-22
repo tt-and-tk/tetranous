@@ -5,7 +5,7 @@ on:
     branches-ignore:
       - main
 
-    # CIの対象外のファイル(変更してもビルドとテストを起動しないファイル)の一覧
+    # CIの対象外のファイル(docs/environment.mdの「CI」を参照)の一覧
     paths-ignore:
       - '.claude/**'
       - 'docs/**'
@@ -33,7 +33,7 @@ jobs:
           java-version: 25
 
       # Gradle Wrapperを検証し，Gradle本体と依存ライブラリをキャッシュする
-      # キャッシュは，CIの実行で保存し，同じブランチの後の実行で使う
+      # キャッシュは，どのブランチのCIの実行でも保存し，同じブランチの後の実行で使う
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
