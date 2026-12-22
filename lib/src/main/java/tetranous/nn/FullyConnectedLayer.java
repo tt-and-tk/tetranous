@@ -6,7 +6,7 @@ import tetranous.tensor.Tensor;
 
 /// {@summary 全結合層．}  
 ///
-/// 全結合層は不変である．  
+/// 入力の数を`k`，ノードの数を`m`，ミニバッチのデータの数を`n`とする．`k`・`m`・`n`は，どれも0以上である．  
 ///
 /// 活性化関数を施さない全結合層は，活性化関数に[ActivationFunction#IDENTITY]を指定して作る．  
 ///
@@ -24,8 +24,8 @@ public final class FullyConnectedLayer {
 
     /// {@summary 重み・バイアス・活性化関数を指定して全結合層を作る．}  
     ///
-    /// @param weight 形状`(m, k)`の重み．`m`は1件の出力に含まれる値の個数，`k`は1件の入力に含まれる値の個数で，どちらも0以上である  
-    /// @param bias 形状`(m)`のバイアス．`m`は`weight`の`m`と同じである  
+    /// @param weight 形状`(m, k)`の重み  
+    /// @param bias 形状`(m)`のバイアス  
     /// @param activationFunction 活性化関数  
     /// @throws NullPointerException `weight`・`bias`・`activationFunction`のどれかが`null`の場合  
     /// @throws IllegalArgumentException `weight`の次元数が2でない場合，`bias`の次元数が1でない場合，`weight`の次元0の長さと`bias`の長さが違う場合  
@@ -60,9 +60,9 @@ public final class FullyConnectedLayer {
 
     /// {@summary ミニバッチの入力に対する出力を計算する．}  
     ///
-    /// ミニバッチに含まれる入力の件数を`n`とし，重みの形状を`(m, k)`とすると，形状`(n, k)`の入力から形状`(n, m)`の出力を計算する．入力の1行が1件の入力で，出力の同じ行がその入力に対する出力である．1件の入力に対する出力は，形状`(1, k)`の入力を渡して計算する．  
+    /// 形状`(n, k)`の入力から，形状`(n, m)`の出力を計算する．入力の1行が1つのデータで，出力の同じ行がそのデータに対する出力である．1つのデータに対する出力は，形状`(1, k)`の入力を渡して計算する．  
     ///
-    /// `n`は0でもよい．`k`が0なら，出力の各行はバイアスに活性化関数を施した値である．  
+    /// `k`が0なら，出力の各行はバイアスに活性化関数を施した値である．  
     ///
     /// @param input 形状`(n, k)`の入力  
     /// @return 形状`(n, m)`の出力  

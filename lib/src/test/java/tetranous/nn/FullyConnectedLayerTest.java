@@ -17,13 +17,13 @@ class FullyConnectedLayerTest {
     /// {@summary 論理演算の値(0か1)との差として許す絶対誤差．}  
     private static final float LOGIC_TOLERANCE = 1e-4f;
 
-    /// {@summary 1件の入力に含まれる値が3個で，ノードが2個の層の重み．}  
+    /// {@summary 入力の数が3，ノードの数が2の層の重み．}  
     private static final float[][] WEIGHT = {{0.5f, -1, 0.25f}, {-0.75f, 0.5f, 1}};
 
     /// {@summary [#WEIGHT]と組み合わせるバイアス．}  
     private static final float[] BIAS = {0.5f, -0.25f};
 
-    /// {@summary [#WEIGHT]の層に渡す4件の入力．}  
+    /// {@summary [#WEIGHT]の層に渡す，データの数が4の入力．}  
     private static final float[][] INPUT = {{1, 2, 3}, {-1, 0.5f, 0}, {0, 0, 0}, {2, -1, -0.5f}};
 
     /// {@summary このクラスのテストの前に，デバイスをCPUに設定する．}  
@@ -32,7 +32,7 @@ class FullyConnectedLayerTest {
         Tensor.setDevice(Device.CPU);
     }
 
-    /// {@summary 入力の件数と，1件の入力・出力に含まれる値の個数がすべて違うとき，出力が手で計算した値と一致する．}  
+    /// {@summary 入力の数・ノードの数・データの数がすべて違うとき，出力が手で計算した値と一致する．}  
     @Test
     void matchesHandCalculation() {
         Tensor weight = Tensor.of(new int[] {2, 3}, new float[] {1, 2, 3, 4, 5, 6});
@@ -54,7 +54,7 @@ class FullyConnectedLayerTest {
         FullyConnectedLayerTest.assertTensor(new int[] {2, 1}, new float[] {6, 0}, layer.forward(input));
     }
 
-    /// {@summary シグモイド関数を施す1つの層で，4件の入力のANDとORをまとめて計算できる．}  
+    /// {@summary シグモイド関数を施す1つの層で，4つのデータのANDとORをまとめて計算できる．}  
     @Test
     void computesAndAndOr() {
         FullyConnectedLayer layer = new FullyConnectedLayer(
@@ -112,13 +112,13 @@ class FullyConnectedLayerTest {
         }
     }
 
-    /// {@summary ミニバッチの出力の各行は，その行の入力だけを渡した出力と一致する．}  
+    /// {@summary ミニバッチの出力の各行は，その行のデータだけを渡した出力と一致する．}  
     @Test
-    void eachRowMatchesSingleInput() {
+    void eachRowMatchesSingleRowInput() {
         FullyConnectedLayer layer = FullyConnectedLayerTest.layer(ActivationFunction.TANH);
         Tensor output = layer.forward(FullyConnectedLayerTest.matrix(FullyConnectedLayerTest.INPUT));
 
-        // 行ごとに，1件だけを渡した出力と比べる
+        // 行ごとに，1つのデータだけを渡した出力と比べる
         for (int row = 0; row < FullyConnectedLayerTest.INPUT.length; row++) {
             Tensor single = layer.forward(
                     FullyConnectedLayerTest.matrix(new float[][] {FullyConnectedLayerTest.INPUT[row]}));
@@ -127,25 +127,25 @@ class FullyConnectedLayerTest {
         }
     }
 
-    /// {@summary 入力が0件なら，出力も0件である．}  
+    /// {@summary データの数が0なら，出力の行の数も0である．}  
     @Test
-    void acceptsNoInputs() {
+    void acceptsEmptyMiniBatch() {
         Tensor output = FullyConnectedLayerTest.layer(ActivationFunction.SIGMOID).forward(FullyConnectedLayerTest.zeros(0, 3));
         FullyConnectedLayerTest.assertTensor(new int[] {0, 2}, new float[0], output);
     }
 
-    /// {@summary 1件の入力に含まれる値が0個なら，出力の各行はバイアスに活性化関数を施した値である．}  
+    /// {@summary 入力の数が0なら，出力の各行はバイアスに活性化関数を施した値である．}  
     @Test
-    void returnsActivatedBiasWithoutInputValues() {
+    void returnsActivatedBiasWithoutInputs() {
         FullyConnectedLayer layer = new FullyConnectedLayer(
                 FullyConnectedLayerTest.zeros(2, 0), FullyConnectedLayerTest.vector(3, -4), ActivationFunction.RELU);
         FullyConnectedLayerTest.assertTensor(
                 new int[] {3, 2}, new float[] {3, 0, 3, 0, 3, 0}, layer.forward(FullyConnectedLayerTest.zeros(3, 0)));
     }
 
-    /// {@summary 1件の出力に含まれる値が0個なら，出力は入力と同じ件数で，要素を持たない．}  
+    /// {@summary ノードの数が0なら，出力は，行の数がデータの数と同じで，要素を持たない．}  
     @Test
-    void acceptsNoOutputValues() {
+    void acceptsNoNodes() {
         FullyConnectedLayer layer = new FullyConnectedLayer(
                 FullyConnectedLayerTest.zeros(0, 3), FullyConnectedLayerTest.vector(), ActivationFunction.SIGMOID);
         FullyConnectedLayerTest.assertTensor(
