@@ -181,10 +181,17 @@ gh api --paginate repos/tt-and-tk/tetranous/pulls/<PR番号>/reviews --jq '.[] |
 
 1. 質問や相談のコメントには，直す前にチャットで答え，ユーザーと方針を決める  
 1. 修正を求める指摘でも，意図があって今の記述にしている場合は，直さずにその意図をチャットで答え，ユーザーと方針を決める  
-1. 直す指摘は，その本文と指摘された箇所を渡して，「実装役に修正させる」を行う  
-1. 「コミットしてpushする」を行う．コミットメッセージには，「人間レビュー:」を付ける  
-1. 直す指摘の修正をすべてpushしたら，「自動レビュー」を行う  
-1. 指摘ごとに，どのコミットでどう直したかを返信する．その指摘で直した箇所を自動レビューの修正でさらに変えた場合は，そのコミットも書く．返信の仕方は，指摘の種類によって分ける  
+1. 直す指摘がある場合は，次の順に進める．直す指摘が無い場合は，何もせずに返信へ進む  
+    1. 直す指摘の本文と指摘された箇所を渡して，「実装役に修正させる」を行う  
+    1. 「コミットしてpushする」を行う．コミットメッセージには，「人間レビュー:」を付ける  
+    1. 直す指摘の修正をすべてpushしたら，「自動レビュー」を行う  
+1. 結論が出た指摘のすべてに，指摘ごとに対応の結果を返信する．返信には，次のことを書く  
+    - 直した指摘: どのコミットでどう直したか．その指摘で直した箇所を自動レビューの修正でさらに変えた場合は，そのコミットも書く  
+    - 直さないと決めた指摘: 直さないことと，その理由  
+    - 質問や相談: 答えと，決まったこと  
+
+    返信の仕方は，指摘の種類によって分ける  
+
     - 行へのコメント: スレッドの先頭のコメント(`in_reply_to_id`が無いもの)のidに，次のコマンドで返信する  
 
       ```
@@ -195,6 +202,20 @@ gh api --paginate repos/tt-and-tk/tetranous/pulls/<PR番号>/reviews --jq '.[] |
 
       ```
       gh api repos/tt-and-tk/tetranous/issues/<PR番号>/comments -F body=@"<スクラッチパッド>/reply-<コメントのid>.md" --jq .html_url
+      ```
+
+1. 行へのコメントに返信したら，続けて，そのスレッドを解決済みにする．`<コメントのid>`は，返信に使った，スレッドの先頭のコメントのidである．`true`が表示されれば，解決済みになっている  
+    - クラウドのセッション: 次のコマンドを使う  
+
+      ```
+      gh api -X POST repos/tt-and-tk/tetranous/pulls/<PR番号>/ccr/comments/<コメントのid>/resolve --jq .resolved
+      ```
+
+    - それ以外: 1つ目のコマンドでスレッドのidを調べ，2つ目のコマンドで解決済みにする  
+
+      ```
+      gh api graphql --paginate -F number=<PR番号> -f query='query($number: Int!, $endCursor: String) { repository(owner: "tt-and-tk", name: "tetranous") { pullRequest(number: $number) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { id comments(first: 1) { nodes { databaseId } } } } } } }' --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.comments.nodes[0].databaseId == <コメントのid>) | .id'
+      gh api graphql -f id=<スレッドのid> -f query='mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }' --jq .data.resolveReviewThread.thread.isResolved
       ```
 
 ### CIの失敗への対応
