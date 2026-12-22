@@ -2,16 +2,24 @@ name: ビルドとテスト
 
 on:
   push:
-    branches:
-      - '**'
-  pull_request:
+    branches-ignore:
+      - main
+
+    # CIの対象外のファイル(変更してもビルドとテストを起動しないファイル)の一覧
+    paths-ignore:
+      - '.claude/**'
+      - 'docs/**'
+      - '.gitignore'
+      - 'AGENTS.md'
+      - 'LICENSE.md'
+      - 'README.md'
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -25,8 +33,10 @@ jobs:
           java-version: 25
 
       # Gradle Wrapperを検証し，Gradle本体と依存ライブラリをキャッシュする
+      # キャッシュは，CIの実行で保存し，同じブランチの後の実行で使う
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
+          cache-read-only: false
 
       - run: ./gradlew build

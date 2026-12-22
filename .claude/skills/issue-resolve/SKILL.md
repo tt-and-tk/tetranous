@@ -106,11 +106,17 @@ claude -p --model <モデル> --allowedTools "Bash(gh api repos/tt-and-tk/tetran
 
 1. 「実装役に修正させる」を行う  
 1. 「コミットしてpushする」を行う  
-1. draftのPRを作る．本文には，`Closes tt-and-tk/tetranous#<番号>`と，仕様書の全文と，変更内容を書く．PRの本文を書き直すときも，`Closes`の行は残す．このissueに親issueがある場合は，1つ目のコマンドで親issueのsub-issueを調べる．このissueのほかに閉じていないsub-issueが無ければ，ユーザーに確かめたうえで，親issueの`Closes`も書く．PRは，2つ目のコマンドで作る  
+1. PRをdraftにするかを決める．次のコマンドで，ブランチの変更(ブランチがmainから分かれたコミットからHEADまでの変更)のファイルを調べる．CIの対象外のファイル(`docs/environment.md`の「CI」を参照)だけなら，draftにしない．CIの対象のファイルを含むなら，draftにする  
+
+   ```
+   git diff --name-only --no-renames origin/main...HEAD
+   ```
+
+1. PRを作る．本文には，`Closes tt-and-tk/tetranous#<番号>`と，仕様書の全文と，変更内容を書く．PRの本文を書き直すときも，`Closes`の行は残す．このissueに親issueがある場合は，1つ目のコマンドで親issueのsub-issueを調べる．このissueのほかに閉じていないsub-issueが無ければ，ユーザーに確かめたうえで，親issueの`Closes`も書く．PRは，2つ目のコマンドで作る．`<draftにするか>`には，draftにするなら`true`，しないなら`false`を入れる  
 
    ```
    gh api --paginate repos/tt-and-tk/tetranous/issues/<親issueの番号>/sub_issues --jq '.[] | {number, title, state}'
-   gh api repos/tt-and-tk/tetranous/pulls -F title=@"<スクラッチパッド>/pr-title.txt" -f head=<ブランチ名> -f base=main -F body=@"<スクラッチパッド>/pr-body.md" -F draft=true --jq .html_url
+   gh api repos/tt-and-tk/tetranous/pulls -F title=@"<スクラッチパッド>/pr-title.txt" -f head=<ブランチ名> -f base=main -F body=@"<スクラッチパッド>/pr-body.md" -F draft=<draftにするか> --jq .html_url
    ```
 
 1. 「PRの監視」を始める  
@@ -127,17 +133,22 @@ claude -p --model <モデル> --allowedTools "Bash(gh api repos/tt-and-tk/tetran
    gh api -X PATCH repos/tt-and-tk/tetranous/pulls/<PR番号> -F body=@"<スクラッチパッド>/pr-body.md" --jq .html_url
    ```
 
-1. 次のコマンドでCIの結果を確かめる．結果に応じて，次のように進める  
-    - すべて成功している: 次へ進む  
-    - 実行中: 「PRの監視」でCIのイベントが届くのを待ってから，確かめ直す  
-    - 失敗している: 「CIの失敗への対応」を行ってから，確かめ直す  
-    - CIの結果が1件も無い: 数分待ってから確かめ直す  
+1. ブランチの変更のファイルを，手順5と同じコマンドで調べる．CIの対象外のファイルだけなら，CIの結果を確かめずに次へ進む．CIの対象のファイルを含むなら，ブランチで最後に起動したCIの結果を1つ目のコマンドで，そのCIのコミット(`head_sha`)からHEADまでの変更のファイルを2つ目のコマンドで調べる  
 
    ```
-   gh api repos/tt-and-tk/tetranous/commits/<ブランチ名>/check-runs --jq '.check_runs[] | {name, status, conclusion}'
+   gh api "repos/tt-and-tk/tetranous/actions/workflows/build.yml/runs?branch=<ブランチ名>&per_page=1" --jq '.workflow_runs[] | {head_sha, status, conclusion}'
+   git diff --name-only --no-renames <head_sha>..HEAD
    ```
 
-1. PRのdraftを解除する．クラウドのセッションでは1つ目の，それ以外では2つ目のコマンドを使う  
+   調べた結果に応じて，次のように進める  
+
+    - 起動したCIが1件も無い，または，2つ目のコマンドの出力がCIの対象のファイルを含む: 数分待ってから確かめ直す  
+    - 2つ目のコマンドの出力が，空か，CIの対象外のファイルだけである: CIの結果に応じて進む  
+        - 成功している: 次へ進む  
+        - 実行中: 「PRの監視」でCIのイベントが届くのを待ってから，確かめ直す．数分待っても届かない場合も，確かめ直す  
+        - 失敗している: 「CIの失敗への対応」を行ってから，確かめ直す  
+
+1. PRがdraftの場合は，draftを解除する．クラウドのセッションでは1つ目の，それ以外では2つ目のコマンドを使う  
 
    ```
    gh api -X POST repos/tt-and-tk/tetranous/pulls/<PR番号>/ccr/ready_for_review
@@ -158,7 +169,7 @@ PRの監視とは，`subscribe_pr_activity`ツールで，PRのイベント(コ�
 |:-|:-|
 | 1行目が`🤖 自動投稿`のコメント | 何もしない |
 | ほかのコメント・レビュー(人間レビューの指摘) | 「人間レビューへの対応」を行う |
-| CIの成功(手順7を始めてから，PRのdraftを解除するまでの間) | 手順7のCIの結果の確認から続ける |
+| CIの成功(手順7を始めてから，人間レビューを依頼するまでの間) | 手順7のCIの結果の確認から続ける |
 | CIの成功(上のほか) | 何もしない |
 | CIの失敗 | 「CIの失敗への対応」を行う |
 | CIの中断(新しいpushで前の実行が取り消された) | 何もしない |
@@ -205,7 +216,7 @@ gh api --paginate repos/tt-and-tk/tetranous/pulls/<PR番号>/reviews --jq '.[] |
 1. 原因に応じて，次のように対応する  
     - このPRの変更の誤りが原因: 失敗したジョブのログと，突き止めた原因の箇所を渡して，「実装役に修正させる」を行う．その後，「コミットしてpushする」を行う  
     - このPRで決めた仕様と，既存のテストや仕様が食い違うことが原因: ユーザーに伝えて，どちらに合わせるかを相談する  
-    - このPRの変更が原因でない(mainでも同じように失敗するなど): ユーザーに伝えて，どうするかを相談する  
+    - このPRの変更が原因でない(origin/mainの内容を手元でビルドしても同じように失敗するなど): ユーザーに伝えて，どうするかを相談する  
 1. 修正をpushした場合は，「自動レビュー」を行う  
 
 CIを成功させるために，ユーザーの承認なく仕様を変えてはならない．テストを飛ばす・無効にする・消すことで，CIを成功させてはならない．  
