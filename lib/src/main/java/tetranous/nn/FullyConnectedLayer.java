@@ -8,8 +8,6 @@ import tetranous.tensor.Tensor;
 ///
 /// 入力の数を`k`，ノードの数を`m`，ミニバッチのデータの数を`n`とする．`k`・`m`・`n`は，どれも0以上である．  
 ///
-/// 活性化関数を施さない全結合層は，活性化関数に[ActivationFunction#IDENTITY]を指定して作る．  
-///
 /// 理論は，`docs/concepts/fully-connected-layer.md`を参照．  
 public final class FullyConnectedLayer {
 
@@ -59,10 +57,6 @@ public final class FullyConnectedLayer {
     }
 
     /// {@summary ミニバッチの入力に対する出力を計算する．}  
-    ///
-    /// 形状`(n, k)`の入力から，形状`(n, m)`の出力を計算する．入力の1行が1つのデータで，出力の同じ行がそのデータに対する出力である．1つのデータに対する出力は，形状`(1, k)`の入力を渡して計算する．  
-    ///
-    /// `k`が0なら，出力の各行はバイアスに活性化関数を施した値である．  
     ///
     /// @param input 形状`(n, k)`の入力  
     /// @return 形状`(n, m)`の出力  
