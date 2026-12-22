@@ -6,6 +6,8 @@ import tetranous.tensor.Tensor;
 
 /// {@summary 全結合層．}  
 ///
+/// 全結合層は不変である．  
+///
 /// 活性化関数を施さない全結合層は，活性化関数に[ActivationFunction#IDENTITY]を指定して作る．  
 ///
 /// 理論は，`docs/concepts/fully-connected-layer.md`を参照．  

@@ -17,7 +17,7 @@ class FullyConnectedLayerTest {
     /// {@summary 論理演算の値(0か1)との差として許す絶対誤差．}  
     private static final float LOGIC_TOLERANCE = 1e-4f;
 
-    /// {@summary 入力が3個，出力が2個の層の重み．}  
+    /// {@summary 1件の入力に含まれる値が3個で，ノードが2個の層の重み．}  
     private static final float[][] WEIGHT = {{0.5f, -1, 0.25f}, {-0.75f, 0.5f, 1}};
 
     /// {@summary [#WEIGHT]と組み合わせるバイアス．}  
@@ -43,9 +43,9 @@ class FullyConnectedLayerTest {
                 new int[] {4, 2}, new float[] {11, -16, 12, -15, 13, -14, 15, -9}, layer.forward(input));
     }
 
-    /// {@summary 出力が1個の層で，出力が手で計算した値と一致する．}  
+    /// {@summary ノードが1個の層で，出力が手で計算した値と一致する．}  
     @Test
-    void singleOutputMatchesHandCalculation() {
+    void singleNodeMatchesHandCalculation() {
         FullyConnectedLayer layer = new FullyConnectedLayer(
                 FullyConnectedLayerTest.matrix(new float[][] {{2, -3}}),
                 FullyConnectedLayerTest.vector(1),
@@ -71,10 +71,10 @@ class FullyConnectedLayerTest {
 
     /// {@summary 出力の`i`列目は，重みの`i`行目とバイアスの`i`番目の要素だけで作った層の出力と厳密に一致する(全部の活性化関数)．}  
     @Test
-    void eachOutputColumnMatchesSingleOutputLayer() {
+    void eachOutputColumnMatchesSingleNodeLayer() {
         Tensor input = FullyConnectedLayerTest.matrix(FullyConnectedLayerTest.INPUT);
 
-        // 活性化関数と出力の列ごとに，出力が1個の層の出力と比べる
+        // 活性化関数と出力の列ごとに，ノードが1個の層の出力と比べる
         for (ActivationFunction function : ActivationFunction.values()) {
             Tensor output = FullyConnectedLayerTest.layer(function).forward(input);
             for (int i = 0; i < FullyConnectedLayerTest.BIAS.length; i++) {
