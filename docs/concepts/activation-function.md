@@ -4,7 +4,7 @@
 
 活性化関数は，ニューラルネットワークの層が重みとバイアスで求めた値に，要素ごとに施す1変数の関数である．  
 
-活性化関数が無いと，層を重ねても全体は線形な写像になる．入力を $\boldsymbol{x}$ とし，重み $W_1, W_2$ とバイアス $\boldsymbol{b}_1, \boldsymbol{b}_2$ を持ち，活性化関数を施さない[全結合層](fully-connected-layer.md)を2つ重ねると，出力は次の式になる．  
+活性化関数が無いと，層を重ねても全体は線形な写像になる．入力を $\boldsymbol{x}$ とし，重み $W_1, W_2$ とバイアス $\boldsymbol{b}_1, \boldsymbol{b}_2$ を持ち，活性化関数を施さない[全結合層](dense-layer.md)を2つ重ねると，出力は次の式になる．  
 
 ```math
 W_2 (W_1 \boldsymbol{x} + \boldsymbol{b}_1) + \boldsymbol{b}_2 = (W_2 W_1) \boldsymbol{x} + (W_2 \boldsymbol{b}_1 + \boldsymbol{b}_2)
@@ -18,7 +18,7 @@ W_2 (W_1 \boldsymbol{x} + \boldsymbol{b}_1) + \boldsymbol{b}_2 = (W_2 W_1) \bold
 
 ![XORの4点．0を返す点を丸で，1を返す点を三角で示す](figures/activation-function-xor-input.png)
 
-[ReLU](#relu)を施す全結合層を中間層とし，活性化関数を施さない全結合層を出力層として重ねると，XORを表せる．上の式で $f$ をReLUとし，入力を $\boldsymbol{x} = (x_1, x_2)^\top$ とする．中間層の重みとバイアス，出力層の重みとバイアスを，次の値にする．  
+[ReLU](#relu)を施す全結合層を[中間層](dense-network.md#層の重ね方)とし，活性化関数を施さない全結合層を[出力層](dense-network.md#層の重ね方)として重ねると，XORを表せる．上の式で $f$ をReLUとし，入力を $\boldsymbol{x} = (x_1, x_2)^\top$ とする．中間層の重みとバイアス，出力層の重みとバイアスを，次の値にする．  
 
 ```math
 W_1 = \begin{pmatrix} 1 & 1 \\ 1 & 1 \end{pmatrix}, \quad \boldsymbol{b}_1 = \begin{pmatrix} 0 \\ -1 \end{pmatrix}, \quad W_2 = \begin{pmatrix} 1 & -2 \end{pmatrix}, \quad \boldsymbol{b}_2 = 0

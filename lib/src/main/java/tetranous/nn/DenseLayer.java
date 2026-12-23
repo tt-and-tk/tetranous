@@ -8,8 +8,8 @@ import tetranous.tensor.Tensor;
 ///
 /// 入力の数を`k`，ノードの数を`m`，ミニバッチのデータの数を`n`とする．`k`・`m`・`n`は，どれも0以上である．  
 ///
-/// 理論は，`docs/concepts/fully-connected-layer.md`を参照．  
-public final class FullyConnectedLayer {
+/// 理論は，`docs/concepts/dense-layer.md`を参照．  
+public final class DenseLayer {
 
     /// {@summary 重み．}  
     private final Tensor weight;
@@ -27,7 +27,7 @@ public final class FullyConnectedLayer {
     /// @param activationFunction 活性化関数  
     /// @throws NullPointerException `weight`・`bias`・`activationFunction`のどれかが`null`の場合  
     /// @throws IllegalArgumentException `weight`の次元数が2でない場合，`bias`の次元数が1でない場合，`weight`の次元0の長さと`bias`の長さが違う場合  
-    public FullyConnectedLayer(Tensor weight, Tensor bias, ActivationFunction activationFunction) {
+    public DenseLayer(Tensor weight, Tensor bias, ActivationFunction activationFunction) {
         Objects.requireNonNull(weight, "weight");
         Objects.requireNonNull(bias, "bias");
         Objects.requireNonNull(activationFunction, "activationFunction");
@@ -54,6 +54,20 @@ public final class FullyConnectedLayer {
         this.weight = weight;
         this.bias = bias;
         this.activationFunction = activationFunction;
+    }
+
+    /// {@summary 入力の数を取得する．}  
+    ///
+    /// @return 入力の数`k`  
+    public int inputCount() {
+        return this.weight.shape()[1];
+    }
+
+    /// {@summary ノードの数を取得する．}  
+    ///
+    /// @return ノードの数`m`  
+    public int nodeCount() {
+        return this.weight.shape()[0];
     }
 
     /// {@summary ミニバッチの入力に対する出力を計算する．}  
