@@ -41,17 +41,21 @@ NODE_EDGE = (1.1, "$m_l$", "deeppink", "number of nodes of layer $l$")
 # 具体的な大きさの図の，データの数
 EXAMPLE_DATA_COUNT = 10
 
-# 具体的な大きさの図の，入力と各層の，横の位置・円の数・円の色・見出し・円が表すもの・入力と各層の出力の行列の記号
-EXAMPLE_COLUMNS = (
-    (0.0, 4, "tab:blue", "Input", "inputs", "$X$"),
-    (4.0, 8, "tab:orange", "Hidden layer 1", "nodes", "$H_1$"),
-    (8.0, 6, "tab:green", "Hidden layer 2", "nodes", "$H_2$"),
-    (12.0, 3, "tab:red", "Output layer", "nodes", "$H_3$"),
-)
-
-# 具体的な大きさの図の，円の半径と，縦に隣り合う円の中心の間隔
+# 具体的な大きさの図の，円の半径，縦に隣り合う円の中心の間隔，横に隣り合う列の間隔
 EXAMPLE_RADIUS = 0.3
 EXAMPLE_INTERVAL = 0.8
+EXAMPLE_COLUMN_INTERVAL = 4.0
+
+# 具体的な大きさの図の，行列の記号の高さ
+EXAMPLE_SYMBOL_Y = -3.7
+
+# 具体的な大きさの図の，入力と各層の，横の位置・円の数・円の色・見出し・円が表すもの・入力と各層の出力の行列の記号
+EXAMPLE_COLUMNS = (
+    (0 * EXAMPLE_COLUMN_INTERVAL, 4, "tab:blue", "Input", "inputs", "$X$"),
+    (1 * EXAMPLE_COLUMN_INTERVAL, 8, "tab:orange", "Hidden layer 1", "nodes", "$H_1$"),
+    (2 * EXAMPLE_COLUMN_INTERVAL, 6, "tab:green", "Hidden layer 2", "nodes", "$H_2$"),
+    (3 * EXAMPLE_COLUMN_INTERVAL, 3, "tab:red", "Output layer", "nodes", "$H_3$"),
+)
 
 
 def draw_layers():
@@ -147,7 +151,7 @@ def draw_shape(axes, center, symbol, row_count, column_count):
 
 def draw_example():
     """具体的な大きさの多層パーセプトロンを，円を省略せずに，各行列の形状と合わせて描いて書き出す．"""
-    figure, axes = create_axes((10.5, 7.2), (-1.3, 13.3), (-5.9, 4.4))
+    figure, axes = create_axes((12.2, 7.2), (-1.1, 16.2), (-5.9, 4.4))
 
     # 列ごとの，円の中心
     centers = [
@@ -161,24 +165,28 @@ def draw_example():
             for end in ends:
                 draw_connection(axes, start, EXAMPLE_RADIUS, end, EXAMPLE_RADIUS)
 
-    # 入力と各層の円，見出し，円の数，入力と各層の出力の行列の形状
+    # 出力層のノードごとの出力の矢印
+    for x, y in centers[-1]:
+        draw_arrow(axes, (x + EXAMPLE_RADIUS, y), (x + EXAMPLE_COLUMN_INTERVAL - EXAMPLE_RADIUS, y))
+
+    # 入力と各層の円，見出し，円の数と，円の右側の矢印の真下の，入力と各層の出力の行列の形状
     data = (EXAMPLE_DATA_COUNT, DATA_COLOR)
     for (x, count, color, title, unit, symbol), column_centers in zip(EXAMPLE_COLUMNS, centers):
         for center in column_centers:
             draw_circle(axes, center, EXAMPLE_RADIUS, "", color)
         axes.text(x, 4.1, title, ha="center", va="center", fontsize=12)
         axes.text(x, 3.6, f"{count} {unit}", ha="center", va="center", fontsize=12, color=color)
-        draw_shape(axes, (x, -3.7), symbol, data, (count, color))
+        draw_shape(axes, (x + EXAMPLE_COLUMN_INTERVAL / 2, EXAMPLE_SYMBOL_Y), symbol, data, (count, color))
 
-    # 隣り合う列の間の，転置した重みの形状
-    for index, (start, end) in enumerate(zip(EXAMPLE_COLUMNS, EXAMPLE_COLUMNS[1:]), 1):
-        center = ((start[0] + end[0]) / 2, -3.7)
-        draw_shape(axes, center, rf"$W_{index}^\top$", (start[1], start[2]), (end[1], end[2]))
+    # 各層の円の真下の，転置した重みの形状
+    for index, (previous, layer) in enumerate(zip(EXAMPLE_COLUMNS, EXAMPLE_COLUMNS[1:]), 1):
+        center = (layer[0], EXAMPLE_SYMBOL_Y)
+        draw_shape(axes, center, rf"$W_{index}^\top$", (previous[1], previous[2]), (layer[1], layer[2]))
 
     # 形状の読み方と，データの数の色
-    axes.text(6.0, -5.1, "Shape: (number of rows, number of columns)", ha="center", va="center", fontsize=11)
+    axes.text(8.0, -5.1, "Shape: (number of rows, number of columns)", ha="center", va="center", fontsize=11)
     axes.text(
-        6.0,
+        8.0,
         -5.6,
         f"{EXAMPLE_DATA_COUNT}: {DATA_MEANING}",
         ha="center",
