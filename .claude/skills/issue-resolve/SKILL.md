@@ -284,7 +284,7 @@ CIを成功させるために，ユーザーの承認なく仕様を変えては
 
 ブランチの変更とは，ブランチがmainから分かれたコミットからHEADまでの変更をいう．  
 
-次のコマンドで，ブランチの変更に含まれるファイルを調べる．`.github/workflows/build.yml`の`paths-ignore`に無いファイルがあれば，CIの対象のファイルを含む．  
+次のコマンドで，ブランチの変更に含まれるファイルを調べる．`.github/workflows/build.yml`の`paths-ignore`のどのパターンにも当てはまらないファイルがあれば，ブランチの変更はCIの対象のファイルを含む．  
 
 ```
 git diff --name-only --no-renames origin/main...HEAD
