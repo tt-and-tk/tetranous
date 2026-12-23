@@ -106,11 +106,11 @@ claude -p --model <モデル> --allowedTools "Bash(gh api repos/tt-and-tk/tetran
 
 1. 「実装役に修正させる」を行う  
 1. 「コミットしてpushする」を行う  
-1. draftのPRを作る．本文には，`Closes tt-and-tk/tetranous#<番号>`と，仕様書の全文と，変更内容を書く．PRの本文を書き直すときも，`Closes`の行は残す．このissueに親issueがある場合は，1つ目のコマンドで親issueのsub-issueを調べる．このissueのほかに閉じていないsub-issueが無ければ，ユーザーに確かめたうえで，親issueの`Closes`も書く．PRは，2つ目のコマンドで作る  
+1. PRを作る．「CIの対象のファイルを含むかの確認」を行い，ブランチの変更がCIの対象のファイルを含むならdraftにし，含まないならdraftにしない．本文には，`Closes tt-and-tk/tetranous#<番号>`と，仕様書の全文と，変更内容を書く．PRの本文を書き直すときも，`Closes`の行は残す．このissueに親issueがある場合は，1つ目のコマンドで親issueのsub-issueを調べる．このissueのほかに閉じていないsub-issueが無ければ，ユーザーに確かめたうえで，親issueの`Closes`も書く．PRは，2つ目のコマンドで作る  
 
    ```
    gh api --paginate repos/tt-and-tk/tetranous/issues/<親issueの番号>/sub_issues --jq '.[] | {number, title, state}'
-   gh api repos/tt-and-tk/tetranous/pulls -F title=@"<スクラッチパッド>/pr-title.txt" -f head=<ブランチ名> -f base=main -F body=@"<スクラッチパッド>/pr-body.md" -F draft=true --jq .html_url
+   gh api repos/tt-and-tk/tetranous/pulls -F title=@"<スクラッチパッド>/pr-title.txt" -f head=<ブランチ名> -f base=main -F body=@"<スクラッチパッド>/pr-body.md" -F draft=<true/false> --jq .html_url
    ```
 
 1. 「PRの監視」を始める  
@@ -127,17 +127,19 @@ claude -p --model <モデル> --allowedTools "Bash(gh api repos/tt-and-tk/tetran
    gh api -X PATCH repos/tt-and-tk/tetranous/pulls/<PR番号> -F body=@"<スクラッチパッド>/pr-body.md" --jq .html_url
    ```
 
-1. 次のコマンドでCIの結果を確かめる．結果に応じて，次のように進める  
-    - すべて成功している: 次へ進む  
+1. 「CIの対象のファイルを含むかの確認」を行う．ブランチの変更がCIの対象のファイルを含まないなら，CIの結果を確かめずに次へ進む．含むなら，ブランチで最後に起動したCIの結果を次のコマンドで調べる  
+
+   ```
+   gh api "repos/tt-and-tk/tetranous/actions/workflows/build.yml/runs?branch=<ブランチ名>&per_page=1" --jq '.workflow_runs[] | {status, conclusion}'
+   ```
+
+   結果に応じて，次のように進める．  
+
+    - 成功している: 次へ進む  
     - 実行中: 「PRの監視」でCIのイベントが届くのを待ってから，確かめ直す  
     - 失敗している: 「CIの失敗への対応」を行ってから，確かめ直す  
-    - CIの結果が1件も無い: 数分待ってから確かめ直す  
 
-   ```
-   gh api repos/tt-and-tk/tetranous/commits/<ブランチ名>/check-runs --jq '.check_runs[] | {name, status, conclusion}'
-   ```
-
-1. PRのdraftを解除する．クラウドのセッションでは1つ目の，それ以外では2つ目のコマンドを使う  
+1. PRがdraftの場合は，draftを解除する．クラウドのセッションでは1つ目の，それ以外では2つ目のコマンドを使う  
 
    ```
    gh api -X POST repos/tt-and-tk/tetranous/pulls/<PR番号>/ccr/ready_for_review
@@ -158,7 +160,7 @@ PRの監視とは，`subscribe_pr_activity`ツールで，PRのイベント(コ�
 |:-|:-|
 | 1行目が`🤖 自動投稿`のコメント | 何もしない |
 | ほかのコメント・レビュー(人間レビューの指摘) | 「人間レビューへの対応」を行う |
-| CIの成功(手順7を始めてから，PRのdraftを解除するまでの間) | 手順7のCIの結果の確認から続ける |
+| CIの成功(手順7を始めてから，人間レビューを依頼するまでの間) | 手順7のCIの結果の確認から続ける |
 | CIの成功(上のほか) | 何もしない |
 | CIの失敗 | 「CIの失敗への対応」を行う |
 | CIの中断(新しいpushで前の実行が取り消された) | 何もしない |
@@ -224,7 +226,7 @@ gh api --paginate repos/tt-and-tk/tetranous/pulls/<PR番号>/reviews --jq '.[] |
 1. 原因に応じて，次のように対応する  
     - このPRの変更の誤りが原因: 失敗したジョブのログと，突き止めた原因の箇所を渡して，「実装役に修正させる」を行う．その後，「コミットしてpushする」を行う  
     - このPRで決めた仕様と，既存のテストや仕様が食い違うことが原因: ユーザーに伝えて，どちらに合わせるかを相談する  
-    - このPRの変更が原因でない(mainでも同じように失敗するなど): ユーザーに伝えて，どうするかを相談する  
+    - このPRの変更が原因でない(origin/mainの内容を手元でビルドしても同じように失敗するなど): ユーザーに伝えて，どうするかを相談する  
 1. 修正をpushした場合は，「自動レビュー」を行う  
 
 CIを成功させるために，ユーザーの承認なく仕様を変えてはならない．テストを飛ばす・無効にする・消すことで，CIを成功させてはならない．  
@@ -296,6 +298,16 @@ CIを成功させるために，ユーザーの承認なく仕様を変えては
    git commit -F "<スクラッチパッド>/commit-message.txt"
    git push -u origin HEAD
    ```
+
+### CIの対象のファイルを含むかの確認
+
+ブランチの変更とは，ブランチがmainから分かれたコミットからHEADまでの変更をいう．  
+
+次のコマンドで，ブランチの変更に含まれるファイルを調べる．`.github/workflows/build.yml`の`paths-ignore`のどのパターンにも当てはまらないファイルがあれば，ブランチの変更はCIの対象のファイルを含む．  
+
+```
+git diff --name-only --no-renames origin/main...HEAD
+```
 
 ## ユーザーへの質問
 

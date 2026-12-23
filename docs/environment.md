@@ -45,7 +45,11 @@ GradleがJDK 25を見つけられない場合，ビルドは`Cannot find a Java 
 
 ### CI
 
-すべてのブランチへのpushとPRのたびに，GitHub Actionsが，Linuxで「コマンド」の表の「ビルドとテスト」を実行する．ワークフローは`.github/workflows/build.yml`に書く．結果は，PRの画面のchecksで確かめられる．PRのあるブランチへのpushでは，pushとPRのそれぞれで1回ずつ，合わせて2回実行される．  
+main以外のブランチにpushすると，GitHub ActionsがLinuxで「コマンド」の表の「ビルドとテスト」を実行する．ワークフローは`.github/workflows/build.yml`に書く．  
+
+pushした変更が`build.yml`の`paths-ignore`のパターンに当てはまるファイルだけの場合は，実行しない．ビルドとテストの結果に影響しないファイルやディレクトリをリポジトリの最上位に加えるときは，`paths-ignore`にも加える．  
+
+CIの結果はPRの画面のchecksで確かめられる．最新のコミットでCIが実行されていない場合は，同じブランチで最後に起動したCIの結果をリポジトリのActionsの画面で確かめる．  
 
 CIのJDK 25は，ワークフローの中で入れる．JDKの版を変えるときは，Javaのtoolchainの指定と，ワークフローで入れるJDKの版の両方を変える．  
 
