@@ -5,7 +5,7 @@ on:
     branches-ignore:
       - main
 
-    # CIの対象外のファイル(docs/environment.mdの「CI」を参照)の一覧
+    # ビルドとテストの結果に影響しないファイル
     paths-ignore:
       - '.claude/**'
       - 'docs/**'
