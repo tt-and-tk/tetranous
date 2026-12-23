@@ -46,15 +46,15 @@ EXAMPLE_RADIUS = 0.3
 EXAMPLE_INTERVAL = 0.8
 EXAMPLE_COLUMN_INTERVAL = 4.0
 
-# 具体的な大きさの図の，行列の記号の高さ
+# 具体的な大きさの図の，行列の記号の縦の位置
 EXAMPLE_SYMBOL_Y = -3.7
 
-# 具体的な大きさの図の，入力と各層の，横の位置・円の数・円の色・見出し・円が表すもの・入力と各層の出力の行列の記号
+# 具体的な大きさの図に左から順に並べる，入力と各層の，円の数・円の色・見出し・円が表すもの・入力と各層の出力の行列の記号
 EXAMPLE_COLUMNS = (
-    (0 * EXAMPLE_COLUMN_INTERVAL, 4, "tab:blue", "Input", "inputs", "$X$"),
-    (1 * EXAMPLE_COLUMN_INTERVAL, 8, "tab:orange", "Hidden layer 1", "nodes", "$H_1$"),
-    (2 * EXAMPLE_COLUMN_INTERVAL, 6, "tab:green", "Hidden layer 2", "nodes", "$H_2$"),
-    (3 * EXAMPLE_COLUMN_INTERVAL, 3, "tab:red", "Output layer", "nodes", "$H_3$"),
+    (4, "tab:blue", "Input", "inputs", "$X$"),
+    (8, "tab:orange", "Hidden layer 1", "nodes", "$H_1$"),
+    (6, "tab:green", "Hidden layer 2", "nodes", "$H_2$"),
+    (3, "tab:red", "Output layer", "nodes", "$H_3$"),
 )
 
 
@@ -153,10 +153,13 @@ def draw_example():
     """具体的な大きさの多層パーセプトロンを，円を省略せずに，各行列の形状と合わせて描いて書き出す．"""
     figure, axes = create_axes((12.2, 7.2), (-1.1, 16.2), (-5.9, 4.4))
 
+    # 列ごとの横の位置
+    column_xs = [index * EXAMPLE_COLUMN_INTERVAL for index in range(len(EXAMPLE_COLUMNS))]
+
     # 列ごとの，円の中心
     centers = [
         [(x, EXAMPLE_INTERVAL * ((count - 1) / 2 - index)) for index in range(count)]
-        for x, count, *_ in EXAMPLE_COLUMNS
+        for x, (count, *_) in zip(column_xs, EXAMPLE_COLUMNS)
     ]
 
     # 隣り合う列の，すべての円の間の矢印
@@ -169,9 +172,9 @@ def draw_example():
     for x, y in centers[-1]:
         draw_arrow(axes, (x + EXAMPLE_RADIUS, y), (x + EXAMPLE_COLUMN_INTERVAL - EXAMPLE_RADIUS, y))
 
-    # 入力と各層の円，見出し，円の数と，円の右側の矢印の真下の，入力と各層の出力の行列の形状
+    # 入力と各層の，円・見出し・円の数を描く．円の右側の矢印の真下には，入力と各層の出力の行列の形状を書く
     data = (EXAMPLE_DATA_COUNT, DATA_COLOR)
-    for (x, count, color, title, unit, symbol), column_centers in zip(EXAMPLE_COLUMNS, centers):
+    for x, (count, color, title, unit, symbol), column_centers in zip(column_xs, EXAMPLE_COLUMNS, centers):
         for center in column_centers:
             draw_circle(axes, center, EXAMPLE_RADIUS, "", color)
         axes.text(x, 4.1, title, ha="center", va="center", fontsize=12)
@@ -180,13 +183,14 @@ def draw_example():
 
     # 各層の円の真下の，転置した重みの形状
     for index, (previous, layer) in enumerate(zip(EXAMPLE_COLUMNS, EXAMPLE_COLUMNS[1:]), 1):
-        center = (layer[0], EXAMPLE_SYMBOL_Y)
-        draw_shape(axes, center, rf"$W_{index}^\top$", (previous[1], previous[2]), (layer[1], layer[2]))
+        center = (column_xs[index], EXAMPLE_SYMBOL_Y)
+        draw_shape(axes, center, rf"$W_{index}^\top$", (previous[0], previous[1]), (layer[0], layer[1]))
 
-    # 形状の読み方と，データの数の色
-    axes.text(8.0, -5.1, "Shape: (number of rows, number of columns)", ha="center", va="center", fontsize=11)
+    # 形状の読み方と，データの数の色．横の位置は，横の間隔を円の並びの数だけ並べた幅の中央とする
+    note_x = len(EXAMPLE_COLUMNS) * EXAMPLE_COLUMN_INTERVAL / 2
+    axes.text(note_x, -5.1, "Shape: (number of rows, number of columns)", ha="center", va="center", fontsize=11)
     axes.text(
-        8.0,
+        note_x,
         -5.6,
         f"{EXAMPLE_DATA_COUNT}: {DATA_MEANING}",
         ha="center",
