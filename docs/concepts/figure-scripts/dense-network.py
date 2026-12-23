@@ -4,13 +4,12 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-import matplotlib.pyplot as plt
+from figure_output import save
 from network_diagram import (
     DOTS_HEIGHT,
     HEIGHTS,
     INPUT_RADIUS,
     NODE_RADIUS,
-    OUTPUT_DIRECTORY,
     create_axes,
     draw_arrow,
     draw_circle,
@@ -27,12 +26,6 @@ COLUMNS = (
 
 # 出力の横の位置
 OUTPUT_X = 10.9
-
-
-def save(figure, name):
-    """図をdense-network-<name>.pngとして書き出して閉じる．"""
-    figure.savefig(OUTPUT_DIRECTORY / f"dense-network-{name}.png", dpi=100, bbox_inches="tight")
-    plt.close(figure)
 
 
 def draw_layers():
@@ -58,7 +51,7 @@ def draw_layers():
     axes.text(OUTPUT_X, DOTS_HEIGHT, r"$\vdots$", ha="center", va="center", fontsize=14)
     axes.text(OUTPUT_X, 3.3, "Output", ha="center", va="center", fontsize=11)
 
-    save(figure, "layers")
+    save(figure, "dense-network-layers.png")
 
 
 def main():

@@ -75,23 +75,22 @@ public final class DenseLayer {
     /// @param input 形状`(n, k)`の入力  
     /// @return 形状`(n, m)`の出力  
     /// @throws NullPointerException `input`が`null`の場合  
-    /// @throws IllegalArgumentException `input`の次元数が2でない場合，`input`の次元1の長さと重みの次元1の長さが違う場合，出力の要素の数が`int`の範囲を超える場合  
+    /// @throws IllegalArgumentException `input`の次元数が2でない場合，`input`の次元1の長さと入力の数が違う場合，出力の要素の数が`int`の範囲を超える場合  
     /// @throws ArithmeticException 計算の途中で，0と無限大の積か，正の無限大と負の無限大の和が生じる場合  
     public Tensor forward(Tensor input) {
         Objects.requireNonNull(input, "input");
         int[] inputShape = input.shape();
-        int[] weightShape = this.weight.shape();
 
         // 入力の次元数が2でなければ，例外を投げる
         if (inputShape.length != 2) {
             throw new IllegalArgumentException("入力の形状" + Arrays.toString(inputShape) + "の次元数が2でない");
         }
 
-        // 入力の次元1の長さと重みの次元1の長さが違えば，例外を投げる
-        if (inputShape[1] != weightShape[1]) {
+        // 入力の次元1の長さと入力の数が違えば，例外を投げる
+        if (inputShape[1] != this.inputCount()) {
             throw new IllegalArgumentException(
                     "入力の形状" + Arrays.toString(inputShape) + "の次元1の長さと，重みの形状"
-                            + Arrays.toString(weightShape) + "の次元1の長さが違う");
+                            + Arrays.toString(this.weight.shape()) + "の次元1の長さが違う");
         }
 
         // 重みだけを転置して入力との行列積を求め，その各行にバイアスを足し，活性化関数を施す

@@ -1,6 +1,5 @@
 package tetranous.nn;
 
-import java.util.Arrays;
 import java.util.function.DoubleUnaryOperator;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
@@ -38,8 +37,8 @@ class DenseLayerTest {
         Tensor weight = Tensor.of(new int[] {2, 3}, new float[] {1, 2, 3, 4, 5, 6});
         Tensor input = Tensor.of(new int[] {4, 3}, new float[] {1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -1, 2});
         DenseLayer layer = new DenseLayer(
-                weight, DenseLayerTest.vector(10, -20), ActivationFunction.IDENTITY);
-        DenseLayerTest.assertTensor(
+                weight, TestTensors.vector(10, -20), ActivationFunction.IDENTITY);
+        TestTensors.assertTensor(
                 new int[] {4, 2}, new float[] {11, -16, 12, -15, 13, -14, 15, -9}, layer.forward(input));
     }
 
@@ -47,21 +46,21 @@ class DenseLayerTest {
     @Test
     void singleNodeMatchesHandCalculation() {
         DenseLayer layer = new DenseLayer(
-                DenseLayerTest.matrix(new float[][] {{2, -3}}),
-                DenseLayerTest.vector(1),
+                TestTensors.matrix(new float[][] {{2, -3}}),
+                TestTensors.vector(1),
                 ActivationFunction.RELU);
-        Tensor input = DenseLayerTest.matrix(new float[][] {{4, 1}, {1, 2}});
-        DenseLayerTest.assertTensor(new int[] {2, 1}, new float[] {6, 0}, layer.forward(input));
+        Tensor input = TestTensors.matrix(new float[][] {{4, 1}, {1, 2}});
+        TestTensors.assertTensor(new int[] {2, 1}, new float[] {6, 0}, layer.forward(input));
     }
 
     /// {@summary シグモイド関数を施す1つの層で，4つのデータそれぞれのANDとORを，まとめて計算できる．}  
     @Test
     void computesAndAndOr() {
         DenseLayer layer = new DenseLayer(
-                DenseLayerTest.matrix(new float[][] {{20, 20}, {20, 20}}),
-                DenseLayerTest.vector(-30, -10),
+                TestTensors.matrix(new float[][] {{20, 20}, {20, 20}}),
+                TestTensors.vector(-30, -10),
                 ActivationFunction.SIGMOID);
-        Tensor output = layer.forward(DenseLayerTest.matrix(new float[][] {{0, 0}, {0, 1}, {1, 0}, {1, 1}}));
+        Tensor output = layer.forward(TestTensors.matrix(new float[][] {{0, 0}, {0, 1}, {1, 0}, {1, 1}}));
 
         // 各行を，ANDの値とORの値の組と比べる
         float[] expected = {0, 0, 0, 1, 0, 1, 1, 1};
@@ -72,15 +71,15 @@ class DenseLayerTest {
     /// {@summary 出力の`i`列目は，重みの`i`行目とバイアスの`i`番目の要素だけで作った層の出力と厳密に一致する(全部の活性化関数)．}  
     @Test
     void eachOutputColumnMatchesSingleNodeLayer() {
-        Tensor input = DenseLayerTest.matrix(DenseLayerTest.INPUT);
+        Tensor input = TestTensors.matrix(DenseLayerTest.INPUT);
 
         // 活性化関数と出力の列ごとに，ノードの数が1の層の出力と比べる
         for (ActivationFunction function : ActivationFunction.values()) {
             Tensor output = DenseLayerTest.layer(function).forward(input);
             for (int i = 0; i < DenseLayerTest.BIAS.length; i++) {
                 DenseLayer single = new DenseLayer(
-                        DenseLayerTest.matrix(new float[][] {DenseLayerTest.WEIGHT[i]}),
-                        DenseLayerTest.vector(DenseLayerTest.BIAS[i]),
+                        TestTensors.matrix(new float[][] {DenseLayerTest.WEIGHT[i]}),
+                        TestTensors.vector(DenseLayerTest.BIAS[i]),
                         function);
                 Tensor singleOutput = single.forward(input);
                 for (int row = 0; row < DenseLayerTest.INPUT.length; row++) {
@@ -93,7 +92,7 @@ class DenseLayerTest {
     /// {@summary 出力は，定義の式を`double`で計算した値と1e-6の誤差で一致する(全部の活性化関数)．}  
     @Test
     void matchesDefinition() {
-        Tensor input = DenseLayerTest.matrix(DenseLayerTest.INPUT);
+        Tensor input = TestTensors.matrix(DenseLayerTest.INPUT);
 
         // 活性化関数と出力の要素ごとに，重み付き和にバイアスを足して活性化関数を施した値と比べる
         for (ActivationFunction function : ActivationFunction.values()) {
@@ -116,13 +115,13 @@ class DenseLayerTest {
     @Test
     void eachRowMatchesSingleRowInput() {
         DenseLayer layer = DenseLayerTest.layer(ActivationFunction.TANH);
-        Tensor output = layer.forward(DenseLayerTest.matrix(DenseLayerTest.INPUT));
+        Tensor output = layer.forward(TestTensors.matrix(DenseLayerTest.INPUT));
 
         // 行ごとに，1つのデータだけを渡した出力と比べる
         for (int row = 0; row < DenseLayerTest.INPUT.length; row++) {
             Tensor single = layer.forward(
-                    DenseLayerTest.matrix(new float[][] {DenseLayerTest.INPUT[row]}));
-            DenseLayerTest.assertTensor(
+                    TestTensors.matrix(new float[][] {DenseLayerTest.INPUT[row]}));
+            TestTensors.assertTensor(
                     new int[] {1, 2}, new float[] {output.get(row, 0), output.get(row, 1)}, single);
         }
     }
@@ -130,37 +129,37 @@ class DenseLayerTest {
     /// {@summary データの数が0なら，出力の行の数も0である．}  
     @Test
     void acceptsEmptyMiniBatch() {
-        Tensor output = DenseLayerTest.layer(ActivationFunction.SIGMOID).forward(DenseLayerTest.zeros(0, 3));
-        DenseLayerTest.assertTensor(new int[] {0, 2}, new float[0], output);
+        Tensor output = DenseLayerTest.layer(ActivationFunction.SIGMOID).forward(TestTensors.zeros(0, 3));
+        TestTensors.assertTensor(new int[] {0, 2}, new float[0], output);
     }
 
     /// {@summary 入力の数が0なら，出力の各行はバイアスに活性化関数を施した値である．}  
     @Test
     void returnsActivatedBiasWithoutInputs() {
         DenseLayer layer = new DenseLayer(
-                DenseLayerTest.zeros(2, 0), DenseLayerTest.vector(3, -4), ActivationFunction.RELU);
-        DenseLayerTest.assertTensor(
-                new int[] {3, 2}, new float[] {3, 0, 3, 0, 3, 0}, layer.forward(DenseLayerTest.zeros(3, 0)));
+                TestTensors.zeros(2, 0), TestTensors.vector(3, -4), ActivationFunction.RELU);
+        TestTensors.assertTensor(
+                new int[] {3, 2}, new float[] {3, 0, 3, 0, 3, 0}, layer.forward(TestTensors.zeros(3, 0)));
     }
 
     /// {@summary ノードの数が0なら，出力は，行の数がデータの数と同じで，要素を持たない．}  
     @Test
     void acceptsNoNodes() {
         DenseLayer layer = new DenseLayer(
-                DenseLayerTest.zeros(0, 3), DenseLayerTest.vector(), ActivationFunction.SIGMOID);
-        DenseLayerTest.assertTensor(
-                new int[] {4, 0}, new float[0], layer.forward(DenseLayerTest.zeros(4, 3)));
+                TestTensors.zeros(0, 3), TestTensors.vector(), ActivationFunction.SIGMOID);
+        TestTensors.assertTensor(
+                new int[] {4, 0}, new float[0], layer.forward(TestTensors.zeros(4, 3)));
     }
 
     /// {@summary 入力に無限大があっても，計算の途中でNaNが生じなければ，出力を計算する．}  
     @Test
     void acceptsInfinityWithoutNaN() {
         DenseLayer layer = new DenseLayer(
-                DenseLayerTest.matrix(new float[][] {{2, 1}, {-2, 1}}),
-                DenseLayerTest.zeros(2),
+                TestTensors.matrix(new float[][] {{2, 1}, {-2, 1}}),
+                TestTensors.zeros(2),
                 ActivationFunction.SIGMOID);
-        Tensor input = DenseLayerTest.matrix(new float[][] {{Float.POSITIVE_INFINITY, 0}});
-        DenseLayerTest.assertTensor(new int[] {1, 2}, new float[] {1, 0}, layer.forward(input));
+        Tensor input = TestTensors.matrix(new float[][] {{Float.POSITIVE_INFINITY, 0}});
+        TestTensors.assertTensor(new int[] {1, 2}, new float[] {1, 0}, layer.forward(input));
     }
 
     /// {@summary 入力の数とノードの数は，重みの次元1の長さと次元0の長さである．}  
@@ -175,9 +174,9 @@ class DenseLayerTest {
     @Test
     void returnsZeroInputCountAndZeroNodeCount() {
         DenseLayer noInputLayer = new DenseLayer(
-                DenseLayerTest.zeros(2, 0), DenseLayerTest.zeros(2), ActivationFunction.IDENTITY);
+                TestTensors.zeros(2, 0), TestTensors.zeros(2), ActivationFunction.IDENTITY);
         DenseLayer noNodeLayer = new DenseLayer(
-                DenseLayerTest.zeros(0, 3), DenseLayerTest.zeros(0), ActivationFunction.IDENTITY);
+                TestTensors.zeros(0, 3), TestTensors.zeros(0), ActivationFunction.IDENTITY);
         Assertions.assertEquals(0, noInputLayer.inputCount());
         Assertions.assertEquals(2, noInputLayer.nodeCount());
         Assertions.assertEquals(3, noNodeLayer.inputCount());
@@ -187,8 +186,8 @@ class DenseLayerTest {
     /// {@summary 重み・バイアス・活性化関数のどれかが`null`なら，作るときに[NullPointerException]を投げる．}  
     @Test
     void constructorRejectsNull() {
-        Tensor weight = DenseLayerTest.zeros(2, 3);
-        Tensor bias = DenseLayerTest.zeros(2);
+        Tensor weight = TestTensors.zeros(2, 3);
+        Tensor bias = TestTensors.zeros(2);
         Assertions.assertThrows(
                 NullPointerException.class, () -> new DenseLayer(null, bias, ActivationFunction.IDENTITY));
         Assertions.assertThrows(
@@ -200,27 +199,27 @@ class DenseLayerTest {
     @Test
     void constructorRejectsWeightThatIsNotMatrix() {
         DenseLayerTest.assertConstructorRejects(
-                DenseLayerTest.zeros(2), DenseLayerTest.zeros(2));
+                TestTensors.zeros(2), TestTensors.zeros(2));
         DenseLayerTest.assertConstructorRejects(
-                DenseLayerTest.zeros(2, 3, 1), DenseLayerTest.zeros(2));
+                TestTensors.zeros(2, 3, 1), TestTensors.zeros(2));
     }
 
     /// {@summary バイアスの次元数が1でなければ，作るときに[IllegalArgumentException]を投げる．}  
     @Test
     void constructorRejectsBiasThatIsNotVector() {
         DenseLayerTest.assertConstructorRejects(
-                DenseLayerTest.zeros(1, 3), DenseLayerTest.zeros());
+                TestTensors.zeros(1, 3), TestTensors.zeros());
         DenseLayerTest.assertConstructorRejects(
-                DenseLayerTest.zeros(2, 3), DenseLayerTest.zeros(2, 1));
+                TestTensors.zeros(2, 3), TestTensors.zeros(2, 1));
     }
 
     /// {@summary 重みの次元0の長さとバイアスの長さが違えば，バイアスの長さが1でも，作るときに[IllegalArgumentException]を投げる．}  
     @Test
     void constructorRejectsMismatchedBiasLength() {
         DenseLayerTest.assertConstructorRejects(
-                DenseLayerTest.zeros(2, 3), DenseLayerTest.zeros(3));
+                TestTensors.zeros(2, 3), TestTensors.zeros(3));
         DenseLayerTest.assertConstructorRejects(
-                DenseLayerTest.zeros(2, 3), DenseLayerTest.zeros(1));
+                TestTensors.zeros(2, 3), TestTensors.zeros(1));
     }
 
     /// {@summary 入力が`null`なら，[NullPointerException]を投げる．}  
@@ -235,17 +234,17 @@ class DenseLayerTest {
     void forwardRejectsInputThatIsNotMatrix() {
         DenseLayer layer = DenseLayerTest.layer(ActivationFunction.IDENTITY);
         Assertions.assertThrows(
-                IllegalArgumentException.class, () -> layer.forward(DenseLayerTest.zeros(3)));
+                IllegalArgumentException.class, () -> layer.forward(TestTensors.zeros(3)));
         Assertions.assertThrows(
-                IllegalArgumentException.class, () -> layer.forward(DenseLayerTest.zeros(1, 3, 1)));
+                IllegalArgumentException.class, () -> layer.forward(TestTensors.zeros(1, 3, 1)));
     }
 
-    /// {@summary 入力の次元1の長さと重みの次元1の長さが違えば，[IllegalArgumentException]を投げる．}  
+    /// {@summary 入力の次元1の長さと入力の数が違えば，[IllegalArgumentException]を投げる．}  
     @Test
     void forwardRejectsMismatchedInputLength() {
         DenseLayer layer = DenseLayerTest.layer(ActivationFunction.IDENTITY);
         Assertions.assertThrows(
-                IllegalArgumentException.class, () -> layer.forward(DenseLayerTest.zeros(3, 2)));
+                IllegalArgumentException.class, () -> layer.forward(TestTensors.zeros(3, 2)));
     }
 
     /// {@summary 出力の要素の数が`int`の範囲を超えれば，[IllegalArgumentException]を投げる．}  
@@ -253,33 +252,33 @@ class DenseLayerTest {
     void forwardRejectsTooManyOutputElements() {
         int length = 1 << 16;
         DenseLayer layer = new DenseLayer(
-                DenseLayerTest.zeros(length, 0),
-                DenseLayerTest.zeros(length),
+                TestTensors.zeros(length, 0),
+                TestTensors.zeros(length),
                 ActivationFunction.IDENTITY);
         Assertions.assertThrows(
-                IllegalArgumentException.class, () -> layer.forward(DenseLayerTest.zeros(length, 0)));
+                IllegalArgumentException.class, () -> layer.forward(TestTensors.zeros(length, 0)));
     }
 
     /// {@summary 計算の途中で0と無限大の積が生じれば，[ArithmeticException]を投げる．}  
     @Test
     void forwardRejectsProductOfZeroAndInfinity() {
         DenseLayer layer = new DenseLayer(
-                DenseLayerTest.zeros(1, 1), DenseLayerTest.zeros(1), ActivationFunction.SIGMOID);
-        Tensor input = DenseLayerTest.matrix(new float[][] {{Float.POSITIVE_INFINITY}});
+                TestTensors.zeros(1, 1), TestTensors.zeros(1), ActivationFunction.SIGMOID);
+        Tensor input = TestTensors.matrix(new float[][] {{Float.POSITIVE_INFINITY}});
         Assertions.assertThrows(ArithmeticException.class, () -> layer.forward(input));
     }
 
     /// {@summary 重み付き和の途中か，バイアスを足すときに，正の無限大と負の無限大の和が生じれば，[ArithmeticException]を投げる．}  
     @Test
     void forwardRejectsSumOfOppositeInfinities() {
-        Tensor weight = DenseLayerTest.matrix(new float[][] {{1, 1}});
+        Tensor weight = TestTensors.matrix(new float[][] {{1, 1}});
         DenseLayer layer = new DenseLayer(
-                weight, DenseLayerTest.zeros(1), ActivationFunction.SIGMOID);
+                weight, TestTensors.zeros(1), ActivationFunction.SIGMOID);
         DenseLayer infiniteBiasLayer = new DenseLayer(
-                weight, DenseLayerTest.vector(Float.NEGATIVE_INFINITY), ActivationFunction.SIGMOID);
+                weight, TestTensors.vector(Float.NEGATIVE_INFINITY), ActivationFunction.SIGMOID);
         Tensor oppositeInfinities =
-                DenseLayerTest.matrix(new float[][] {{Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY}});
-        Tensor positiveInfinity = DenseLayerTest.matrix(new float[][] {{Float.POSITIVE_INFINITY, 0}});
+                TestTensors.matrix(new float[][] {{Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY}});
+        Tensor positiveInfinity = TestTensors.matrix(new float[][] {{Float.POSITIVE_INFINITY, 0}});
         Assertions.assertThrows(ArithmeticException.class, () -> layer.forward(oppositeInfinities));
         Assertions.assertThrows(ArithmeticException.class, () -> infiniteBiasLayer.forward(positiveInfinity));
     }
@@ -294,58 +293,14 @@ class DenseLayerTest {
                 () -> new DenseLayer(weight, bias, ActivationFunction.IDENTITY));
     }
 
-    /// {@summary テンソルの形状と要素の値が，正解と厳密に一致することを確かめる．}  
-    ///
-    /// @param shape 正解の形状  
-    /// @param values 正解の要素の値  
-    /// @param actual 確かめるテンソル  
-    static void assertTensor(int[] shape, float[] values, Tensor actual) {
-        Assertions.assertArrayEquals(shape, actual.shape());
-        Assertions.assertArrayEquals(values, actual.toArray());
-    }
-
     /// {@summary [#WEIGHT]と[#BIAS]を持つ全結合層を作る．}  
     ///
     /// @param function 活性化関数  
     /// @return 作った全結合層  
     private static DenseLayer layer(ActivationFunction function) {
         return new DenseLayer(
-                DenseLayerTest.matrix(DenseLayerTest.WEIGHT),
-                DenseLayerTest.vector(DenseLayerTest.BIAS),
+                TestTensors.matrix(DenseLayerTest.WEIGHT),
+                TestTensors.vector(DenseLayerTest.BIAS),
                 function);
-    }
-
-    /// {@summary 行を並べた次元数2のテンソルを作る．}  
-    ///
-    /// @param rows 長さが同じ1つ以上の行  
-    /// @return 作ったテンソル  
-    /// @throws IndexOutOfBoundsException `rows`が空の場合，1行目より短い行がある場合  
-    static Tensor matrix(float[][] rows) {
-        int columns = rows[0].length;
-
-        // 行を順につなげる
-        float[] values = new float[rows.length * columns];
-        for (int row = 0; row < rows.length; row++) {
-            System.arraycopy(rows[row], 0, values, row * columns, columns);
-        }
-
-        return Tensor.of(new int[] {rows.length, columns}, values);
-    }
-
-    /// {@summary 値を並べた次元数1のテンソルを作る．}  
-    ///
-    /// @param values 要素の値  
-    /// @return 作ったテンソル  
-    static Tensor vector(float... values) {
-        return Tensor.of(new int[] {values.length}, values);
-    }
-
-    /// {@summary すべての要素が0のテンソルを作る．}  
-    ///
-    /// @param shape 形状  
-    /// @return 作ったテンソル  
-    static Tensor zeros(int... shape) {
-        int size = Arrays.stream(shape).reduce(1, (a, b) -> a * b);
-        return Tensor.of(shape, new float[size]);
     }
 }

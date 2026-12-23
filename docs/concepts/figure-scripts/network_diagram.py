@@ -1,11 +1,6 @@
 """ノードと矢印の図を描く関数と，それらの図に共通の定数．"""
 
-from pathlib import Path
-
 import matplotlib.pyplot as plt
-
-# 図を書き出すディレクトリ
-OUTPUT_DIRECTORY = Path(__file__).resolve().parent.parent / "figures"
 
 # 入力とノードの円の半径
 INPUT_RADIUS = 0.3

@@ -5,23 +5,17 @@ import matplotlib
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
+from figure_output import save
 from network_diagram import (
     DOTS_HEIGHT,
     HEIGHTS,
     INPUT_RADIUS,
     NODE_RADIUS,
-    OUTPUT_DIRECTORY,
     create_axes,
     draw_arrow,
     draw_circle,
     draw_connection,
 )
-
-
-def save(figure, name):
-    """図をdense-layer-<name>.pngとして書き出して閉じる．"""
-    figure.savefig(OUTPUT_DIRECTORY / f"dense-layer-{name}.png", dpi=100, bbox_inches="tight")
-    plt.close(figure)
 
 
 def draw_node():
@@ -53,7 +47,7 @@ def draw_node():
     axes.add_patch(plt.Rectangle((2.3, 0.05), 3.0, 1.4, fill=False, edgecolor="tab:orange", linestyle="--"))
     axes.text(3.8, -0.2, "Node", ha="center", va="center", fontsize=11)
 
-    save(figure, "node")
+    save(figure, "dense-layer-node.png")
 
 
 def draw_layer():
@@ -80,7 +74,7 @@ def draw_layer():
         axes.text(x, DOTS_HEIGHT, r"$\vdots$", ha="center", va="center", fontsize=14)
         axes.text(x, 3.3, title, ha="center", va="center", fontsize=11)
 
-    save(figure, "layer")
+    save(figure, "dense-layer-layer.png")
 
 
 def main():
