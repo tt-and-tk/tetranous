@@ -106,11 +106,11 @@ claude -p --model <モデル> --allowedTools "Bash(gh api repos/tt-and-tk/tetran
 
 1. 「実装役に修正させる」を行う  
 1. 「コミットしてpushする」を行う  
-1. PRを作る．「CIの対象のファイルを含むかの確認」を行い，ブランチの変更がCIの対象のファイルを含むならdraftにし，含まないならdraftにしない．本文には，`Closes tt-and-tk/tetranous#<番号>`と，仕様書の全文と，変更内容を書く．PRの本文を書き直すときも，`Closes`の行は残す．このissueに親issueがある場合は，1つ目のコマンドで親issueのsub-issueを調べる．このissueのほかに閉じていないsub-issueが無ければ，ユーザーに確かめたうえで，親issueの`Closes`も書く．PRは，2つ目のコマンドで作る．`<draftにするか>`には，draftにするなら`true`，しないなら`false`を入れる  
+1. PRを作る．「CIの対象のファイルを含むかの確認」を行い，ブランチの変更がCIの対象のファイルを含むならdraftにし，含まないならdraftにしない．本文には，`Closes tt-and-tk/tetranous#<番号>`と，仕様書の全文と，変更内容を書く．PRの本文を書き直すときも，`Closes`の行は残す．このissueに親issueがある場合は，1つ目のコマンドで親issueのsub-issueを調べる．このissueのほかに閉じていないsub-issueが無ければ，ユーザーに確かめたうえで，親issueの`Closes`も書く．PRは，2つ目のコマンドで作る  
 
    ```
    gh api --paginate repos/tt-and-tk/tetranous/issues/<親issueの番号>/sub_issues --jq '.[] | {number, title, state}'
-   gh api repos/tt-and-tk/tetranous/pulls -F title=@"<スクラッチパッド>/pr-title.txt" -f head=<ブランチ名> -f base=main -F body=@"<スクラッチパッド>/pr-body.md" -F draft=<draftにするか> --jq .html_url
+   gh api repos/tt-and-tk/tetranous/pulls -F title=@"<スクラッチパッド>/pr-title.txt" -f head=<ブランチ名> -f base=main -F body=@"<スクラッチパッド>/pr-body.md" -F draft=<true/false> --jq .html_url
    ```
 
 1. 「PRの監視」を始める  
@@ -127,20 +127,14 @@ claude -p --model <モデル> --allowedTools "Bash(gh api repos/tt-and-tk/tetran
    gh api -X PATCH repos/tt-and-tk/tetranous/pulls/<PR番号> -F body=@"<スクラッチパッド>/pr-body.md" --jq .html_url
    ```
 
-1. 「CIの対象のファイルを含むかの確認」を行う．ブランチの変更がCIの対象のファイルを含まないなら，CIの結果を確かめずに次へ進む．含むなら，ブランチで最後に起動したCIの結果を1つ目のコマンドで，そのCIのコミット(`head_sha`)からHEADまでの変更のファイルを2つ目のコマンドで調べる  
+1. 「CIの対象のファイルを含むかの確認」を行う．ブランチの変更がCIの対象のファイルを含まないなら，CIの結果を確かめずに次へ進む．含むなら，ブランチで最後に起動したCIの結果を次のコマンドで調べる．結果に応じて，次のように進める  
+    - 成功している: 次へ進む  
+    - 実行中: 「PRの監視」でCIのイベントが届くのを待ってから，確かめ直す  
+    - 失敗している: 「CIの失敗への対応」を行ってから，確かめ直す  
 
    ```
-   gh api "repos/tt-and-tk/tetranous/actions/workflows/build.yml/runs?branch=<ブランチ名>&per_page=1" --jq '.workflow_runs[] | {head_sha, status, conclusion}'
-   git diff --name-only --no-renames <head_sha>..HEAD
+   gh api "repos/tt-and-tk/tetranous/actions/workflows/build.yml/runs?branch=<ブランチ名>&per_page=1" --jq '.workflow_runs[] | {status, conclusion}'
    ```
-
-   調べた結果に応じて，次のように進める  
-
-    - 起動したCIが1件も無い，または，2つ目のコマンドの出力がCIの対象のファイルを含む: 数分待ってから確かめ直す  
-    - 2つ目のコマンドの出力が，空か，CIの対象外のファイルだけである: CIの結果に応じて進む  
-        - 成功している: 次へ進む  
-        - 実行中: 「PRの監視」でCIのイベントが届くのを待ってから，確かめ直す．数分待っても届かない場合も，確かめ直す  
-        - 失敗している: 「CIの失敗への対応」を行ってから，確かめ直す  
 
 1. PRがdraftの場合は，draftを解除する．クラウドのセッションでは1つ目の，それ以外では2つ目のコマンドを使う  
 

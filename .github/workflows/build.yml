@@ -33,7 +33,7 @@ jobs:
           java-version: 25
 
       # Gradle Wrapperを検証し，Gradle本体と依存ライブラリをキャッシュする
-      # キャッシュは，どのブランチのCIの実行でも保存し，同じブランチの後の実行で使う
+      # 既定ではmainの実行だけがキャッシュを保存するので，cache-read-onlyをfalseにする
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
