@@ -127,14 +127,17 @@ claude -p --model <モデル> --allowedTools "Bash(gh api repos/tt-and-tk/tetran
    gh api -X PATCH repos/tt-and-tk/tetranous/pulls/<PR番号> -F body=@"<スクラッチパッド>/pr-body.md" --jq .html_url
    ```
 
-1. 「CIの対象のファイルを含むかの確認」を行う．ブランチの変更がCIの対象のファイルを含まないなら，CIの結果を確かめずに次へ進む．含むなら，ブランチで最後に起動したCIの結果を次のコマンドで調べる．結果に応じて，次のように進める  
-    - 成功している: 次へ進む  
-    - 実行中: 「PRの監視」でCIのイベントが届くのを待ってから，確かめ直す  
-    - 失敗している: 「CIの失敗への対応」を行ってから，確かめ直す  
+1. 「CIの対象のファイルを含むかの確認」を行う．ブランチの変更がCIの対象のファイルを含まないなら，CIの結果を確かめずに次へ進む．含むなら，ブランチで最後に起動したCIの結果を次のコマンドで調べる  
 
    ```
    gh api "repos/tt-and-tk/tetranous/actions/workflows/build.yml/runs?branch=<ブランチ名>&per_page=1" --jq '.workflow_runs[] | {status, conclusion}'
    ```
+
+   結果に応じて，次のように進める．  
+
+    - 成功している: 次へ進む  
+    - 実行中: 「PRの監視」でCIのイベントが届くのを待ってから，確かめ直す  
+    - 失敗している: 「CIの失敗への対応」を行ってから，確かめ直す  
 
 1. PRがdraftの場合は，draftを解除する．クラウドのセッションでは1つ目の，それ以外では2つ目のコマンドを使う  
 
