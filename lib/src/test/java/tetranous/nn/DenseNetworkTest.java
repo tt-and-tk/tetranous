@@ -1,8 +1,5 @@
 package tetranous.nn;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -21,7 +18,7 @@ class DenseNetworkTest {
         Tensor.setDevice(Device.CPU);
     }
 
-    /// {@summary ReLUを施す中間層と恒等関数を施す出力層で，4つのデータそれぞれのXORを，まとめて計算できる．}  
+    /// {@summary ReLUを施す隠れ層と恒等関数を施す出力層で，4つのデータそれぞれのXORを，まとめて計算できる．}  
     @Test
     void computesXor() {
         DenseLayer hiddenLayer = new DenseLayer(
@@ -30,7 +27,7 @@ class DenseNetworkTest {
                 ActivationFunction.RELU);
         DenseLayer outputLayer = new DenseLayer(
                 TestTensors.matrix(new float[][] {{1, -2}}), TestTensors.vector(0), ActivationFunction.IDENTITY);
-        DenseNetwork network = new DenseNetwork(List.of(hiddenLayer, outputLayer));
+        DenseNetwork network = new DenseNetwork(hiddenLayer, outputLayer);
         Tensor input = TestTensors.matrix(new float[][] {{0, 0}, {0, 1}, {1, 0}, {1, 1}});
         TestTensors.assertTensor(new int[] {4, 1}, new float[] {0, 1, 1, 0}, network.forward(input));
     }
@@ -51,7 +48,7 @@ class DenseNetworkTest {
     void singleLayerMatchesLayer() {
         Tensor input = TestTensors.matrix(DenseNetworkTest.INPUT);
         DenseLayer layer = DenseNetworkTest.firstLayer();
-        DenseNetwork network = new DenseNetwork(List.of(layer));
+        DenseNetwork network = new DenseNetwork(layer);
         TestTensors.assertTensor(
                 new int[] {4, 2}, layer.forward(input).toArray(), network.forward(input));
     }
@@ -76,52 +73,53 @@ class DenseNetworkTest {
         TestTensors.assertTensor(new int[] {0, 1}, new float[0], output);
     }
 
-    /// {@summary 中間層のノードの数が0なら，出力の各行は出力層のバイアスに活性化関数を施した値である．}  
+    /// {@summary 隠れ層のノードの数が0なら，出力の各行は出力層のバイアスに活性化関数を施した値である．}  
     @Test
     void returnsActivatedOutputBiasWithoutHiddenNodes() {
         DenseLayer hiddenLayer = new DenseLayer(
                 TestTensors.zeros(0, 3), TestTensors.vector(), ActivationFunction.TANH);
         DenseLayer outputLayer = new DenseLayer(
                 TestTensors.zeros(2, 0), TestTensors.vector(3, -4), ActivationFunction.RELU);
-        DenseNetwork network = new DenseNetwork(List.of(hiddenLayer, outputLayer));
+        DenseNetwork network = new DenseNetwork(hiddenLayer, outputLayer);
         Tensor output = network.forward(TestTensors.matrix(DenseNetworkTest.INPUT));
         TestTensors.assertTensor(new int[] {4, 2}, new float[] {3, 0, 3, 0, 3, 0, 3, 0}, output);
     }
 
-    /// {@summary 作るときに渡したリストを後で変えても，出力は変わらない．}  
+    /// {@summary 作るときに渡した配列の要素を後で置き換えても，出力は変わらない．}  
     @Test
-    void ignoresLaterChangesToList() {
-        List<DenseLayer> layers = new ArrayList<>(List.of(DenseNetworkTest.firstLayer(), DenseNetworkTest.secondLayer()));
+    void ignoresLaterChangesToArray() {
+        DenseLayer[] layers = {DenseNetworkTest.firstLayer(), DenseNetworkTest.secondLayer()};
         DenseNetwork network = new DenseNetwork(layers);
         Tensor input = TestTensors.matrix(DenseNetworkTest.INPUT);
         float[] expected = network.forward(input).toArray();
-        layers.add(DenseNetworkTest.thirdLayer());
+        layers[1] = new DenseLayer(TestTensors.zeros(4, 2), TestTensors.zeros(4), ActivationFunction.IDENTITY);
         TestTensors.assertTensor(new int[] {4, 4}, expected, network.forward(input));
     }
 
-    /// {@summary 層のリストか，リストの中の層が`null`なら，作るときに[NullPointerException]を投げる．}  
+    /// {@summary 層の配列か，配列の中の層が`null`なら，作るときに[NullPointerException]を投げる．}  
     @Test
     void constructorRejectsNull() {
-        List<DenseLayer> layers = Arrays.asList(DenseNetworkTest.firstLayer(), null);
-        Assertions.assertThrows(NullPointerException.class, () -> new DenseNetwork(null));
-        Assertions.assertThrows(NullPointerException.class, () -> new DenseNetwork(layers));
+        Assertions.assertThrows(NullPointerException.class, () -> new DenseNetwork((DenseLayer[]) null));
+        Assertions.assertThrows(NullPointerException.class, () -> new DenseNetwork(DenseNetworkTest.firstLayer(), null));
     }
 
     /// {@summary 層が1つも無ければ，作るときに[IllegalArgumentException]を投げる．}  
     @Test
     void constructorRejectsNoLayers() {
-        Assertions.assertThrows(IllegalArgumentException.class, () -> new DenseNetwork(List.of()));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new DenseNetwork());
     }
 
     /// {@summary ある層のノードの数とその次の層の入力の数が違えば，作るときに，2つの層の位置と2つの数をメッセージに含む[IllegalArgumentException]を投げる．}  
     @Test
     void constructorRejectsMismatchedLayers() {
         DenseNetworkTest.assertConstructorRejects(
-                List.of(DenseNetworkTest.firstLayer(), DenseNetworkTest.thirdLayer()),
+                new DenseLayer[] {DenseNetworkTest.firstLayer(), DenseNetworkTest.thirdLayer()},
                 "1番目の層のノードの数2",
                 "2番目の層の入力の数4");
         DenseNetworkTest.assertConstructorRejects(
-                List.of(DenseNetworkTest.firstLayer(), DenseNetworkTest.secondLayer(), DenseNetworkTest.firstLayer()),
+                new DenseLayer[] {
+                    DenseNetworkTest.firstLayer(), DenseNetworkTest.secondLayer(), DenseNetworkTest.firstLayer()
+                },
                 "2番目の層のノードの数4",
                 "3番目の層の入力の数3");
     }
@@ -156,7 +154,7 @@ class DenseNetworkTest {
                 TestTensors.zeros(length, 0), TestTensors.zeros(length), ActivationFunction.IDENTITY);
         DenseLayer outputLayer = new DenseLayer(
                 TestTensors.zeros(0, length), TestTensors.zeros(0), ActivationFunction.IDENTITY);
-        DenseNetwork network = new DenseNetwork(List.of(hiddenLayer, outputLayer));
+        DenseNetwork network = new DenseNetwork(hiddenLayer, outputLayer);
         Assertions.assertThrows(IllegalArgumentException.class, () -> network.forward(TestTensors.zeros(length, 0)));
     }
 
@@ -167,7 +165,7 @@ class DenseNetworkTest {
                 TestTensors.matrix(new float[][] {{1}}), TestTensors.zeros(1), ActivationFunction.IDENTITY);
         DenseLayer secondLayer = new DenseLayer(
                 TestTensors.zeros(1, 1), TestTensors.zeros(1), ActivationFunction.IDENTITY);
-        DenseNetwork network = new DenseNetwork(List.of(firstLayer, secondLayer));
+        DenseNetwork network = new DenseNetwork(firstLayer, secondLayer);
         Tensor input = TestTensors.matrix(new float[][] {{Float.POSITIVE_INFINITY}});
 
         // 1番目の層だけなら計算でき，2番目の層まで計算すると例外になることを確かめる
@@ -183,7 +181,7 @@ class DenseNetworkTest {
                 TestTensors.matrix(new float[][] {{1}, {-1}}), TestTensors.zeros(2), ActivationFunction.IDENTITY);
         DenseLayer secondLayer = new DenseLayer(
                 TestTensors.matrix(new float[][] {{1, 1}}), TestTensors.zeros(1), ActivationFunction.IDENTITY);
-        DenseNetwork network = new DenseNetwork(List.of(firstLayer, secondLayer));
+        DenseNetwork network = new DenseNetwork(firstLayer, secondLayer);
         Tensor input = TestTensors.matrix(new float[][] {{Float.POSITIVE_INFINITY}});
 
         // 1番目の層だけなら計算でき，2番目の層まで計算すると例外になることを確かめる
@@ -194,11 +192,11 @@ class DenseNetworkTest {
         Assertions.assertThrows(ArithmeticException.class, () -> network.forward(input));
     }
 
-    /// {@summary 層のリストから多層パーセプトロンを作ると，指定した文字列をすべてメッセージに含む[IllegalArgumentException]を投げることを確かめる．}  
+    /// {@summary 層の配列から多層パーセプトロンを作ると，指定した文字列をすべてメッセージに含む[IllegalArgumentException]を投げることを確かめる．}  
     ///
-    /// @param layers 層のリスト  
+    /// @param layers 層の配列  
     /// @param messageParts メッセージに含まれる文字列  
-    private static void assertConstructorRejects(List<DenseLayer> layers, String... messageParts) {
+    private static void assertConstructorRejects(DenseLayer[] layers, String... messageParts) {
         IllegalArgumentException exception =
                 Assertions.assertThrows(IllegalArgumentException.class, () -> new DenseNetwork(layers));
 
@@ -242,7 +240,7 @@ class DenseNetworkTest {
     ///
     /// @return 作った多層パーセプトロン  
     private static DenseNetwork network() {
-        return new DenseNetwork(List.of(
-                DenseNetworkTest.firstLayer(), DenseNetworkTest.secondLayer(), DenseNetworkTest.thirdLayer()));
+        return new DenseNetwork(
+                DenseNetworkTest.firstLayer(), DenseNetworkTest.secondLayer(), DenseNetworkTest.thirdLayer());
     }
 }

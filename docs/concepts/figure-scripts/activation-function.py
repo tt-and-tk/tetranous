@@ -66,7 +66,7 @@ def main():
     draw_function("relu", r"$\mathrm{ReLU}(x)$", relu, (-1.0, 6.0))
     draw_xor("xor-input", "Input", XOR_INPUTS, ("$x_1$", "$x_2$"), (-0.5, 1.5))
 
-    # 中間層で写した後の4点
+    # 隠れ層で写した後の4点
     sums = XOR_INPUTS[:, 0] + XOR_INPUTS[:, 1]
     hidden = np.stack([relu(sums), relu(sums - 1.0)], axis=1)
 

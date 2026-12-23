@@ -16,16 +16,16 @@ public final class DenseNetwork {
     /// {@summary 計算する順に並べた全結合層．}  
     private final List<DenseLayer> layers;
 
-    /// {@summary 全結合層を計算する順に並べて，多層パーセプトロンを作る．}  
+    /// {@summary 全結合層を計算する順に重ねて，多層パーセプトロンを作る．}  
     ///
-    /// 作った後に`layers`を変えても，多層パーセプトロンは変わらない．  
+    /// 全結合層を配列で渡した場合，作った後に配列の要素を置き換えても，多層パーセプトロンは変わらない．  
     ///
     /// @param layers 計算する順に並べた1つ以上の全結合層．ある層のノードの数は，その次の層の入力の数と等しい  
     /// @throws NullPointerException `layers`か，`layers`の中の層が`null`の場合  
     /// @throws IllegalArgumentException `layers`が空の場合，ある層のノードの数とその次の層の入力の数が違う場合  
-    public DenseNetwork(List<DenseLayer> layers) {
+    public DenseNetwork(DenseLayer... layers) {
         Objects.requireNonNull(layers, "layers");
-        List<DenseLayer> copiedLayers = List.copyOf(layers);
+        List<DenseLayer> copiedLayers = List.of(layers);
 
         // 層が1つも無ければ，例外を投げる
         if (copiedLayers.isEmpty()) {
