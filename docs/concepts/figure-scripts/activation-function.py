@@ -1,4 +1,4 @@
-"""docs/concepts/activation-function.mdの図を描き，docs/concepts/figures/にPNGで書き出す．"""
+"""docs/concepts/neural-network/activation-function.mdの図を描き，docs/concepts/figures/にPNGで書き出す．"""
 
 import matplotlib
 

@@ -16,7 +16,7 @@ W_2 (W_1 \boldsymbol{x} + \boldsymbol{b}_1) + \boldsymbol{b}_2 = (W_2 W_1) \bold
 
 線形で分けられない問題の例に，XORがある．XORは，2つの入力 $(x_1, x_2)$ が $(0, 0)$ と $(1, 1)$ のとき0を， $(0, 1)$ と $(1, 0)$ のとき1を返す．次の図のように，平面上で0を返す2点と1を返す2点は，1本の直線では分けられない．  
 
-![XORの4点．0を返す点を丸で，1を返す点を三角で示す](figures/activation-function-xor-input.png)
+![XORの4点．0を返す点を丸で，1を返す点を三角で示す](../figures/activation-function-xor-input.png)
 
 [ReLU](#relu)を施す全結合層を[隠れ層](dense-network.md#層の重ね方)とし，活性化関数を施さない全結合層を[出力層](dense-network.md#層の重ね方)として重ねると，XORを表せる．上の式で $f$ をReLUとし，入力を $\boldsymbol{x} = (x_1, x_2)^\top$ とする．隠れ層の重みとバイアス，出力層の重みとバイアスを，次の値にする．  
 
@@ -43,13 +43,13 @@ h_1 = \mathrm{ReLU}(x_1 + x_2), \quad h_2 = \mathrm{ReLU}(x_1 + x_2 - 1)
 
 隠れ層は，4点を次の図の配置に写す． $(0, 1)$ と $(1, 0)$ は，どちらも点 $(h_1, h_2) = (1, 0)$ に写る．写した後の平面では，0を返す2点と1を返す点を，直線 $h_1 - 2 h_2 = 1/2$ で分けられる．  
 
-![隠れ層で写した後の4点と，それらを分ける直線 h1 - 2 h2 = 1/2](figures/activation-function-xor-hidden.png)
+![隠れ層で写した後の4点と，それらを分ける直線 h1 - 2 h2 = 1/2](../figures/activation-function-xor-hidden.png)
 
 隠れ層でも活性化関数を施さないと，隠れ層は入力を線形に写すだけなので，写した後の点も1本の直線では分けられない．  
 
 ## このライブラリで扱う活性化関数
 
-このライブラリでは，ニューラルネットワークでよく使われる次の4つの活性化関数を扱う．[`ActivationFunction`](../../lib/src/main/java/tetranous/nn/ActivationFunction.java)の定数が，それぞれの関数を表す．  
+このライブラリでは，ニューラルネットワークでよく使われる次の4つの活性化関数を扱う．[`ActivationFunction`](../../../lib/src/main/java/tetranous/nn/ActivationFunction.java)の定数が，それぞれの関数を表す．  
 
 各関数について，式・値域・形・導関数・主な使いどころの順に書く．シグモイド関数とtanhでは，最後に，このライブラリでどの式で計算するかと，その理由を書く．  
 
@@ -63,7 +63,7 @@ f(x) = x
 
 値域は実数全体である．グラフは原点を通る傾き1の直線である．  
 
-![恒等関数のグラフ](figures/activation-function-identity.png)
+![恒等関数のグラフ](../figures/activation-function-identity.png)
 
 導関数は，すべての $x$ で1である．  
 
@@ -83,7 +83,7 @@ f'(x) = 1
 
 値域は，0より大きく1より小さい実数全体 $(0, 1)$ である．グラフはS字形で， $x \to -\infty$ で0に， $x \to \infty$ で1に近づき， $\sigma(0) = 1/2$ である．  
 
-![シグモイド関数のグラフ](figures/activation-function-sigmoid.png)
+![シグモイド関数のグラフ](../figures/activation-function-sigmoid.png)
 
 導関数は，シグモイド関数自身の値で表せる．  
 
@@ -113,7 +113,7 @@ tanh(双曲線正接関数)は，次の式で表す．
 
 値域は，-1より大きく1より小さい実数全体 $(-1, 1)$ である．グラフはS字形で， $x \to -\infty$ で-1に， $x \to \infty$ で1に近づく． $\tanh(-x) = -\tanh(x)$ なので，グラフは原点について対称である．  
 
-![tanhのグラフ](figures/activation-function-tanh.png)
+![tanhのグラフ](../figures/activation-function-tanh.png)
 
 tanhは，シグモイド関数を縦に2倍に伸ばして1だけ下げ，横に1/2に縮めたものである．  
 
@@ -166,7 +166,7 @@ ReLU(Rectified Linear Unit)は，次の式で表す．
 
 値域は，0以上の実数全体 $[0, \infty)$ である．グラフは， $x < 0$ では0の水平な直線， $x > 0$ では原点を通る傾き1の直線で， $x = 0$ で折れ曲がる．  
 
-![ReLUのグラフ](figures/activation-function-relu.png)
+![ReLUのグラフ](../figures/activation-function-relu.png)
 
 導関数は， $x$ の符号で決まる．  
 
