@@ -21,7 +21,7 @@
 
 層の数を $L$ とし，層に，計算する順に1から $L$ までの番号を付ける． $l$ 番目の層の重みを $W_l$ ，バイアスを $\boldsymbol{b}_l$ ，活性化関数を $f_l$ ，入力の数を $k_l$ ，ノードの数を $m_l$ とする．下付きの $l$ は，層の番号である．  
 
-多層パーセプトロンの入力を $\boldsymbol{x}$ ，出力を $\boldsymbol{y}$ ， $l$ 番目の層の出力を $\boldsymbol{h}_l$ とする．先頭の層の入力も同じ記号で書けるように， $\boldsymbol{h}_0 = \boldsymbol{x}$ と置く． $l$ 番目の層の入力は $\boldsymbol{h}_{l-1}$ なので，出力は[全結合層の計算](dense-layer.md#全結合層の計算)の式から次のようになる．  
+多層パーセプトロンの入力を $\boldsymbol{x}$ ，出力を $\boldsymbol{y}$ ， $l$ 番目の層の出力を $\boldsymbol{h}\_l$ とする．先頭の層の入力も同じ記号で書けるように， $\boldsymbol{h}\_0 = \boldsymbol{x}$ と置く． $l$ 番目の層の入力は $\boldsymbol{h}\_{l-1}$ なので，出力は[全結合層の計算](dense-layer.md#全結合層の計算)の式から次のようになる．  
 
 ```math
 \boldsymbol{h}_l = f_l(W_l \boldsymbol{h}_{l-1} + \boldsymbol{b}_l) \quad (l = 1, \dots, L)
