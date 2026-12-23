@@ -33,7 +33,6 @@ jobs:
           java-version: 25
 
       # Gradle Wrapperを検証し，Gradle本体と依存ライブラリをキャッシュする
-      # キャッシュは，main以外のブランチの実行でも保存する
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
