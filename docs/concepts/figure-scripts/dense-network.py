@@ -18,35 +18,39 @@ from network_diagram import (
     draw_connection,
 )
 
-# 入力と各層の，横の位置・円の半径・円の色・見出し
-COLUMNS = (
+# データの数を表す色と，データの数の意味．行列の図と，具体的な大きさの図に共通である
+DATA_COLOR = "tab:purple"
+DATA_MEANING = "number of data"
+
+# 層のつながりの図の，入力と各層の，横の位置・円の半径・円の色・見出し
+LAYERS_COLUMNS = (
     (0.0, INPUT_RADIUS, "tab:blue", "Input"),
     (3.0, NODE_RADIUS, "tab:orange", "Hidden layer 1"),
     (6.0, NODE_RADIUS, "tab:orange", "Hidden layer 2"),
     (9.0, NODE_RADIUS, "tab:orange", "Output layer"),
 )
 
-# 出力の横の位置
-OUTPUT_X = 10.9
+# 層のつながりの図の，出力の横の位置
+LAYERS_OUTPUT_X = 10.9
 
 # 行列の図で，辺の長さが表す数ごとの，辺の長さ・記号・色・意味
-DATA_EDGE = (2.4, "$n$", "tab:purple", "number of data")
-INPUT_EDGE = (1.7, "$k_l$", "tab:blue", "number of inputs of layer $l$")
-NODE_EDGE = (1.1, "$m_l$", "tab:orange", "number of nodes of layer $l$")
+DATA_EDGE = (2.4, "$n$", DATA_COLOR, DATA_MEANING)
+INPUT_EDGE = (1.7, "$k_l$", "tab:brown", "number of inputs of layer $l$")
+NODE_EDGE = (1.1, "$m_l$", "deeppink", "number of nodes of layer $l$")
 
-# 具体的な大きさの図の，データの数とその色
+# 具体的な大きさの図の，データの数
 EXAMPLE_DATA_COUNT = 10
-EXAMPLE_DATA_COLOR = "tab:purple"
 
-# 具体的な大きさの図の，入力と各層の，横の位置・円の数・円の色・見出し・円の数の説明・出力の行列の記号
+# 具体的な大きさの図の，入力と各層の，横の位置・円の数・円の色・見出し・円が表すもの・入力と各層の出力の行列の記号
 EXAMPLE_COLUMNS = (
-    (0.0, 4, "tab:blue", "Input", "4 inputs", "$X$"),
-    (4.0, 8, "tab:orange", "Hidden layer 1", "8 nodes", "$H_1$"),
-    (8.0, 6, "tab:green", "Hidden layer 2", "6 nodes", "$H_2$"),
-    (12.0, 3, "tab:red", "Output layer", "3 nodes", "$H_3$"),
+    (0.0, 4, "tab:blue", "Input", "inputs", "$X$"),
+    (4.0, 8, "tab:orange", "Hidden layer 1", "nodes", "$H_1$"),
+    (8.0, 6, "tab:green", "Hidden layer 2", "nodes", "$H_2$"),
+    (12.0, 3, "tab:red", "Output layer", "nodes", "$H_3$"),
 )
 
-# 具体的な大きさの図の，縦に隣り合う円の中心の間隔
+# 具体的な大きさの図の，円の半径と，縦に隣り合う円の中心の間隔
+EXAMPLE_RADIUS = 0.3
 EXAMPLE_INTERVAL = 0.8
 
 
@@ -55,13 +59,13 @@ def draw_layers():
     figure, axes = create_axes((9.5, 4.2), (-0.6, 11.6), (-1.5, 3.6))
 
     # 隣り合う列の，すべての円の間の矢印
-    for (start_x, start_radius, _, _), (end_x, end_radius, _, _) in zip(COLUMNS, COLUMNS[1:]):
+    for (start_x, start_radius, _, _), (end_x, end_radius, _, _) in zip(LAYERS_COLUMNS, LAYERS_COLUMNS[1:]):
         for start_height in HEIGHTS:
             for end_height in HEIGHTS:
                 draw_connection(axes, (start_x, start_height), start_radius, (end_x, end_height), end_radius)
 
     # 入力と各層の円，省略を表す点，見出し
-    for x, radius, color, title in COLUMNS:
+    for x, radius, color, title in LAYERS_COLUMNS:
         for height in HEIGHTS:
             draw_circle(axes, (x, height), radius, "", color)
         axes.text(x, DOTS_HEIGHT, r"$\vdots$", ha="center", va="center", fontsize=14)
@@ -69,30 +73,40 @@ def draw_layers():
 
     # 出力層のノードごとの出力
     for height in HEIGHTS:
-        draw_arrow(axes, (COLUMNS[-1][0] + NODE_RADIUS, height), (OUTPUT_X, height))
-    axes.text(OUTPUT_X, DOTS_HEIGHT, r"$\vdots$", ha="center", va="center", fontsize=14)
-    axes.text(OUTPUT_X, 3.3, "Output", ha="center", va="center", fontsize=11)
+        draw_arrow(axes, (LAYERS_COLUMNS[-1][0] + NODE_RADIUS, height), (LAYERS_OUTPUT_X, height))
+    axes.text(LAYERS_OUTPUT_X, DOTS_HEIGHT, r"$\vdots$", ha="center", va="center", fontsize=14)
+    axes.text(LAYERS_OUTPUT_X, 3.3, "Output", ha="center", va="center", fontsize=11)
 
     save(figure, "dense-network-layers.png")
 
 
-def draw_matrix(axes, left, symbol, row_edge, column_edge):
+def draw_matrix(axes, left, symbol, row_count_edge, column_count_edge):
     """縦の中心が0の長方形で行列を描き，左の辺に行の数を，上の辺に列の数を書く．"""
-    height, row_symbol, row_color, _ = row_edge
-    width, column_symbol, column_color, _ = column_edge
+
+    # 行列を表す長方形
+    height, row_count_symbol, row_count_color, _ = row_count_edge
+    width, column_count_symbol, column_count_color, _ = column_count_edge
     bottom, top, right = -height / 2, height / 2, left + width
     axes.add_patch(plt.Rectangle((left, bottom), width, height, facecolor="whitesmoke", edgecolor="none"))
 
     # 行の数を表す左右の辺と，列の数を表す上下の辺
     for x in (left, right):
-        axes.plot((x, x), (bottom, top), color=row_color, linewidth=2.5)
+        axes.plot((x, x), (bottom, top), color=row_count_color, linewidth=2.5)
     for y in (bottom, top):
-        axes.plot((left, right), (y, y), color=column_color, linewidth=2.5)
+        axes.plot((left, right), (y, y), color=column_count_color, linewidth=2.5)
 
     # 行列の記号，行の数，列の数
     axes.text((left + right) / 2, 0.0, symbol, ha="center", va="center", fontsize=14)
-    axes.text(left - 0.12, 0.0, row_symbol, ha="right", va="center", fontsize=13, color=row_color)
-    axes.text((left + right) / 2, top + 0.12, column_symbol, ha="center", va="bottom", fontsize=13, color=column_color)
+    axes.text(left - 0.12, 0.0, row_count_symbol, ha="right", va="center", fontsize=13, color=row_count_color)
+    axes.text(
+        (left + right) / 2,
+        top + 0.12,
+        column_count_symbol,
+        ha="center",
+        va="bottom",
+        fontsize=13,
+        color=column_count_color,
+    )
 
 
 def draw_matrices():
@@ -117,13 +131,15 @@ def draw_matrices():
     save(figure, "dense-network-matrices.png")
 
 
-def draw_shape(axes, center, symbol, rows, columns):
-    """行列の記号の下に，(行の数, 列の数)の形で形状を書く．rowsとcolumnsは，数と色の組である．"""
+def draw_shape(axes, center, symbol, row_count, column_count):
+    """行列の記号の下に，(行の数, 列の数)の形で形状を書く．row_countとcolumn_countは，数と色の組である．"""
+
+    # 行列の記号
     x, y = center
     axes.text(x, y, symbol, ha="center", va="center", fontsize=13)
 
     # 形状の文字を，数だけ色を変えて横に並べる
-    parts = (("(", "black"), rows, (", ", "black"), columns, (")", "black"))
+    parts = (("(", "black"), row_count, (", ", "black"), column_count, (")", "black"))
     areas = [TextArea(str(text), textprops={"color": color, "fontsize": 12}) for text, color in parts]
     shape = HPacker(children=areas, align="baseline", pad=0, sep=0)
     axes.add_artist(AnnotationBbox(shape, (x, y - 0.6), frameon=False, pad=0))
@@ -143,15 +159,15 @@ def draw_example():
     for starts, ends in zip(centers, centers[1:]):
         for start in starts:
             for end in ends:
-                draw_connection(axes, start, INPUT_RADIUS, end, INPUT_RADIUS)
+                draw_connection(axes, start, EXAMPLE_RADIUS, end, EXAMPLE_RADIUS)
 
-    # 入力と各層の円，見出し，円の数，出力の行列の形状
-    data = (EXAMPLE_DATA_COUNT, EXAMPLE_DATA_COLOR)
-    for (x, count, color, title, count_label, symbol), column_centers in zip(EXAMPLE_COLUMNS, centers):
+    # 入力と各層の円，見出し，円の数，入力と各層の出力の行列の形状
+    data = (EXAMPLE_DATA_COUNT, DATA_COLOR)
+    for (x, count, color, title, unit, symbol), column_centers in zip(EXAMPLE_COLUMNS, centers):
         for center in column_centers:
-            draw_circle(axes, center, INPUT_RADIUS, "", color)
+            draw_circle(axes, center, EXAMPLE_RADIUS, "", color)
         axes.text(x, 4.1, title, ha="center", va="center", fontsize=12)
-        axes.text(x, 3.6, count_label, ha="center", va="center", fontsize=12, color=color)
+        axes.text(x, 3.6, f"{count} {unit}", ha="center", va="center", fontsize=12, color=color)
         draw_shape(axes, (x, -3.7), symbol, data, (count, color))
 
     # 隣り合う列の間の，転置した重みの形状
@@ -164,11 +180,11 @@ def draw_example():
     axes.text(
         6.0,
         -5.6,
-        f"{EXAMPLE_DATA_COUNT}: number of data",
+        f"{EXAMPLE_DATA_COUNT}: {DATA_MEANING}",
         ha="center",
         va="center",
         fontsize=11,
-        color=EXAMPLE_DATA_COLOR,
+        color=DATA_COLOR,
     )
 
     save(figure, "dense-network-example.png")
