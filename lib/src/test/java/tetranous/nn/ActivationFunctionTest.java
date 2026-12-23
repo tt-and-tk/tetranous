@@ -60,7 +60,7 @@ class ActivationFunctionTest {
     /// {@summary `TANH`は，絶対値が約3e-8未満の入力(±1e-8)で，結果が0になる．}  
     @Test
     void tanhIsZeroForTinyValues() {
-        Tensor output = ActivationFunction.TANH.apply(ActivationFunctionTest.vector(new float[] {-1e-8f, 1e-8f}));
+        Tensor output = ActivationFunction.TANH.apply(TestTensors.vector(-1e-8f, 1e-8f));
         Assertions.assertArrayEquals(new float[] {0, 0}, output.toArray());
     }
 
@@ -86,7 +86,7 @@ class ActivationFunctionTest {
     /// {@summary `IDENTITY`は，絶対値の大きい値と無限大をそのまま返す．}  
     @Test
     void identityKeepsLargeValues() {
-        Tensor output = ActivationFunction.IDENTITY.apply(ActivationFunctionTest.vector(ActivationFunctionTest.LARGE_INPUTS));
+        Tensor output = ActivationFunction.IDENTITY.apply(TestTensors.vector(ActivationFunctionTest.LARGE_INPUTS));
         Assertions.assertArrayEquals(ActivationFunctionTest.LARGE_INPUTS, output.toArray());
     }
 
@@ -94,14 +94,14 @@ class ActivationFunctionTest {
     @Test
     void sigmoidSaturatesForLargeValues() {
         float[] expected = {0, 0, 0, 1, 1, 1};
-        Tensor output = ActivationFunction.SIGMOID.apply(ActivationFunctionTest.vector(ActivationFunctionTest.LARGE_INPUTS));
+        Tensor output = ActivationFunction.SIGMOID.apply(TestTensors.vector(ActivationFunctionTest.LARGE_INPUTS));
         Assertions.assertArrayEquals(expected, output.toArray(), (float) ActivationFunctionTest.TOLERANCE);
     }
 
     /// {@summary `SIGMOID`は，`exp(-x)`が`float`で無限大になる境界の前後(-88と-89)で，例外を投げずに0の近くの値になる．}  
     @Test
     void sigmoidStaysNearZeroAroundOverflow() {
-        Tensor output = ActivationFunction.SIGMOID.apply(ActivationFunctionTest.vector(new float[] {-88, -89}));
+        Tensor output = ActivationFunction.SIGMOID.apply(TestTensors.vector(-88, -89));
         Assertions.assertArrayEquals(new float[] {0, 0}, output.toArray(), (float) ActivationFunctionTest.TOLERANCE);
     }
 
@@ -109,7 +109,7 @@ class ActivationFunctionTest {
     @Test
     void tanhSaturatesForLargeValues() {
         float[] expected = {-1, -1, -1, 1, 1, 1};
-        Tensor output = ActivationFunction.TANH.apply(ActivationFunctionTest.vector(ActivationFunctionTest.LARGE_INPUTS));
+        Tensor output = ActivationFunction.TANH.apply(TestTensors.vector(ActivationFunctionTest.LARGE_INPUTS));
         Assertions.assertArrayEquals(expected, output.toArray(), (float) ActivationFunctionTest.TOLERANCE);
     }
 
@@ -117,14 +117,14 @@ class ActivationFunctionTest {
     @Test
     void reluHandlesLargeValues() {
         float[] expected = {0, 0, 0, 100, Float.MAX_VALUE, Float.POSITIVE_INFINITY};
-        Tensor output = ActivationFunction.RELU.apply(ActivationFunctionTest.vector(ActivationFunctionTest.LARGE_INPUTS));
+        Tensor output = ActivationFunction.RELU.apply(TestTensors.vector(ActivationFunctionTest.LARGE_INPUTS));
         Assertions.assertArrayEquals(expected, output.toArray());
     }
 
     /// {@summary `IDENTITY`は，入力と同じインスタンスを返す．}  
     @Test
     void identityReturnsSameInstance() {
-        Tensor input = ActivationFunctionTest.vector(new float[] {1, 2});
+        Tensor input = TestTensors.vector(1, 2);
         Assertions.assertSame(input, ActivationFunction.IDENTITY.apply(input));
     }
 
@@ -162,7 +162,7 @@ class ActivationFunctionTest {
     /// @param function 確かめる活性化関数  
     /// @param inputs 入力の値  
     private static void assertMatches(ActivationFunction function, float[] inputs) {
-        float[] outputs = function.apply(ActivationFunctionTest.vector(inputs)).toArray();
+        float[] outputs = function.apply(TestTensors.vector(inputs)).toArray();
         DoubleUnaryOperator definition = ActivationFunctionTest.definition(function);
 
         // 入力の値ごとに，結果を正解の値と比べる
@@ -183,13 +183,5 @@ class ActivationFunctionTest {
             case TANH -> Math::tanh;
             case RELU -> x -> Math.max(x, 0);
         };
-    }
-
-    /// {@summary 値を並べた次元数1のテンソルを作る．}  
-    ///
-    /// @param values 要素の値  
-    /// @return 作ったテンソル  
-    private static Tensor vector(float[] values) {
-        return Tensor.of(new int[] {values.length}, values);
     }
 }

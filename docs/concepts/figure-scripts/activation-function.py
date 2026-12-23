@@ -1,15 +1,12 @@
 """docs/concepts/activation-function.mdの図を描き，docs/concepts/figures/にPNGで書き出す．"""
 
-from pathlib import Path
-
 import matplotlib
 
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 import numpy as np
-
-OUTPUT_DIRECTORY = Path(__file__).resolve().parent.parent / "figures"
+from figure_output import save
 
 # XORの4点の入力と，XORの値
 XOR_INPUTS = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
@@ -26,12 +23,6 @@ def sigmoid(x):
     return 1.0 / (1.0 + np.exp(-x))
 
 
-def save(figure, name):
-    """図をactivation-function-<name>.pngとして書き出して閉じる．"""
-    figure.savefig(OUTPUT_DIRECTORY / f"activation-function-{name}.png", dpi=100, bbox_inches="tight")
-    plt.close(figure)
-
-
 def draw_function(name, title, function, y_limits):
     """1変数の関数のグラフを描いて書き出す．"""
     x = np.linspace(-6.0, 6.0, 601)
@@ -44,7 +35,7 @@ def draw_function(name, title, function, y_limits):
     axes.set_xlabel("$x$")
     axes.set_title(title)
     axes.grid(True, linewidth=0.3)
-    save(figure, name)
+    save(figure, f"activation-function-{name}.png")
 
 
 def draw_xor(name, title, points, axis_labels, x_limits, boundary=None):
@@ -64,7 +55,7 @@ def draw_xor(name, title, points, axis_labels, x_limits, boundary=None):
     axes.set_xlabel(axis_labels[0])
     axes.set_ylabel(axis_labels[1])
     axes.set_title(title)
-    save(figure, name)
+    save(figure, f"activation-function-{name}.png")
 
 
 def main():
@@ -75,7 +66,7 @@ def main():
     draw_function("relu", r"$\mathrm{ReLU}(x)$", relu, (-1.0, 6.0))
     draw_xor("xor-input", "Input", XOR_INPUTS, ("$x_1$", "$x_2$"), (-0.5, 1.5))
 
-    # 中間層で写した後の4点
+    # 隠れ層で写した後の4点
     sums = XOR_INPUTS[:, 0] + XOR_INPUTS[:, 1]
     hidden = np.stack([relu(sums), relu(sums - 1.0)], axis=1)
 

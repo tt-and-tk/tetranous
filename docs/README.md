@@ -10,5 +10,5 @@ docs/
 ├── workflow.md          作業の進め方
 └── concepts/            理論の解説．概念ごとに1文書とし，数式を含めてよい
     ├── figures/         解説の図の画像
-    └── figure-scripts/  解説の図を描くスクリプト
+    └── figure-scripts/  解説の図を描くスクリプトと，スクリプトに共通のモジュール
 ```

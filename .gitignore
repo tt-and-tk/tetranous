@@ -10,6 +10,9 @@ build/
 bin/
 out/
 
+# Pythonのキャッシュ
+__pycache__/
+
 # データの取得と前処理を行うプログラムの出力
 data/cache/
 
