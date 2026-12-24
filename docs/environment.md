@@ -57,7 +57,7 @@ CIのJDK 25は，ワークフローの中で入れる．JDKの版を変えると
 
 解説の図を描くには，Python 3とmatplotlibとNumPyを使う．matplotlibとNumPyは，`pip install matplotlib numpy`で入れる．  
 
-図を描くスクリプトは，図を使う解説ごとに1つあり，名前は解説の文書と同じである．例えば，`dense-layer.md`の図は`dense-layer.py`で描く．複数の解説で使う図は，図のファイル名の先頭にある解説のスクリプトで描く．例えば，`dense-network-layers.png`は`overview.md`でも使うが，`dense-network.py`で描く．  
+図を描くスクリプトは，図を使う解説ごとに1つあり，名前は解説の文書と同じである．例えば，`dense-layer.md`の図は`dense-layer.py`で描く．  
 
 図を描き直すには，リポジトリの最上位のディレクトリで，次のコマンドを実行する．`<解説の名前>`は，解説の文書のファイル名から拡張子を除いた部分である．  
 
