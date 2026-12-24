@@ -10,7 +10,7 @@ import tetranous.tensor.Tensor;
 ///
 /// 先頭の層の入力の数を`k`，最後の層のノードの数を`m`，ミニバッチのデータの数を`n`とする．`k`・`m`・`n`は，どれも0以上である．  
 ///
-/// 理論は，`docs/concepts/dense-network.md`を参照．  
+/// 理論は，`docs/concepts/neural-network/dense-network.md`を参照．  
 public final class DenseNetwork {
 
     /// {@summary 計算する順に並べた全結合層．}  

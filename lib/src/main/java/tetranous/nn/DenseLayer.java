@@ -8,7 +8,7 @@ import tetranous.tensor.Tensor;
 ///
 /// 入力の数を`k`，ノードの数を`m`，ミニバッチのデータの数を`n`とする．`k`・`m`・`n`は，どれも0以上である．  
 ///
-/// 理論は，`docs/concepts/dense-layer.md`を参照．  
+/// 理論は，`docs/concepts/neural-network/dense-layer.md`を参照．  
 public final class DenseLayer {
 
     /// {@summary 重み．}  

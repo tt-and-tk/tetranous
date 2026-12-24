@@ -12,7 +12,7 @@ y = f \left( \sum_{j=1}^{k} w_j x_j + b \right)
 
 $w_1, \dots, w_k$ を重み， $b$ をバイアスと呼ぶ． $f$ は活性化関数である([活性化関数](activation-function.md)を参照)．ノードは，入力に重みを掛けて足し合わせ(重み付き和)，バイアスを足し，活性化関数を施す．層を重ねたときの入力の数 $k$ は，[層の重ね方](dense-network.md#層の重ね方)の節を参照．  
 
-![1つのノードの計算．入力に重みを掛けた和にバイアスを足し，活性化関数を施す](figures/dense-layer-node.png)
+![1つのノードの計算．入力に重みを掛けた和にバイアスを足し，活性化関数を施す](../figures/dense-layer-node.png)
 
 重みとバイアスは，次の役割を持つ．  
 
@@ -25,7 +25,7 @@ $w_1, \dots, w_k$ を重み， $b$ をバイアスと呼ぶ． $f$ は活性化�
 
 全結合層は， $m$ 個のノードを並べた層である．1つのノードが1つの出力を持つので，出力の数も $m$ になる．すべてのノードが，すべての入力を受け取る．  
 
-![全結合層．すべての入力から，すべてのノードへ矢印が伸びる](figures/dense-layer-layer.png)
+![全結合層．すべての入力から，すべてのノードへ矢印が伸びる](../figures/dense-layer-layer.png)
 
 重みとバイアスは，ノードごとに持つ．活性化関数は，すべてのノードで同じである． $i$ 番目のノードが $j$ 番目の入力に掛ける重みを $w_{ij}$ ， $i$ 番目のノードのバイアスを $b_i$ とすると， $i$ 番目のノードの出力 $y_i$ は次の式になる．  
 
@@ -50,19 +50,19 @@ $W$ の $i$ 行目は， $i$ 番目のノードの重みである．それぞれ
 
 活性化関数を施さない全結合層は，活性化関数を恒等関数とした全結合層である．理由は，[恒等関数](activation-function.md#恒等関数)の節を参照．  
 
-このライブラリでは，[`DenseLayer`](../../lib/src/main/java/tetranous/nn/DenseLayer.java)が全結合層を表す．  
+このライブラリでは，[`DenseLayer`](../../../lib/src/main/java/tetranous/nn/DenseLayer.java)が全結合層を表す．  
 
 ## ミニバッチの計算
 
-学習では，複数のデータをまとめて計算することが多い．このまとまりをミニバッチと呼び，データの数 $n$ をバッチサイズと呼ぶ．ミニバッチの出力は，1つの行列の式でまとめて計算できる．  
+[ミニバッチ](overview.md#ミニバッチ)の $n$ 件のデータに対する出力は，1つの行列の式でまとめて計算できる．  
 
-1つのデータは， $k$ 個の入力を並べたベクトル $\boldsymbol{x}$ である．行列の式は，1つのデータに対する出力の式 $\boldsymbol{y} = f(W \boldsymbol{x} + \boldsymbol{b})$ から導ける．まず，両辺を転置する． $f$ は要素ごとに施すので，転置してから施しても結果は同じである．積の転置は $(W \boldsymbol{x})^\top = \boldsymbol{x}^\top W^\top$ なので，次の式になる．  
+この行列の式は，1つの入力に対する出力の式 $\boldsymbol{y} = f(W \boldsymbol{x} + \boldsymbol{b})$ から導ける．まず，両辺を転置する． $f$ は要素ごとに施すので，転置してから施しても結果は同じである．積の転置は $(W \boldsymbol{x})^\top = \boldsymbol{x}^\top W^\top$ なので，次の式になる．  
 
 ```math
 \boldsymbol{y}^\top = f(\boldsymbol{x}^\top W^\top + \boldsymbol{b}^\top)
 ```
 
-この式では，データと出力が，どちらも横ベクトルである．次に，ミニバッチの $n$ 個のデータを $\boldsymbol{x}^{(1)}, \dots, \boldsymbol{x}^{(n)}$ とし，それぞれに対する出力を $\boldsymbol{y}^{(1)}, \dots, \boldsymbol{y}^{(n)}$ とする．データを行に並べた行列を $X$ ，出力を同じ順で行に並べた行列を $Y$ とする．バイアスは，同じ $\boldsymbol{b}^\top$ を $n$ 行に並べて行列 $B$ にする．  
+この式では，入力と出力が，どちらも横ベクトルである．次に， $i$ 番目の入力を $\boldsymbol{x}^{(i)}$ ，それに対する出力を $\boldsymbol{y}^{(i)}$ とする．上付きの $(i)$ は，データの番号である．入力を1行ずつ並べた行列を $X$ ，出力を同じ順で1行ずつ並べた行列を $Y$ とする．バイアスは，同じ $\boldsymbol{b}^\top$ を $n$ 行に並べて行列 $B$ にする．  
 
 ```math
 X = \begin{pmatrix} (\boldsymbol{x}^{(1)})^\top \\ \vdots \\ (\boldsymbol{x}^{(n)})^\top \end{pmatrix}, \quad
@@ -70,7 +70,7 @@ Y = \begin{pmatrix} (\boldsymbol{y}^{(1)})^\top \\ \vdots \\ (\boldsymbol{y}^{(n
 B = \begin{pmatrix} \boldsymbol{b}^\top \\ \vdots \\ \boldsymbol{b}^\top \end{pmatrix}
 ```
 
-行列積 $X W^\top$ の各行は， $X$ の同じ行と $W^\top$ の積である．そのため， $n$ 個のデータそれぞれに対する出力の式は次の1つの式にまとまる．  
+行列積 $X W^\top$ の各行は， $X$ の同じ行と $W^\top$ の積である．そのため， $n$ 件の入力それぞれに対する出力の式は次の1つの式にまとまる．  
 
 ```math
 Y = f(X W^\top + B)
@@ -94,7 +94,7 @@ W = \begin{pmatrix} 20 & 20 \\ 20 & 20 \end{pmatrix}, \quad \boldsymbol{b} = \be
 y_1 = \sigma(20 x_1 + 20 x_2 - 30), \quad y_2 = \sigma(20 x_1 + 20 x_2 - 10)
 ```
 
-入力 $(x_1, x_2)$ が $(0, 0)$ ・ $(0, 1)$ ・ $(1, 0)$ ・ $(1, 1)$ の4つのデータをミニバッチにまとめると，活性化関数を施す前の値は次のようになる．  
+入力 $(x_1, x_2)$ が $(0, 0)$ ・ $(0, 1)$ ・ $(1, 0)$ ・ $(1, 1)$ の4件のデータをミニバッチにまとめると，活性化関数を施す前の値は次のようになる．  
 
 ```math
 X W^\top + B =

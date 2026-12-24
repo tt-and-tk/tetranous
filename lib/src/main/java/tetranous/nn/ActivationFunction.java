@@ -8,7 +8,7 @@ import tetranous.tensor.Tensor;
 ///
 /// 各定数が1つの活性化関数を表す．関数の値は[#apply(Tensor)]で求める．  
 ///
-/// 各関数の定義・値域・導関数と，`float`で計算するときの性質は，`docs/concepts/activation-function.md`を参照．  
+/// 各関数の定義・値域・導関数と，`float`で計算するときの性質は，`docs/concepts/neural-network/activation-function.md`を参照．  
 public enum ActivationFunction {
 
     /// {@summary 恒等関数．}  
