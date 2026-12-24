@@ -14,7 +14,7 @@
 
 | 解説 | 内容 |
 |:-|:-|
-| [ニューラルネットワークの全体像](neural-network/overview.md) | ニューラルネットワークの目的と主な概念 |
+| [ニューラルネットワークの全体像](neural-network/overview.md) | ニューラルネットワークの仕組みと使い道，主な概念 |
 | [活性化関数](neural-network/activation-function.md) | 層が重みとバイアスで求めた値に施す関数の役割と，種類ごとの性質 |
 | [全結合層](neural-network/dense-layer.md) | すべての入力とすべての出力がつながった層の計算 |
 | [多層パーセプトロン](neural-network/dense-network.md) | 全結合層を順に重ねたニューラルネットワークの計算 |
