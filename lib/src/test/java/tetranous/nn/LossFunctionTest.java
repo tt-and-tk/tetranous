@@ -40,7 +40,7 @@ class LossFunctionTest {
         Tensor output = TestTensors.matrix(LossFunctionTest.OUTPUT);
         Tensor target = TestTensors.matrix(LossFunctionTest.TARGET);
         double expected = LossFunctionTest.meanSquaredError(output.toArray(), target.toArray());
-        Tensor loss = LossFunction.MEAN_SQUARED_ERROR.calculate(output, target);
+        Tensor loss = LossFunction.MEAN_SQUARED_ERROR.apply(output, target);
         Assertions.assertEquals(expected, loss.get(), LossFunctionTest.TOLERANCE);
     }
 
@@ -57,7 +57,7 @@ class LossFunctionTest {
     void meanSquaredErrorIsSymmetric() {
         Tensor output = TestTensors.matrix(LossFunctionTest.OUTPUT);
         Tensor target = TestTensors.matrix(LossFunctionTest.TARGET);
-        float expected = LossFunction.MEAN_SQUARED_ERROR.calculate(output, target).get();
+        float expected = LossFunction.MEAN_SQUARED_ERROR.apply(output, target).get();
         LossFunctionTest.assertMeanSquaredError(expected, target, output);
     }
 
@@ -107,8 +107,8 @@ class LossFunctionTest {
 
         // 定数ごとに，nullで例外を投げることを確かめる
         for (LossFunction function : LossFunction.values()) {
-            Assertions.assertThrows(NullPointerException.class, () -> function.calculate(null, tensor));
-            Assertions.assertThrows(NullPointerException.class, () -> function.calculate(tensor, null));
+            Assertions.assertThrows(NullPointerException.class, () -> function.apply(null, tensor));
+            Assertions.assertThrows(NullPointerException.class, () -> function.apply(tensor, null));
         }
     }
 
@@ -143,7 +143,7 @@ class LossFunctionTest {
             Tensor output = TestTensors.vector(1, infinity);
             Tensor target = TestTensors.vector(0, infinity);
             Assertions.assertThrows(
-                    ArithmeticException.class, () -> LossFunction.MEAN_SQUARED_ERROR.calculate(output, target));
+                    ArithmeticException.class, () -> LossFunction.MEAN_SQUARED_ERROR.apply(output, target));
         }
     }
 
@@ -183,7 +183,7 @@ class LossFunctionTest {
         // 境界より小さい差(2.6e-23)では0になり，大きい差(2.7e-23)では0にならない
         LossFunctionTest.assertMeanSquaredError(0, Tensor.scalar(2.6e-23f), Tensor.scalar(0));
         LossFunctionTest.assertMeanSquaredError(0, Tensor.scalar(-2.6e-23f), Tensor.scalar(0));
-        Tensor loss = LossFunction.MEAN_SQUARED_ERROR.calculate(Tensor.scalar(2.7e-23f), Tensor.scalar(0));
+        Tensor loss = LossFunction.MEAN_SQUARED_ERROR.apply(Tensor.scalar(2.7e-23f), Tensor.scalar(0));
         Assertions.assertTrue(loss.get() > 0);
     }
 
@@ -194,7 +194,7 @@ class LossFunctionTest {
     /// @param target 目的変数の値  
     private static void assertMeanSquaredError(float expected, Tensor output, Tensor target) {
         TestTensors.assertTensor(
-                new int[0], new float[] {expected}, LossFunction.MEAN_SQUARED_ERROR.calculate(output, target));
+                new int[0], new float[] {expected}, LossFunction.MEAN_SQUARED_ERROR.apply(output, target));
     }
 
     /// {@summary どの損失関数も，指定した形状の出力と目的変数の値に，[IllegalArgumentException]を投げることを確かめる．}  
@@ -207,7 +207,7 @@ class LossFunctionTest {
 
         // 定数ごとに，例外を投げることを確かめる
         for (LossFunction function : LossFunction.values()) {
-            Assertions.assertThrows(IllegalArgumentException.class, () -> function.calculate(output, target));
+            Assertions.assertThrows(IllegalArgumentException.class, () -> function.apply(output, target));
         }
     }
 

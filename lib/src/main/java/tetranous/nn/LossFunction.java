@@ -6,7 +6,7 @@ import tetranous.tensor.Tensor;
 
 /// {@summary ニューラルネットワークの出力と目的変数の値から，損失を計算する損失関数．}  
 ///
-/// 各定数が1つの損失関数を表す．損失は[#calculate(Tensor, Tensor)]で求める．  
+/// 各定数が1つの損失関数を表す．損失は[#apply(Tensor, Tensor)]で求める．  
 ///
 /// 各関数の定義と性質は，`docs/concepts/neural-network/loss-function.md`を参照．  
 public enum LossFunction {
@@ -43,7 +43,7 @@ public enum LossFunction {
     /// @throws NullPointerException `output`か`target`が`null`の場合  
     /// @throws IllegalArgumentException `output`と`target`の形状が違う場合，要素が無い場合  
     /// @throws ArithmeticException 損失が定まらない場合．条件は，各定数の説明を参照  
-    public Tensor calculate(Tensor output, Tensor target) {
+    public Tensor apply(Tensor output, Tensor target) {
         // 引数を検査し，損失を求める
         Objects.requireNonNull(output, "output");
         Objects.requireNonNull(target, "target");

@@ -1,6 +1,6 @@
 # 理論の解説の目次
 
-解説を，節ごとに，読む順に並べる．  
+理論の解説を読む順に並べる．  
 
 ## 基本概念
 
@@ -14,8 +14,8 @@
 
 | 解説 | 内容 |
 |:-|:-|
-| [ニューラルネットワークの全体像](neural-network/overview.md) | 説明変数の値から目的変数の値を言い当てる計算と，学習の流れ |
+| [ニューラルネットワークの全体像](neural-network/overview.md) | ニューラルネットワークの目的と主な概念 |
 | [活性化関数](neural-network/activation-function.md) | 層が重みとバイアスで求めた値に施す関数の役割と，種類ごとの性質 |
 | [全結合層](neural-network/dense-layer.md) | すべての入力とすべての出力がつながった層の計算 |
 | [多層パーセプトロン](neural-network/dense-network.md) | 全結合層を順に重ねたニューラルネットワークの計算 |
-| [損失関数](neural-network/loss-function.md) | 出力が目的変数の値からどれだけ離れているかを1つの数で表す関数 |
+| [損失関数](neural-network/loss-function.md) | 予測の外れ具合を1つの数で表す関数の種類と性質 |
