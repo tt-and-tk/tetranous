@@ -85,6 +85,7 @@ def draw_gradient():
     axes.scatter(POINT_X, POINT_Y, color="black", zorder=5)
     axes.annotate("(1, 2)", (POINT_X, POINT_Y), xytext=(8, -12), textcoords="offset points", fontsize=10, bbox=box)
 
+    # 縦横の縮尺をそろえ，軸の名前と題を付けて書き出す
     axes.set_aspect("equal")
     axes.set_xlabel("$x$")
     axes.set_ylabel("$y$")

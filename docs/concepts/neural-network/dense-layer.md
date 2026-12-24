@@ -64,7 +64,7 @@ $W$ の $i$ 行目は， $i$ 番目のノードの重みである．それぞれ
 | 2件目 | 40 | 10 | 20 | 9 |
 | 3件目 | 60 | 15 | 2 | 14 |
 
-1件のデータの説明変数の値を並べたベクトルが，入力 $\boldsymbol{x}$ になる．1件目の入力は $(25, 5, 10)^\top$ である．3件の入力を1行ずつ並べると，表の説明変数の部分がそのまま行列 $X$ になる．  
+1件のデータの説明変数の値を並べたベクトルが，入力 $\boldsymbol{x}$ になる．1件目の入力は $(25, 5, 10)^\top$ である．ミニバッチの入力を1行ずつ並べた行列を $X$ とする．この例では $n = 3$ ， $k = 3$ で，表の説明変数の部分がそのまま $X$ になる．  
 
 ```math
 X = \begin{pmatrix} 25 & 5 & 10 \\ 40 & 10 & 20 \\ 60 & 15 & 2 \end{pmatrix}
@@ -76,10 +76,9 @@ X = \begin{pmatrix} 25 & 5 & 10 \\ 40 & 10 & 20 \\ 60 & 15 & 2 \end{pmatrix}
 \boldsymbol{y}^\top = f(\boldsymbol{x}^\top W^\top + \boldsymbol{b}^\top)
 ```
 
-この式では，入力と出力が，どちらも横ベクトルである．次に，ミニバッチの $i$ 番目の入力を $\boldsymbol{x}^{(i)}$ ，それに対する出力を $\boldsymbol{y}^{(i)}$ とする．上付きの $(i)$ は，データの番号である．入力を行に並べた行列を $X$ ，出力を同じ順で行に並べた行列を $Y$ とする．バイアスは，同じ $\boldsymbol{b}^\top$ を $n$ 行に並べて行列 $B$ にする．  
+この式では，入力と出力が，どちらも横ベクトルである．次に， $X$ の $i$ 行目に並べた入力を $\boldsymbol{x}^{(i)}$ ，それに対する出力を $\boldsymbol{y}^{(i)}$ とする．上付きの $(i)$ は，データの番号である．出力を $X$ と同じ順で1行ずつ並べた行列を $Y$ とする．バイアスは，同じ $\boldsymbol{b}^\top$ を $n$ 行に並べて行列 $B$ にする．  
 
 ```math
-X = \begin{pmatrix} (\boldsymbol{x}^{(1)})^\top \\ \vdots \\ (\boldsymbol{x}^{(n)})^\top \end{pmatrix}, \quad
 Y = \begin{pmatrix} (\boldsymbol{y}^{(1)})^\top \\ \vdots \\ (\boldsymbol{y}^{(n)})^\top \end{pmatrix}, \quad
 B = \begin{pmatrix} \boldsymbol{b}^\top \\ \vdots \\ \boldsymbol{b}^\top \end{pmatrix}
 ```
