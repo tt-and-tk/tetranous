@@ -56,7 +56,7 @@ $W$ の $i$ 行目は， $i$ 番目のノードの重みである．それぞれ
 
 [ミニバッチ](overview.md#ミニバッチ)の $n$ 件のデータに対する出力は，1つの行列の式でまとめて計算できる．  
 
-この式は，1つの入力に対する出力の式 $\boldsymbol{y} = f(W \boldsymbol{x} + \boldsymbol{b})$ から導ける．まず，両辺を転置する． $f$ は要素ごとに施すので，転置してから施しても結果は同じである．積の転置は $(W \boldsymbol{x})^\top = \boldsymbol{x}^\top W^\top$ なので，次の式になる．  
+この行列の式は，1つの入力に対する出力の式 $\boldsymbol{y} = f(W \boldsymbol{x} + \boldsymbol{b})$ から導ける．まず，両辺を転置する． $f$ は要素ごとに施すので，転置してから施しても結果は同じである．積の転置は $(W \boldsymbol{x})^\top = \boldsymbol{x}^\top W^\top$ なので，次の式になる．  
 
 ```math
 \boldsymbol{y}^\top = f(\boldsymbol{x}^\top W^\top + \boldsymbol{b}^\top)
