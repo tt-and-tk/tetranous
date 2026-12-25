@@ -5,9 +5,9 @@ import tetranous.tensor.Tensor;
 
 /// {@summary 最適化手法．}  
 ///
-/// 1つのオブジェクトを繰り返し使うときは，一覧の同じ位置に，毎回，同じパラメータの今の値とその勾配を入れる．  
+/// 1つのオブジェクトを繰り返し使うときは，[#update(List, List)]に渡す2つの一覧の同じ位置に，毎回，同じパラメータの今の値とその勾配を入れる．  
 ///
-/// 理論と，[#update(List, List)]に渡す一覧の作り方は，`docs/concepts/neural-network/optimizer.md`を参照．  
+/// 理論と，一覧の作り方は，`docs/concepts/neural-network/optimizer.md`を参照．  
 public interface Optimizer {
 
     /// {@summary パラメータを1回更新した後の値を，新しい一覧で返す．}  

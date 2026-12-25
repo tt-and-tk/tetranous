@@ -7,7 +7,7 @@ import tetranous.tensor.Tensor;
 
 /// {@summary 勾配降下法．}  
 ///
-/// 理論は，`docs/concepts/neural-network/optimizer.md`を参照．  
+/// 理論は，`docs/concepts/neural-network/optimizer.md`の「勾配降下法」の節を参照．  
 public final class GradientDescent implements Optimizer {
 
     /// {@summary 学習率．}  

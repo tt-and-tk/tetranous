@@ -9,14 +9,14 @@ import numpy as np
 from figure_output import save
 
 # 学習率を比べる図の始点
-START = (4.0, 2.0)
+QUADRATIC_START = (4.0, 2.0)
 
 # 学習率を比べる図の，学習率と更新の回数
-LEARNING_RATES = (0.01, 0.1, 0.26)
-UPDATE_COUNT = 10
+QUADRATIC_LEARNING_RATES = (0.01, 0.1, 0.26)
+QUADRATIC_UPDATE_COUNT = 10
 
-# 等高線を描く値
-CONTOUR_LEVELS = (2, 8, 18, 32, 50, 72)
+# 学習率を比べる図の，等高線を描く値
+QUADRATIC_CONTOUR_LEVELS = (2, 8, 18, 32, 50, 72)
 
 # 行き着く点の図の，始点・学習率・更新の回数
 CUBIC_START = 2.0
@@ -55,18 +55,26 @@ def descend(gradient, start, learning_rate, update_count):
 
 def draw_learning_rate():
     """学習率ごとの点の動きを，関数の等高線の上に描き，左右に並べて書き出す．"""
-    figure, all_axes = plt.subplots(1, len(LEARNING_RATES), figsize=(10.0, 4.8), sharey=True)
+    figure, all_axes = plt.subplots(1, len(QUADRATIC_LEARNING_RATES), figsize=(10.0, 4.8), sharey=True)
     x, y = np.meshgrid(np.linspace(-1.5, 5.0, 261), np.linspace(-5.0, 5.0, 401))
 
-    for axes, learning_rate in zip(all_axes, LEARNING_RATES):
+    for axes, learning_rate in zip(all_axes, QUADRATIC_LEARNING_RATES):
         # 等高線と，値が最小になる点
-        axes.contour(x, y, quadratic(x, y), levels=CONTOUR_LEVELS, colors="tab:blue", linewidths=0.8, alpha=0.6)
+        axes.contour(
+            x,
+            y,
+            quadratic(x, y),
+            levels=QUADRATIC_CONTOUR_LEVELS,
+            colors="tab:blue",
+            linewidths=0.8,
+            alpha=0.6,
+        )
         axes.scatter(0.0, 0.0, color="tab:green", marker="*", s=120, zorder=6, label="minimum")
 
         # 点の動きと始点
-        points = descend(quadratic_gradient, START, learning_rate, UPDATE_COUNT)
+        points = descend(quadratic_gradient, QUADRATIC_START, learning_rate, QUADRATIC_UPDATE_COUNT)
         axes.plot(points[:, 0], points[:, 1], color="tab:orange", marker="o", markersize=4, linewidth=1.2, zorder=4)
-        axes.scatter(*START, color="black", zorder=5, label="start (4, 2)")
+        axes.scatter(*QUADRATIC_START, color="black", zorder=5, label="start (4, 2)")
 
         # 縦横の縮尺をそろえ，軸の名前と題を付ける
         axes.set_aspect("equal")
