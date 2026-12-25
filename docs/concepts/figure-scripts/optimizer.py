@@ -11,14 +11,14 @@ from figure_output import save
 # 学習率を比べる図の始点
 QUADRATIC_START = (4.0, 2.0)
 
-# 学習率を比べる図の，学習率と更新の回数
+# 学習率を比べる図の学習率と更新の回数
 QUADRATIC_LEARNING_RATES = (0.01, 0.1, 0.26)
 QUADRATIC_UPDATE_COUNT = 10
 
-# 学習率を比べる図の，等高線を描く値
+# 学習率を比べる図で等高線を描く値
 QUADRATIC_CONTOUR_LEVELS = (2, 8, 18, 32, 50, 72)
 
-# 行き着く点の図の，始点・学習率・更新の回数
+# 行き着く点の図の始点・学習率・更新の回数
 CUBIC_START = 2.0
 CUBIC_LEARNING_RATE = 0.01
 CUBIC_UPDATE_COUNT = 50
@@ -30,7 +30,7 @@ def quadratic(x, y):
 
 
 def quadratic_gradient(point):
-    """学習率を比べる図の関数の，指定した点での勾配を返す．"""
+    """学習率を比べる図の関数について，指定した点での勾配を返す．"""
     x, y = point
     return np.array((2 * x, 8 * y))
 
@@ -41,12 +41,12 @@ def cubic(x):
 
 
 def cubic_gradient(x):
-    """行き着く点の図の関数の，指定した点での勾配を返す．"""
+    """行き着く点の図の関数について，指定した点での勾配を返す．"""
     return 3 * x**2 - 3
 
 
 def descend(gradient, start, learning_rate, update_count):
-    """始点と，勾配降下法で更新するたびの点を，順に並べた配列を返す．"""
+    """始点と，勾配降下法で更新するたびの点を順に並べた配列を返す．"""
     points = [np.array(start)]
     for _ in range(update_count):
         points.append(points[-1] - learning_rate * gradient(points[-1]))
@@ -54,7 +54,7 @@ def descend(gradient, start, learning_rate, update_count):
 
 
 def draw_learning_rate():
-    """学習率ごとの点の動きを，関数の等高線の上に描き，左右に並べて書き出す．"""
+    """学習率ごとの点の動きを関数の等高線の上に描き，左右に並べて書き出す．"""
     figure, all_axes = plt.subplots(1, len(QUADRATIC_LEARNING_RATES), figsize=(10.0, 4.8), sharey=True)
     x, y = np.meshgrid(np.linspace(-1.5, 5.0, 261), np.linspace(-5.0, 5.0, 401))
 
@@ -88,7 +88,7 @@ def draw_learning_rate():
 
 
 def draw_stationary_points():
-    """関数のグラフの上に，勾配が0の2点と，始点からの点の動きを描いて書き出す．"""
+    """関数のグラフの上に，勾配が0の2点と始点からの点の動きを描いて書き出す．"""
     figure, axes = plt.subplots(figsize=(7.0, 4.8))
 
     # 関数のグラフ
@@ -100,7 +100,7 @@ def draw_stationary_points():
     axes.scatter(points, cubic(points), color="tab:orange", s=22, zorder=4, label="updates")
     axes.scatter(CUBIC_START, cubic(CUBIC_START), color="black", zorder=5, label="start $x = 2$")
 
-    # 勾配が0の2点と，その点での接線
+    # 勾配が0の2点とその点での接線
     for point, color, offset, align in ((-1.0, "tab:red", 10, "bottom"), (1.0, "tab:green", -10, "top")):
         value = cubic(point)
         axes.plot((point - 0.6, point + 0.6), (value, value), color=color, linestyle="--", linewidth=1.2, zorder=3)

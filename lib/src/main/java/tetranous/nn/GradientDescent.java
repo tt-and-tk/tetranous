@@ -26,21 +26,21 @@ public final class GradientDescent implements Optimizer {
         this.learningRate = learningRate;
     }
 
-    /// {@summary 勾配降下法でパラメータを1回更新した後の値を，新しい一覧で返す．}  
+    /// {@summary 勾配降下法でパラメータを1回更新した後の値を新しい一覧で返す．}  
     ///
     /// 更新の式は，`docs/concepts/neural-network/optimizer.md`の「勾配降下法」の節を参照．一覧の渡し方は，[Optimizer#update(List, List)]を参照．  
     ///
-    /// `学習率 * 勾配`か更新後の値が`float`の範囲を超えると，その値は無限大になる．パラメータが有限で`学習率 * 勾配`が無限大の要素では，更新後の値は，`学習率 * 勾配`と逆の符号の無限大になる．  
+    /// `学習率 * 勾配`か更新後の値が`float`の範囲を超えると，その値は無限大になる．パラメータが有限で`学習率 * 勾配`が無限大の要素では，更新後の値は`学習率 * 勾配`と逆の符号の無限大になる．  
     ///
     /// @param parameters {@inheritDoc}  
     /// @param gradients {@inheritDoc}  
     /// @return {@inheritDoc}  
     /// @throws NullPointerException {@inheritDoc}  
     /// @throws IllegalArgumentException {@inheritDoc}  
-    /// @throws ArithmeticException パラメータと`学習率 * 勾配`が，同じ符号の無限大である要素がある場合  
+    /// @throws ArithmeticException パラメータと`学習率 * 勾配`が同じ符号の無限大である要素がある場合  
     @Override
     public List<Tensor> update(List<Tensor> parameters, List<Tensor> gradients) {
-        // 一覧を複製する．一覧か，一覧の中のテンソルがnullなら，ここで例外が投げられる
+        // 一覧を複製する．一覧か一覧の中のテンソルがnullなら，ここで例外が投げられる
         List<Tensor> copiedParameters = List.copyOf(parameters);
         List<Tensor> copiedGradients = List.copyOf(gradients);
 
@@ -51,7 +51,7 @@ public final class GradientDescent implements Optimizer {
                             + "が違う");
         }
 
-        // 組ごとに，学習率と勾配の積をパラメータから引く
+        // 組ごとに学習率と勾配の積をパラメータから引く
         List<Tensor> updatedParameters = new ArrayList<>(copiedParameters.size());
         for (int i = 0; i < copiedParameters.size(); i++) {
             Tensor gradient = copiedGradients.get(i);

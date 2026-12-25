@@ -17,7 +17,7 @@ class GradientDescentTest {
         Tensor.setDevice(Device.CPU);
     }
 
-    /// {@summary 形状の違う複数の組を，組ごとに`パラメータ - 学習率 * 勾配`で更新し，渡した順に返す．}  
+    /// {@summary 形状の違う複数の組を`パラメータ - 学習率 * 勾配`で組ごとに更新し，渡した順に返す．}  
     @Test
     void updatesEachPairInOrder() {
         List<Tensor> parameters = List.of(
@@ -34,7 +34,7 @@ class GradientDescentTest {
                 TestTensors.zeros(0, 3));
         List<Tensor> updated = new GradientDescent(0.5f).update(parameters, gradients);
 
-        // 組の数と，組ごとの値を確かめる
+        // 組の数と組ごとの値を確かめる
         Assertions.assertEquals(5, updated.size());
         TestTensors.assertTensor(new int[] {2, 1, 2}, new float[] {0, 2, 4, 2}, updated.get(0));
         TestTensors.assertTensor(new int[] {2, 3}, new float[] {0, 0, 0, 0, 4, 4}, updated.get(1));
@@ -65,7 +65,7 @@ class GradientDescentTest {
         Assertions.assertThrows(UnsupportedOperationException.class, () -> updated.add(tensor));
     }
 
-    /// {@summary `f(x, y) = x^2 + 4y^2`を，始点`(4, 2)`から学習率0.1で100回更新すると，各要素の絶対値が1e-6以下になる．}  
+    /// {@summary `f(x, y) = x^2 + 4y^2`を始点`(4, 2)`から学習率0.1で100回更新すると，各要素の絶対値が1e-6以下になる．}  
     @Test
     void convergesToMinimumByRepeatedUpdates() {
         Optimizer optimizer = new GradientDescent(0.1f);
@@ -88,13 +88,13 @@ class GradientDescentTest {
             0, -0.0f, -Float.MIN_VALUE, -1, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NaN
         };
 
-        // 学習率ごとに，例外を投げることを確かめる
+        // 学習率ごとに例外を投げることを確かめる
         for (float learningRate : invalidLearningRates) {
             Assertions.assertThrows(IllegalArgumentException.class, () -> new GradientDescent(learningRate));
         }
     }
 
-    /// {@summary 0より大きい有限の学習率は，最も小さい値と最も大きい値でも受け付ける．}  
+    /// {@summary 0より大きい有限の学習率は最も小さい値と最も大きい値でも受け付ける．}  
     @Test
     void acceptsExtremeLearningRates() {
         GradientDescentTest.assertUpdate(
@@ -103,7 +103,7 @@ class GradientDescentTest {
                 new float[] {-Float.MAX_VALUE}, Float.MAX_VALUE, TestTensors.vector(0), TestTensors.vector(1));
     }
 
-    /// {@summary 一覧か，一覧の中のテンソルが`null`なら，[NullPointerException]を投げる．}  
+    /// {@summary 一覧か一覧の中のテンソルが`null`なら，[NullPointerException]を投げる．}  
     @Test
     void rejectsNull() {
         Optimizer optimizer = new GradientDescent(0.5f);
@@ -127,7 +127,7 @@ class GradientDescentTest {
         GradientDescentTest.assertRejects(IllegalArgumentException.class, 0.5f, List.of(), List.of(tensor));
     }
 
-    /// {@summary 組になるパラメータと勾配の形状が違えば，要素の数が同じでも，ブロードキャストで広げられる形状でも，[IllegalArgumentException]を投げる．}  
+    /// {@summary 組になるパラメータと勾配の形状が違えば，要素の数が同じでもブロードキャストで広げられる形状でも，[IllegalArgumentException]を投げる．}  
     @Test
     void rejectsDifferentShapes() {
         // 要素の数が違う形状
@@ -149,7 +149,7 @@ class GradientDescentTest {
     /// {@summary パラメータと`学習率 * 勾配`が同じ符号の無限大なら，[ArithmeticException]を投げる．}  
     @Test
     void rejectsInfinitiesOfSameSign() {
-        // 符号ごとに，勾配が無限大の場合と，学習率と勾配の積が範囲を超える場合を確かめる
+        // 勾配が無限大の場合と，学習率と勾配の積が範囲を超える場合を，符号ごとに確かめる
         for (float sign : new float[] {1, -1}) {
             List<Tensor> parameters = List.of(TestTensors.vector(1, sign * Float.POSITIVE_INFINITY));
             GradientDescentTest.assertRejects(ArithmeticException.class, 0.5f, parameters, parameters);
@@ -158,7 +158,7 @@ class GradientDescentTest {
         }
     }
 
-    /// {@summary パラメータか勾配が無限大の要素と，計算の途中の値か結果が`float`の範囲を超える要素は，パラメータと`学習率 * 勾配`が同じ符号の無限大でなければ，無限大になる．}  
+    /// {@summary パラメータか勾配が無限大の要素と，計算の途中の値か結果が`float`の範囲を超える要素は，パラメータと`学習率 * 勾配`が同じ符号の無限大でなければ無限大になる．}  
     @Test
     void becomesInfiniteForOtherInfinitiesAndOverflow() {
         // 符号ごとに確かめる
@@ -190,7 +190,7 @@ class GradientDescentTest {
         }
     }
 
-    /// {@summary 1組のパラメータと勾配で1回更新した値が，正解の値と厳密に一致することを確かめる．}  
+    /// {@summary 1組のパラメータと勾配で1回更新した値が正解の値と厳密に一致することを確かめる．}  
     ///
     /// @param expected 正解の値  
     /// @param learningRate 学習率  
@@ -202,7 +202,7 @@ class GradientDescentTest {
         TestTensors.assertTensor(new int[] {expected.length}, expected, updated.get(0));
     }
 
-    /// {@summary 更新のときに，指定した例外を投げることを確かめる．}  
+    /// {@summary 指定した例外を更新のときに投げることを確かめる．}  
     ///
     /// @param exception 例外の型  
     /// @param learningRate 学習率  
@@ -217,7 +217,7 @@ class GradientDescentTest {
         Assertions.assertThrows(exception, () -> optimizer.update(parameters, gradients));
     }
 
-    /// {@summary 指定した形状のパラメータと勾配の組が2番目にあるときに，[IllegalArgumentException]を投げることを確かめる．}  
+    /// {@summary 指定した形状のパラメータと勾配の組が2番目にあるときに[IllegalArgumentException]を投げることを確かめる．}  
     ///
     /// @param parameterShape パラメータの形状  
     /// @param gradientShape 勾配の形状  
