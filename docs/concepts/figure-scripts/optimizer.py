@@ -46,7 +46,7 @@ def cubic_gradient(x):
 
 
 def descend(gradient, start, learning_rate, update_count):
-    """始点と，勾配降下法で更新するたびの点を順に並べた配列を返す．"""
+    """始点から始めて，勾配降下法で更新するたびの点を順に並べた配列を返す．"""
     points = [np.array(start)]
     for _ in range(update_count):
         points.append(points[-1] - learning_rate * gradient(points[-1]))
@@ -88,7 +88,7 @@ def draw_learning_rate():
 
 
 def draw_stationary_points():
-    """関数のグラフの上に，勾配が0の2点と始点からの点の動きを描いて書き出す．"""
+    """関数のグラフの上に，始点からの点の動きと勾配が0の2点を描いて書き出す．"""
     figure, axes = plt.subplots(figsize=(7.0, 4.8))
 
     # 関数のグラフ

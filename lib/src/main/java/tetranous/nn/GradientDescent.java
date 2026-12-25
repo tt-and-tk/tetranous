@@ -40,7 +40,7 @@ public final class GradientDescent implements Optimizer {
     /// @throws ArithmeticException パラメータと`学習率 * 勾配`が同じ符号の無限大である要素がある場合  
     @Override
     public List<Tensor> update(List<Tensor> parameters, List<Tensor> gradients) {
-        // 一覧を複製する．一覧か一覧の中のテンソルがnullなら，ここで例外が投げられる
+        // 一覧を複製する．一覧そのものか中のテンソルがnullなら，ここで例外が投げられる
         List<Tensor> copiedParameters = List.copyOf(parameters);
         List<Tensor> copiedGradients = List.copyOf(gradients);
 

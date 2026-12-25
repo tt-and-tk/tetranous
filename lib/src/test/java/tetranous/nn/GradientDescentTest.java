@@ -103,7 +103,7 @@ class GradientDescentTest {
                 new float[] {-Float.MAX_VALUE}, Float.MAX_VALUE, TestTensors.vector(0), TestTensors.vector(1));
     }
 
-    /// {@summary 一覧か一覧の中のテンソルが`null`なら，[NullPointerException]を投げる．}  
+    /// {@summary 一覧そのものか中のテンソルが`null`なら，[NullPointerException]を投げる．}  
     @Test
     void rejectsNull() {
         Optimizer optimizer = new GradientDescent(0.5f);
@@ -127,7 +127,7 @@ class GradientDescentTest {
         GradientDescentTest.assertRejects(IllegalArgumentException.class, 0.5f, List.of(), List.of(tensor));
     }
 
-    /// {@summary 組になるパラメータと勾配の形状が違えば，要素の数が同じでもブロードキャストで広げられる形状でも，[IllegalArgumentException]を投げる．}  
+    /// {@summary 組になるパラメータと勾配の形状が違えば，[IllegalArgumentException]を投げる．要素の数が同じ形状とブロードキャストで広げられる形状も含む．}  
     @Test
     void rejectsDifferentShapes() {
         // 要素の数が違う形状
@@ -149,7 +149,7 @@ class GradientDescentTest {
     /// {@summary パラメータと`学習率 * 勾配`が同じ符号の無限大なら，[ArithmeticException]を投げる．}  
     @Test
     void rejectsInfinitiesOfSameSign() {
-        // 勾配が無限大の場合と，学習率と勾配の積が範囲を超える場合を，符号ごとに確かめる
+        // 勾配が無限大の場合と，学習率と勾配の積が範囲を超える場合の両方を符号ごとに確かめる
         for (float sign : new float[] {1, -1}) {
             List<Tensor> parameters = List.of(TestTensors.vector(1, sign * Float.POSITIVE_INFINITY));
             GradientDescentTest.assertRejects(ArithmeticException.class, 0.5f, parameters, parameters);
