@@ -26,17 +26,17 @@ public final class GradientDescent implements Optimizer {
         this.learningRate = learningRate;
     }
 
-    /// {@summary パラメータを1回更新した後の値を，新しい一覧で返す．}  
+    /// {@summary 各パラメータから`学習率 * 勾配`を引いて1回更新した後の値を，新しい一覧で返す．}  
     ///
-    /// 更新後の値は，要素ごとに`パラメータ - 学習率 * 勾配`で計算する．  
+    /// 更新後の値は，要素ごとに`パラメータ - 学習率 * 勾配`で計算する．一覧の渡し方は，[Optimizer#update(List, List)]を参照．  
     ///
     /// `学習率 * 勾配`か更新後の値が`float`の範囲を超えると，その値は無限大になる．パラメータが有限で`学習率 * 勾配`が無限大の要素では，更新後の値は，`学習率 * 勾配`と逆の符号の無限大になる．  
     ///
-    /// @param parameters パラメータの今の値の一覧．空でもよい  
-    /// @param gradients 損失の，各パラメータについての勾配の一覧．長さが`parameters`と同じであること  
-    /// @return 更新後のパラメータを`parameters`と同じ順に並べた，変更できない一覧．`parameters`が空なら，空の一覧  
-    /// @throws NullPointerException `parameters`か`gradients`が`null`の場合，一覧の中に`null`がある場合  
-    /// @throws IllegalArgumentException 2つの一覧の長さが違う場合，組になるパラメータと勾配の形状が違う場合  
+    /// @param parameters {@inheritDoc}  
+    /// @param gradients {@inheritDoc}  
+    /// @return {@inheritDoc}  
+    /// @throws NullPointerException {@inheritDoc}  
+    /// @throws IllegalArgumentException {@inheritDoc}  
     /// @throws ArithmeticException パラメータと`学習率 * 勾配`が，同じ符号の無限大である要素がある場合  
     @Override
     public List<Tensor> update(List<Tensor> parameters, List<Tensor> gradients) {
@@ -52,11 +52,10 @@ public final class GradientDescent implements Optimizer {
         }
 
         // 組ごとに，学習率と勾配の積をパラメータから引く
-        Tensor scalarLearningRate = Tensor.scalar(this.learningRate);
         List<Tensor> updatedParameters = new ArrayList<>(copiedParameters.size());
         for (int i = 0; i < copiedParameters.size(); i++) {
             Tensor gradient = copiedGradients.get(i);
-            Tensor change = scalarLearningRate.broadcastTo(gradient.shape()).multiply(gradient);
+            Tensor change = Tensor.scalar(this.learningRate).broadcastTo(gradient.shape()).multiply(gradient);
             updatedParameters.add(copiedParameters.get(i).subtract(change));
         }
 

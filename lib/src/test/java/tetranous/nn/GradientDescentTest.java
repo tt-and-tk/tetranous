@@ -21,11 +21,13 @@ class GradientDescentTest {
     @Test
     void updatesEachPairInOrder() {
         List<Tensor> parameters = List.of(
+                Tensor.of(new int[] {2, 1, 2}, new float[] {1, 2, 3, 4}),
                 TestTensors.matrix(new float[][] {{1, 2, 3}, {4, 5, 6}}),
                 TestTensors.vector(1, -1),
                 Tensor.scalar(3),
                 TestTensors.zeros(0, 3));
         List<Tensor> gradients = List.of(
+                Tensor.of(new int[] {2, 1, 2}, new float[] {2, 0, -2, 4}),
                 TestTensors.matrix(new float[][] {{2, 4, 6}, {8, 2, 4}}),
                 TestTensors.vector(4, 6),
                 Tensor.scalar(1),
@@ -33,11 +35,12 @@ class GradientDescentTest {
         List<Tensor> updated = new GradientDescent(0.5f).update(parameters, gradients);
 
         // 組の数と，組ごとの値を確かめる
-        Assertions.assertEquals(4, updated.size());
-        TestTensors.assertTensor(new int[] {2, 3}, new float[] {0, 0, 0, 0, 4, 4}, updated.get(0));
-        TestTensors.assertTensor(new int[] {2}, new float[] {-1, -4}, updated.get(1));
-        TestTensors.assertTensor(new int[0], new float[] {2.5f}, updated.get(2));
-        TestTensors.assertTensor(new int[] {0, 3}, new float[0], updated.get(3));
+        Assertions.assertEquals(5, updated.size());
+        TestTensors.assertTensor(new int[] {2, 1, 2}, new float[] {0, 2, 4, 2}, updated.get(0));
+        TestTensors.assertTensor(new int[] {2, 3}, new float[] {0, 0, 0, 0, 4, 4}, updated.get(1));
+        TestTensors.assertTensor(new int[] {2}, new float[] {-1, -4}, updated.get(2));
+        TestTensors.assertTensor(new int[0], new float[] {2.5f}, updated.get(3));
+        TestTensors.assertTensor(new int[] {0, 3}, new float[0], updated.get(4));
     }
 
     /// {@summary 負の勾配では値が増え，0の勾配では値が変わらない．}  
@@ -62,7 +65,7 @@ class GradientDescentTest {
         Assertions.assertThrows(UnsupportedOperationException.class, () -> updated.add(tensor));
     }
 
-    /// {@summary `f(x, y) = x^2 + 4y^2`を，始点`(4, 2)`から学習率0.1で100回更新すると，各要素の絶対値が1e-6未満になる．}  
+    /// {@summary `f(x, y) = x^2 + 4y^2`を，始点`(4, 2)`から学習率0.1で100回更新すると，各要素の絶対値が1e-6以下になる．}  
     @Test
     void convergesToMinimumByRepeatedUpdates() {
         Optimizer optimizer = new GradientDescent(0.1f);
@@ -133,6 +136,9 @@ class GradientDescentTest {
         // 要素の数が同じ形状
         GradientDescentTest.assertRejectsShapes(new int[] {2, 3}, new int[] {3, 2});
 
+        // 要素を持たない形状どうし
+        GradientDescentTest.assertRejectsShapes(new int[] {0, 3}, new int[] {3, 0});
+
         // ブロードキャストで広げられる形状
         GradientDescentTest.assertRejectsShapes(new int[] {2, 3}, new int[] {1, 3});
         GradientDescentTest.assertRejectsShapes(new int[] {2, 3}, new int[] {3});
@@ -152,7 +158,7 @@ class GradientDescentTest {
         }
     }
 
-    /// {@summary パラメータと`学習率 * 勾配`が同じ符号の無限大でなければ，計算の途中の値か結果が`float`の範囲を超える要素は，無限大になる．}  
+    /// {@summary パラメータか勾配が無限大の要素と，計算の途中の値か結果が`float`の範囲を超える要素は，パラメータと`学習率 * 勾配`が同じ符号の無限大でなければ，無限大になる．}  
     @Test
     void becomesInfiniteForOtherInfinitiesAndOverflow() {
         // 符号ごとに確かめる
@@ -162,9 +168,13 @@ class GradientDescentTest {
             Tensor infinite = TestTensors.vector(infinity);
             Tensor opposite = TestTensors.vector(-infinity);
 
-            // パラメータだけ，勾配だけ，両方が逆の符号の無限大の場合
+            // パラメータだけが無限大の場合
             GradientDescentTest.assertUpdate(new float[] {infinity}, 0.5f, infinite, finite);
+
+            // 勾配だけが無限大の場合
             GradientDescentTest.assertUpdate(new float[] {-infinity}, 0.5f, finite, infinite);
+
+            // パラメータと勾配の両方が無限大で，符号が互いに逆の場合
             GradientDescentTest.assertUpdate(new float[] {infinity}, 0.5f, infinite, opposite);
 
             // 学習率と勾配の積が範囲を超える場合

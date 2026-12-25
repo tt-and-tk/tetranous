@@ -58,6 +58,7 @@ def draw_learning_rate():
         axes.set_xlabel("$x$")
         axes.set_title(f"learning rate {learning_rate:g}")
 
+    # 左端の図にだけ縦軸の名前と凡例を付け，全体を書き出す
     all_axes[0].set_ylabel("$y$")
     all_axes[0].legend(loc="lower right", fontsize=9)
     save(figure, "gradient-descent-learning-rate.png")
