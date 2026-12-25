@@ -19,3 +19,4 @@
 | [全結合層](neural-network/dense-layer.md) | すべての入力とすべての出力がつながった層の計算 |
 | [多層パーセプトロン](neural-network/dense-network.md) | 全結合層を順に重ねたニューラルネットワークの計算 |
 | [損失関数](neural-network/loss-function.md) | 予測の外れ具合を1つの数で表す関数の種類と性質 |
+| [最適化手法](neural-network/optimizer.md) | 勾配を使ってパラメータを更新し，損失を小さくする方法の種類と計算 |

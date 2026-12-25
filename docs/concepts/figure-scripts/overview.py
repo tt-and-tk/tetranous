@@ -21,7 +21,7 @@ FLOW_BOXES = (INPUT_BOX, NETWORK_BOX, PREDICTION_BOX, LOSS_BOX)
 # 目的変数の値の箱の，縦の中心
 TARGET_Y = -1.9
 
-# 重みとバイアスの調整を表す矢印が通る高さ
+# パラメータの調整を表す矢印が通る高さ
 ADJUST_Y = 1.7
 
 
@@ -41,7 +41,7 @@ def draw_range(axes, left, right, bottom, top, label, color):
 
 
 def draw_flow():
-    """入力から予測値と損失を計算し，重みとバイアスを調整する流れを描いて書き出す．"""
+    """入力から予測値と損失を計算し，パラメータを調整する流れを描いて書き出す．"""
     figure, axes = create_axes((11.0, 5.0), (-0.7, 12.0), (-2.8, 2.5))
 
     # 学習の範囲と，その中の順伝播の範囲
@@ -60,7 +60,7 @@ def draw_flow():
     loss_x = (loss_left + loss_right) / 2
     draw_arrow(axes, (loss_x, TARGET_Y + HALF_HEIGHT), (loss_x, -HALF_HEIGHT))
 
-    # 損失からニューラルネットワークへ戻る，重みとバイアスの調整の矢印
+    # 損失からニューラルネットワークへ戻る，パラメータの調整の矢印
     network_x = (NETWORK_BOX[0] + NETWORK_BOX[1]) / 2
     axes.plot((loss_x, loss_x, network_x), (HALF_HEIGHT, ADJUST_Y, ADJUST_Y), color="gray", linewidth=1.0)
     draw_arrow(axes, (network_x, ADJUST_Y), (network_x, HALF_HEIGHT))
