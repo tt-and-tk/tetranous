@@ -18,18 +18,18 @@ public enum ActivationFunction {
 
     /// {@summary シグモイド関数．}  
     ///
-    /// 正の無限大は1，負の無限大は0になる．結果の絶対誤差は1e-6未満である．  
-    SIGMOID(ActivationFunction::sigmoid),
+    /// 数値計算の性質は，[Tensor#sigmoid()]を参照．  
+    SIGMOID(Tensor::sigmoid),
 
     /// {@summary tanh(双曲線正接関数)．}  
     ///
-    /// 正の無限大は1，負の無限大は-1になる．結果の絶対誤差は1e-6未満である．0の近くでは相対誤差が大きく，絶対値が約3e-8未満の入力では結果が0になる．  
-    TANH(ActivationFunction::tanh),
+    /// 数値計算の性質は，[Tensor#tanh()]を参照．  
+    TANH(Tensor::tanh),
 
     /// {@summary ReLU．}  
     ///
-    /// `-0`は`0`になる．負の無限大は0，正の無限大は正の無限大になる．  
-    RELU(ActivationFunction::relu);
+    /// 数値計算の性質は，[Tensor#relu()]を参照．  
+    RELU(Tensor::relu);
 
     /// {@summary テンソルの要素ごとに関数の値を求める本体．}  
     private final UnaryOperator<Tensor> function;
@@ -52,45 +52,5 @@ public enum ActivationFunction {
         // 入力を検査し，要素ごとに関数の値を求める
         Objects.requireNonNull(input, "input");
         return this.function.apply(input);
-    }
-
-    /// {@summary 要素ごとにシグモイド関数の値を求める．}  
-    ///
-    /// @param input 入力のテンソル  
-    /// @return 要素ごとにシグモイド関数の値を求めたテンソル  
-    private static Tensor sigmoid(Tensor input) {
-        // 1 / (1 + exp(-x))を計算する
-        Tensor one = ActivationFunction.filledLike(input, 1);
-        return one.divide(one.add(input.negate().exp()));
-    }
-
-    /// {@summary 要素ごとにtanhの値を求める．}  
-    ///
-    /// @param input 入力のテンソル  
-    /// @return 要素ごとにtanhの値を求めたテンソル  
-    private static Tensor tanh(Tensor input) {
-        // 2σ(2x) - 1を計算する
-        Tensor one = ActivationFunction.filledLike(input, 1);
-        Tensor two = ActivationFunction.filledLike(input, 2);
-        return ActivationFunction.sigmoid(input.multiply(two)).multiply(two).subtract(one);
-    }
-
-    /// {@summary 要素ごとにReLUの値を求める．}  
-    ///
-    /// @param input 入力のテンソル  
-    /// @return 要素ごとにReLUの値を求めたテンソル  
-    private static Tensor relu(Tensor input) {
-        // max(x, 0)を計算する
-        Tensor zero = ActivationFunction.filledLike(input, 0);
-        return input.maximum(zero);
-    }
-
-    /// {@summary 入力と同じ形状で，すべての要素が指定した値のテンソルを作る．}  
-    ///
-    /// @param input 形状を合わせるテンソル  
-    /// @param value 要素の値  
-    /// @return 作ったテンソル  
-    private static Tensor filledLike(Tensor input, float value) {
-        return Tensor.scalar(value).broadcastTo(input.shape());
     }
 }

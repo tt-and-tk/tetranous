@@ -1,7 +1,11 @@
 package tetranous.tensor;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 
 /// {@summary 任意の次元数を持つ，`float`の要素の多次元配列．}  
 ///
@@ -12,6 +16,10 @@ import java.util.Objects;
 /// 演算は，積・和・指数関数などの計算の1回ごとに，結果を`float`に丸める．  
 ///
 /// 要素はNaNにならない．NaNを指定してテンソルを作ることはできず，演算の結果にNaNが生じる場合は[ArithmeticException]が投げられる．正と負の無限大は，要素として持てる．  
+///
+/// [#withGradient()]で変数を作ると，変数を使った演算を計算グラフに記録する．スカラーの結果から[#backward(List)]で各変数についての勾配を求められる．自動微分に対応していない演算には，[#detach()]で計算グラフから切り離したテンソルを使う．  
+///
+/// 自動微分の仕組みは，`docs/concepts/math/automatic-differentiation.md`を参照．  
 public final class Tensor {
 
     /// {@summary プログラム全体で使うデバイスの設定．}  
@@ -27,9 +35,12 @@ public final class Tensor {
     /// [#of(int\[\], float\[\])]の`values`と同じ順に並べる．このクラスは，作った後にこの配列を書き換えず，外へは複製だけを渡す．このため，演算の結果のテンソルとこの配列を共有してよい．  
     private final float[] values;
 
+    /// {@summary このテンソルの計算グラフのノード．計算グラフに含まれない場合は`null`．}  
+    private final GradientNode gradientNode;
+
     /// {@summary 形状と要素の配列をそのまま持つテンソルを作る．}  
     ///
-    /// 引数の配列は複製せずに持つので，呼び出し側は渡した後に配列を書き換えない．すべてのテンソルはこのコンストラクタで作るので，要素にNaNが無いことをここで確かめる．  
+    /// 引数の配列は複製せずに持つので，呼び出し側は渡した後に配列を書き換えない．要素にNaNが無いことをここで確かめる．  
     ///
     /// @param shape 検査済みの形状  
     /// @param values 要素の数が`shape`に合う配列  
@@ -43,6 +54,17 @@ public final class Tensor {
 
         this.shape = shape;
         this.values = values;
+        this.gradientNode = null;
+    }
+
+    /// {@summary 形状と要素の配列を共有し，計算グラフのノードを指定したテンソルを作る．}  
+    ///
+    /// @param source 形状と要素を共有するテンソル  
+    /// @param gradientNode 計算グラフのノード．計算グラフに含めない場合は`null`  
+    private Tensor(Tensor source, GradientNode gradientNode) {
+        this.shape = source.shape;
+        this.values = source.values;
+        this.gradientNode = gradientNode;
     }
 
     /// {@summary プログラム全体で使うデバイスを設定する．}  
@@ -99,6 +121,61 @@ public final class Tensor {
         }
 
         return new Tensor(new int[0], new float[] {value});
+    }
+
+    /// {@summary このテンソルと同じ形状と要素を持つ自動微分の変数を作る．}  
+    ///
+    /// 呼び出すたびに独立した変数を作る．元のテンソルを求めた演算には勾配を伝えない．  
+    ///
+    /// @return 新しい変数  
+    public Tensor withGradient() {
+        return new Tensor(this, GradientNode.variable());
+    }
+
+    /// {@summary このテンソルを計算グラフから切り離した値を返す．}  
+    ///
+    /// @return 形状と要素が同じで，計算グラフに含まれないテンソル  
+    public Tensor detach() {
+        return this.gradientNode == null ? this : new Tensor(this, null);
+    }
+
+    /// {@summary このスカラーから逆伝播し，各変数についての勾配を求める．}  
+    ///
+    /// 1つの変数を複数の経路で使った場合は，各経路からの勾配を足す．このスカラーを求めるのに使わなかった変数の勾配は，すべての要素が0になる．同じ変数を複数回指定すると，各位置に同じ勾配が入る．  
+    ///
+    /// 呼び出すたびに勾配を求め直す．返す勾配は計算グラフに含まれない．  
+    ///
+    /// @param variables [#withGradient()]で作った変数の一覧．空でもよい  
+    /// @return 各変数と同じ形状の勾配を`variables`と同じ順に並べた，変更できない一覧  
+    /// @throws NullPointerException `variables`かその要素が`null`の場合  
+    /// @throws IllegalArgumentException このテンソルがスカラーでない場合，一覧に変数以外のテンソルがある場合  
+    /// @throws ArithmeticException 逆伝播の途中でNaNが生じる場合  
+    public List<Tensor> backward(List<Tensor> variables) {
+        List<Tensor> copiedVariables = List.copyOf(variables);
+
+        // 逆伝播の始点がスカラーであることを確かめる
+        if (this.shape.length != 0) {
+            throw new IllegalArgumentException("形状" + Arrays.toString(this.shape) + "がスカラーでない");
+        }
+
+        // 一覧の各要素が変数であることを確かめる
+        for (Tensor variable : copiedVariables) {
+
+            // 計算グラフに含まれない値か，演算の結果なら例外を投げる
+            if (variable.gradientNode == null || !variable.gradientNode.isVariable()) {
+                throw new IllegalArgumentException("variablesに自動微分の変数でないテンソルがある");
+            }
+        }
+
+        // 計算グラフをたどって勾配を求め，指定された順に並べる
+        Map<GradientNode, Tensor> gradients = this.gradientNode == null ? Map.of() : this.gradientNode.backward();
+        List<Tensor> result = new ArrayList<>(copiedVariables.size());
+        for (Tensor variable : copiedVariables) {
+            Tensor gradient = gradients.get(variable.gradientNode);
+            result.add(gradient == null ? new Tensor(variable.shape, new float[variable.values.length]) : gradient);
+        }
+
+        return List.copyOf(result);
     }
 
     /// {@summary 形状を返す．}  
@@ -160,7 +237,10 @@ public final class Tensor {
                             + Arrays.toString(targetShape) + "の要素の数" + size + "と違う");
         }
 
-        return new Tensor(targetShape.clone(), this.values);
+        // 逆伝播では元の形状に戻す
+        int[] originalShape = this.shape;
+        return new Tensor(targetShape.clone(), this.values)
+                .record(GradientNode.unary(this.gradientNode, gradient -> gradient.reshape(originalShape)));
     }
 
     /// {@summary 次元数2のテンソルを転置したテンソルを返す．}  
@@ -182,7 +262,8 @@ public final class Tensor {
 
         // 要素が無ければ，次元の長さだけを入れ替える．片方の長さが0でも，もう片方の長さだけループを回さないようにする
         if (this.values.length == 0) {
-            return new Tensor(new int[] {columns, rows}, this.values);
+            return new Tensor(new int[] {columns, rows}, this.values)
+                    .record(GradientNode.unary(this.gradientNode, Tensor::transpose));
         }
 
         // 元の添字(i, j)の要素を，転置した後の添字(j, i)の位置に置く
@@ -193,7 +274,8 @@ public final class Tensor {
             }
         }
 
-        return new Tensor(new int[] {columns, rows}, result);
+        return new Tensor(new int[] {columns, rows}, result)
+                .record(GradientNode.unary(this.gradientNode, Tensor::transpose));
     }
 
     /// {@summary 指定した形状に広げたテンソルを返す(ブロードキャスト)．}  
@@ -258,7 +340,10 @@ public final class Tensor {
             }
         }
 
-        return new Tensor(targetShape.clone(), result);
+        // 逆伝播では同じ入力から広げた要素の勾配を足す
+        int[] originalShape = this.shape;
+        return new Tensor(targetShape.clone(), result)
+                .record(GradientNode.unary(this.gradientNode, gradient -> gradient.sumTo(originalShape)));
     }
 
     /// {@summary 要素ごとの和を返す．}  
@@ -269,7 +354,11 @@ public final class Tensor {
     /// @throws IllegalArgumentException 形状が違う場合  
     /// @throws ArithmeticException 正の無限大と負の無限大を足す要素がある場合  
     public Tensor add(Tensor other) {
-        return this.combine(other, (a, b) -> a + b);
+        Tensor result = this.combine(other, (a, b) -> a + b);
+
+        // 両方の入力に同じ勾配を伝える
+        return result.record(GradientNode.binary(
+                this.gradientNode, UnaryOperator.identity(), other.gradientNode, UnaryOperator.identity()));
     }
 
     /// {@summary 要素ごとの差を返す．}  
@@ -280,7 +369,11 @@ public final class Tensor {
     /// @throws IllegalArgumentException 形状が違う場合  
     /// @throws ArithmeticException 同じ符号の無限大どうしを引く要素がある場合  
     public Tensor subtract(Tensor other) {
-        return this.combine(other, (a, b) -> a - b);
+        Tensor result = this.combine(other, (a, b) -> a - b);
+
+        // 引く側に伝える勾配だけ符号を反転する
+        return result.record(GradientNode.binary(
+                this.gradientNode, UnaryOperator.identity(), other.gradientNode, Tensor::negate));
     }
 
     /// {@summary 要素ごとの積を返す．}  
@@ -291,7 +384,12 @@ public final class Tensor {
     /// @throws IllegalArgumentException 形状が違う場合  
     /// @throws ArithmeticException 0と無限大を掛ける要素がある場合  
     public Tensor multiply(Tensor other) {
-        return this.combine(other, (a, b) -> a * b);
+        Tensor result = this.combine(other, (a, b) -> a * b);
+
+        // 逆伝播ではもう一方の入力を掛ける
+        Tensor left = this.detach();
+        Tensor right = other.detach();
+        return result.record(GradientNode.binary(this.gradientNode, right::multiply, other.gradientNode, left::multiply));
     }
 
     /// {@summary 要素ごとの商を返す．}  
@@ -303,7 +401,11 @@ public final class Tensor {
     /// @throws NullPointerException `other`が`null`の場合  
     /// @throws IllegalArgumentException 形状が違う場合  
     /// @throws ArithmeticException 0を0で割る要素か，無限大を無限大で割る要素がある場合  
+    /// @throws UnsupportedOperationException このテンソルか`other`が計算グラフに含まれる場合  
     public Tensor divide(Tensor other) {
+        Objects.requireNonNull(other, "other");
+        other.requireDetached();
+        this.requireDetached();
         return this.combine(other, (a, b) -> a / b);
     }
 
@@ -315,21 +417,29 @@ public final class Tensor {
     /// @return 要素ごとに`this`と`other`の大きいほうを並べたテンソル  
     /// @throws NullPointerException `other`が`null`の場合  
     /// @throws IllegalArgumentException 形状が違う場合  
+    /// @throws UnsupportedOperationException このテンソルか`other`が計算グラフに含まれる場合  
     public Tensor maximum(Tensor other) {
+        Objects.requireNonNull(other, "other");
+        other.requireDetached();
+        this.requireDetached();
         return this.combine(other, Math::max);
     }
 
     /// {@summary 要素ごとに符号を反転したテンソルを返す．}  
     ///
     /// @return 要素ごとに`-this`を計算したテンソル  
+    /// @throws UnsupportedOperationException このテンソルが計算グラフに含まれる場合  
     public Tensor negate() {
+        this.requireDetached();
         return this.map(a -> -a);
     }
 
     /// {@summary 要素ごとの指数関数の値を返す．}  
     ///
     /// @return 要素ごとにネイピア数の`this`乗を計算したテンソル  
+    /// @throws UnsupportedOperationException このテンソルが計算グラフに含まれる場合  
     public Tensor exp() {
+        this.requireDetached();
         return this.map(a -> (float) Math.exp(a));
     }
 
@@ -339,8 +449,56 @@ public final class Tensor {
     ///
     /// @return 要素ごとに`this`の自然対数を計算したテンソル  
     /// @throws ArithmeticException 負の要素がある場合  
+    /// @throws UnsupportedOperationException このテンソルが計算グラフに含まれる場合  
     public Tensor log() {
+        this.requireDetached();
         return this.map(a -> (float) Math.log(a));
+    }
+
+    /// {@summary 要素ごとにシグモイド関数の値を返す．}  
+    ///
+    /// 正の無限大は1，負の無限大は0になる．結果の絶対誤差は1e-6未満である．  
+    ///
+    /// @return 各要素にシグモイド関数を施したテンソル  
+    public Tensor sigmoid() {
+
+        // 1 / (1 + exp(-x))を計算する
+        Tensor one = Tensor.scalar(1).broadcastTo(this.shape);
+        Tensor result = one.divide(one.add(this.detach().negate().exp()));
+
+        // 逆伝播では出力から導関数の値を求める
+        return result.record(GradientNode.unary(this.gradientNode,
+                gradient -> gradient.multiply(result.map(y -> y * (1 - y)))));
+    }
+
+    /// {@summary 要素ごとにtanh(双曲線正接関数)の値を返す．}  
+    ///
+    /// 正の無限大は1，負の無限大は-1になる．結果の絶対誤差は1e-6未満である．0の近くでは相対誤差が大きく，絶対値が約3e-8未満の入力では結果が0になる．  
+    ///
+    /// @return 各要素にtanhを施したテンソル  
+    public Tensor tanh() {
+
+        // 2σ(2x) - 1を計算する
+        Tensor one = Tensor.scalar(1).broadcastTo(this.shape);
+        Tensor two = Tensor.scalar(2).broadcastTo(this.shape);
+        Tensor result = this.detach().multiply(two).sigmoid().multiply(two).subtract(one);
+
+        // 逆伝播では出力から導関数の値を求める
+        return result.record(GradientNode.unary(this.gradientNode,
+                gradient -> gradient.multiply(result.map(y -> 1 - y * y))));
+    }
+
+    /// {@summary 要素ごとにReLUの値を返す．}  
+    ///
+    /// `-0`は`0`になる．負の無限大は0，正の無限大は正の無限大になる．入力が0のときの勾配は0とする．  
+    ///
+    /// @return 各要素と0の大きいほうを並べたテンソル  
+    public Tensor relu() {
+        Tensor result = this.detach().maximum(Tensor.scalar(0).broadcastTo(this.shape));
+
+        // 出力が正の要素にだけ勾配を伝える
+        return result.record(GradientNode.unary(this.gradientNode,
+                gradient -> gradient.combine(result, (g, y) -> y > 0 ? g : 0)));
     }
 
     /// {@summary すべての要素の和を返す．}  
@@ -349,7 +507,9 @@ public final class Tensor {
     ///
     /// @return 和を要素に持つ，形状`()`のテンソル  
     /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
+    /// @throws UnsupportedOperationException このテンソルが計算グラフに含まれる場合  
     public Tensor sum() {
+        this.requireDetached();
         return this.reshape(this.values.length).sum(0).reshape();
     }
 
@@ -364,7 +524,9 @@ public final class Tensor {
     /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
     /// @throws IllegalArgumentException 結果の要素の数が`int`の範囲を超える場合  
     /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
+    /// @throws UnsupportedOperationException このテンソルが計算グラフに含まれる場合  
     public Tensor sum(int dimension) {
+        this.requireDetached();
         return this.reduce(dimension, (a, b) -> a + b);
     }
 
@@ -377,7 +539,13 @@ public final class Tensor {
     /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
     public Tensor mean() {
         this.requireElements();
-        return this.reshape(this.values.length).mean(0).reshape();
+        Tensor result = this.detach().reshape(this.values.length).mean(0).reshape();
+
+        // 逆伝播では勾配を要素の数で割って全要素に配る
+        int[] originalShape = this.shape;
+        int size = this.values.length;
+        return result.record(GradientNode.unary(this.gradientNode,
+                gradient -> Tensor.scalar(gradient.get() / size).broadcastTo(originalShape)));
     }
 
     /// {@summary 指定した次元に沿った平均を返す．}  
@@ -389,7 +557,9 @@ public final class Tensor {
     /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
     /// @throws IllegalArgumentException 指定した次元の長さが0の場合  
     /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
+    /// @throws UnsupportedOperationException このテンソルが計算グラフに含まれる場合  
     public Tensor mean(int dimension) {
+        this.requireDetached();
         this.requireNonZeroLength(dimension);
         float length = this.shape[dimension];
         return this.sum(dimension).map(a -> a / length);
@@ -399,7 +569,9 @@ public final class Tensor {
     ///
     /// @return 最大値を要素に持つ，形状`()`のテンソル  
     /// @throws IllegalArgumentException 要素が無い場合  
+    /// @throws UnsupportedOperationException このテンソルが計算グラフに含まれる場合  
     public Tensor max() {
+        this.requireDetached();
         this.requireElements();
         return this.reshape(this.values.length).max(0).reshape();
     }
@@ -414,7 +586,9 @@ public final class Tensor {
     /// @return 最大値を要素に持つテンソル  
     /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
     /// @throws IllegalArgumentException 指定した次元の長さが0の場合  
+    /// @throws UnsupportedOperationException このテンソルが計算グラフに含まれる場合  
     public Tensor max(int dimension) {
+        this.requireDetached();
         this.requireNonZeroLength(dimension);
         return this.reduce(dimension, (a, b) -> b > a ? b : a);
     }
@@ -427,7 +601,9 @@ public final class Tensor {
     /// @return 最大値の添字の配列．[#max(int)]の結果の[#toArray()]と同じ順に並ぶ．形状`(2, 3)`のテンソルの`argmax(1)`は，各行で最大の要素の列の添字を2つ並べた配列である  
     /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
     /// @throws IllegalArgumentException 指定した次元の長さが0の場合  
+    /// @throws UnsupportedOperationException このテンソルが計算グラフに含まれる場合  
     public int[] argmax(int dimension) {
+        this.requireDetached();
         this.requireNonZeroLength(dimension);
 
         // 要素が無ければ，空の配列を返す．ほかの次元の長さの積がintの範囲を超えても，ループを回さないようにする
@@ -497,9 +673,16 @@ public final class Tensor {
         int[] resultShape = {rows, columns};
         float[] result = new float[Tensor.sizeOf(resultShape)];
 
+        // 逆伝播ではもう一方の入力を転置し，勾配との行列積を求める
+        Tensor left = this.detach();
+        Tensor right = other.detach();
+        GradientNode node = GradientNode.binary(
+                this.gradientNode, gradient -> gradient.matrixMultiply(right.transpose()),
+                other.gradientNode, gradient -> left.transpose().matrixMultiply(gradient));
+
         // 結果が要素を持たないか，足す積が無ければ，0の要素を返す
         if (result.length == 0 || terms == 0) {
-            return new Tensor(resultShape, result);
+            return new Tensor(resultShape, result).record(node);
         }
 
         // 結果の各位置について，p = 0の積を初めの値とし，pの小さい順に積を足す
@@ -513,7 +696,53 @@ public final class Tensor {
             }
         }
 
-        return new Tensor(resultShape, result);
+        return new Tensor(resultShape, result).record(node);
+    }
+
+    /// {@summary 演算の結果を計算グラフに記録する．}  
+    ///
+    /// @param node 演算の結果のノード．記録しない場合は`null`  
+    /// @return ノードを持つテンソル．記録しない場合はこのテンソル  
+    private Tensor record(GradientNode node) {
+        return node == null ? this : new Tensor(this, node);
+    }
+
+    /// {@summary 計算グラフに含まれないことを確かめる．}  
+    ///
+    /// @throws UnsupportedOperationException このテンソルが計算グラフに含まれる場合  
+    private void requireDetached() {
+
+        // 自動微分の対象なら，例外を投げる
+        if (this.gradientNode != null) {
+            throw new UnsupportedOperationException("自動微分に対応していない演算である");
+        }
+    }
+
+    /// {@summary ブロードキャストで広げた次元に沿って勾配を足す．}  
+    ///
+    /// @param originalShape ブロードキャストの前の形状  
+    /// @return 元の形状の勾配  
+    /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
+    private Tensor sumTo(int[] originalShape) {
+
+        // 広げた後に要素が無ければ，途中の形状にかかわらず元の要素の勾配はすべて0になる
+        if (this.values.length == 0) {
+            return new Tensor(originalShape, new float[Tensor.sizeOf(originalShape)]);
+        }
+
+        // 先頭に補った次元と，長さ1から広げた次元の和をとる
+        Tensor result = this;
+        int offset = this.shape.length - originalShape.length;
+        for (int dimension = 0; dimension < this.shape.length; dimension++) {
+            int length = dimension < offset ? 1 : originalShape[dimension - offset];
+
+            // 長さが変わった次元だけを集約する
+            if (length != this.shape[dimension]) {
+                result = result.sum(dimension);
+            }
+        }
+
+        return result.reshape(originalShape);
     }
 
     /// {@summary デバイスが設定されていることを確かめる．}  
