@@ -112,7 +112,23 @@ class TensorGradientTest {
         Assertions.assertThrows(IllegalArgumentException.class, y::mean);
     }
 
-    /// {@summary シグモイド関数とtanhの勾配は，飽和した要素では0になる．}  
+    /// {@summary シグモイド関数とtanhの出力が値域の端に丸められても，入力についての勾配を求められる．}  
+    @Test
+    void preservesGradientsNearSaturation() {
+        Tensor scale = Tensor.scalar(1e8f);
+
+        // 導関数は正負の入力で同じ値になる
+        for (int sign : new int[] {-1, 1}) {
+            Tensor x = Tensor.scalar(sign * 20).withGradient();
+            Tensor y = Tensor.scalar(sign * 10).withGradient();
+            Tensor sigmoidLoss = x.sigmoid().multiply(scale);
+            Tensor tanhLoss = y.tanh().multiply(scale);
+            Assertions.assertEquals(0.20611536f, sigmoidLoss.backward(List.of(x)).getFirst().get(), 1e-7f);
+            Assertions.assertEquals(0.82446146f, tanhLoss.backward(List.of(y)).getFirst().get(), 1e-7f);
+        }
+    }
+
+    /// {@summary シグモイド関数とtanhでは，無限大と負の最大絶対値の入力に対する勾配が0になる．}  
     @Test
     void differentiatesSaturatedActivations() {
         Tensor x = Tensor.of(new int[] {4}, new float[] {Float.NEGATIVE_INFINITY, -Float.MAX_VALUE, 0, Float.POSITIVE_INFINITY})

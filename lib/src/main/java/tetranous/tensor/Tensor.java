@@ -13,7 +13,7 @@ import java.util.function.UnaryOperator;
 ///
 /// 形状は，各次元の長さを並べたものである．次元数0の形状`()`は，要素を1個持つスカラーを表す．長さ0の次元を持つ形状は，要素を持たない．  
 ///
-/// 演算は，積・和・指数関数などの計算の1回ごとに，結果を`float`に丸める．  
+/// 演算は，積・和・指数関数などの計算の1回ごとに，結果を`float`に丸める．ただし，[#sigmoid()]と[#tanh()]の逆伝播では，導関数の値と出力についての勾配の積までを`double`で計算する．  
 ///
 /// 要素はNaNにならない．NaNを指定してテンソルを作ることはできず，演算の結果にNaNが生じる場合は[ArithmeticException]が投げられる．正と負の無限大は，要素として持てる．  
 ///
@@ -459,21 +459,26 @@ public final class Tensor {
     ///
     /// 正の無限大は1，負の無限大は0になる．結果の絶対誤差は1e-6未満である．  
     ///
+    /// 出力が0か1に丸められても，入力についての勾配は0とは限らない．  
+    ///
     /// @return 各要素にシグモイド関数を施したテンソル  
     public Tensor sigmoid() {
 
         // 1 / (1 + exp(-x))を計算する
         Tensor one = Tensor.scalar(1).broadcastTo(this.shape);
-        Tensor result = one.divide(one.add(this.detach().negate().exp()));
+        Tensor input = this.detach();
+        Tensor result = one.divide(one.add(input.negate().exp()));
 
-        // 逆伝播では出力から導関数の値を求める
+        // 順伝播の入力から導関数の値を求め，勾配を掛けてからfloatに丸める
         return result.record(GradientNode.unary(this.gradientNode,
-                gradient -> gradient.multiply(result.map(y -> y * (1 - y)))));
+                gradient -> gradient.combine(input, (g, x) -> (float) (g * Tensor.sigmoidDerivative(x)))));
     }
 
     /// {@summary 要素ごとにtanh(双曲線正接関数)の値を返す．}  
     ///
     /// 正の無限大は1，負の無限大は-1になる．結果の絶対誤差は1e-6未満である．0の近くでは相対誤差が大きく，絶対値が約3e-8未満の入力では結果が0になる．  
+    ///
+    /// 出力が-1か1に丸められても，入力についての勾配は0とは限らない．  
     ///
     /// @return 各要素にtanhを施したテンソル  
     public Tensor tanh() {
@@ -481,11 +486,12 @@ public final class Tensor {
         // 2σ(2x) - 1を計算する
         Tensor one = Tensor.scalar(1).broadcastTo(this.shape);
         Tensor two = Tensor.scalar(2).broadcastTo(this.shape);
-        Tensor result = this.detach().multiply(two).sigmoid().multiply(two).subtract(one);
+        Tensor input = this.detach();
+        Tensor result = input.multiply(two).sigmoid().multiply(two).subtract(one);
 
-        // 逆伝播では出力から導関数の値を求める
+        // 順伝播の入力から導関数の値を求め，勾配を掛けてからfloatに丸める
         return result.record(GradientNode.unary(this.gradientNode,
-                gradient -> gradient.multiply(result.map(y -> 1 - y * y))));
+                gradient -> gradient.combine(input, (g, x) -> (float) (4.0 * g * Tensor.sigmoidDerivative(2.0 * x)))));
     }
 
     /// {@summary 要素ごとにReLUの値を返す．}  
@@ -697,6 +703,17 @@ public final class Tensor {
         }
 
         return new Tensor(resultShape, result).record(node);
+    }
+
+    /// {@summary シグモイド関数の導関数の値を返す．}  
+    ///
+    /// @param x シグモイド関数の入力  
+    /// @return 導関数の値．入力が正または負の無限大なら0  
+    private static double sigmoidDerivative(double x) {
+
+        // 導関数は偶関数なので，指数が正にならない形で求める
+        double t = Math.exp(-Math.abs(x));
+        return t / ((1 + t) * (1 + t));
     }
 
     /// {@summary 演算の結果を計算グラフに記録する．}  
