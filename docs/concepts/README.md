@@ -9,7 +9,6 @@
 | 解説 | 内容 |
 |:-|:-|
 | [偏微分](math/partial-derivative.md) | 複数の変数を持つ関数を1つの変数で微分する方法と，関数の値が最も速く増える向きを表す勾配 |
-| [勾配降下法](math/gradient-descent.md) | 勾配と逆の向きに変数の値を動かすことを繰り返して，関数の値を小さくする方法 |
 
 ## ニューラルネットワーク
 
@@ -20,3 +19,4 @@
 | [全結合層](neural-network/dense-layer.md) | すべての入力とすべての出力がつながった層の計算 |
 | [多層パーセプトロン](neural-network/dense-network.md) | 全結合層を順に重ねたニューラルネットワークの計算 |
 | [損失関数](neural-network/loss-function.md) | 予測の外れ具合を1つの数で表す関数の種類と性質 |
+| [最適化手法](neural-network/optimizer.md) | 勾配を使ってパラメータを更新し，損失を小さくする方法の種類と計算 |

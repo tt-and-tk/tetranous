@@ -5,17 +5,17 @@ import java.util.Collections;
 import java.util.List;
 import tetranous.tensor.Tensor;
 
-/// {@summary 勾配と逆の向きにパラメータを動かす最適化手法である，勾配降下法．}  
+/// {@summary 勾配降下法．}  
 ///
-/// 理論は，`docs/concepts/math/gradient-descent.md`を参照．  
+/// 理論は，`docs/concepts/neural-network/optimizer.md`を参照．  
 public final class GradientDescent implements Optimizer {
 
     /// {@summary 学習率．}  
     private final float learningRate;
 
-    /// {@summary 学習率を指定して勾配降下法を作る．}  
+    /// {@summary 勾配降下法の学習率を設定する．}  
     ///
-    /// @param learningRate 学習率．1回の更新で，勾配の何倍だけ動かすかを表す，0より大きい有限の値  
+    /// @param learningRate 学習率．0より大きい有限の値  
     /// @throws IllegalArgumentException `learningRate`が0以下・無限大・NaNのどれかの場合  
     public GradientDescent(float learningRate) {
         // 学習率が0より大きい有限の値でなければ，例外を投げる．NaNは有限でない値に含まれる
@@ -26,9 +26,9 @@ public final class GradientDescent implements Optimizer {
         this.learningRate = learningRate;
     }
 
-    /// {@summary 各パラメータから`学習率 * 勾配`を引いて1回更新した後の値を，新しい一覧で返す．}  
+    /// {@summary 勾配降下法でパラメータを1回更新した後の値を，新しい一覧で返す．}  
     ///
-    /// 更新後の値は，要素ごとに`パラメータ - 学習率 * 勾配`で計算する．一覧の渡し方は，[Optimizer#update(List, List)]を参照．  
+    /// 更新の式は，`docs/concepts/neural-network/optimizer.md`の「勾配降下法」の節を参照．一覧の渡し方は，[Optimizer#update(List, List)]を参照．  
     ///
     /// `学習率 * 勾配`か更新後の値が`float`の範囲を超えると，その値は無限大になる．パラメータが有限で`学習率 * 勾配`が無限大の要素では，更新後の値は，`学習率 * 勾配`と逆の符号の無限大になる．  
     ///
