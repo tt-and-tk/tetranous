@@ -472,54 +472,25 @@ public final class Tensor {
         return this.map(a -> (float) Math.log(a));
     }
 
-    /// {@summary 要素ごとにシグモイド関数の値を返す．}  
+    /// {@summary 各要素に関数を施し，逆伝播で使う規則を指定する．}  
     ///
-    /// 正の無限大は1，負の無限大は0になる．結果の絶対誤差は1e-6未満である．  
+    /// `backward`は[#backward(List)]で逆伝播するときに呼ばれる．どちらの関数も，同じ引数にはいつ呼んでも同じ値を返すものを指定する．  
     ///
-    /// 出力が0か1に丸められても，入力についての勾配は0とは限らない．  
+    /// 例えば，各要素を2乗する場合は，`map(x -> x * x, (x, g) -> 2 * x * g)`とする．  
     ///
-    /// @return 各要素にシグモイド関数を施したテンソル  
-    public Tensor sigmoid() {
-        // 1 / (1 + exp(-x))を計算する
-        Tensor one = Tensor.scalar(1).broadcastTo(this.shape);
+    /// @param function 入力の要素から出力の要素を求める関数  
+    /// @param backward 入力の要素についての勾配を求める関数．第1引数が入力の要素，第2引数が出力の対応する要素についての勾配  
+    /// @return 各要素に`function`を施した，このテンソルと同じ形状のテンソル  
+    /// @throws NullPointerException `function`か`backward`が`null`の場合  
+    /// @throws ArithmeticException `function`がNaNを返す場合  
+    public Tensor map(FloatUnaryOperator function, FloatBinaryOperator backward) {
+        Objects.requireNonNull(function, "function");
+        Objects.requireNonNull(backward, "backward");
+
+        // 逆伝播では入力の各要素と同じ位置の勾配を組にする
         Tensor input = this.detach();
-        Tensor result = one.divide(one.add(input.negate().exp()));
-
-        // 順伝播の入力から導関数の値を求めて勾配を掛ける
-        return result.record(GradientNode.unary(this.gradientNode,
-                gradient -> gradient.combine(input, (g, x) -> g * Tensor.sigmoidDerivative(x))));
-    }
-
-    /// {@summary 要素ごとにtanh(双曲線正接関数)の値を返す．}  
-    ///
-    /// 正の無限大は1，負の無限大は-1になる．結果の絶対誤差は1e-6未満である．0の近くでは相対誤差が大きく，絶対値が約3e-8未満の入力では結果が0になる．  
-    ///
-    /// 出力が-1か1に丸められても，入力についての勾配は0とは限らない．  
-    ///
-    /// @return 各要素にtanhを施したテンソル  
-    public Tensor tanh() {
-        // 2σ(2x) - 1を計算する
-        Tensor one = Tensor.scalar(1).broadcastTo(this.shape);
-        Tensor two = Tensor.scalar(2).broadcastTo(this.shape);
-        Tensor input = this.detach();
-        Tensor result = input.multiply(two).sigmoid().multiply(two).subtract(one);
-
-        // 順伝播の入力から導関数の値を求めて勾配を掛ける
-        return result.record(GradientNode.unary(this.gradientNode,
-                gradient -> gradient.combine(input, (g, x) -> g * (4 * Tensor.sigmoidDerivative(2 * x)))));
-    }
-
-    /// {@summary 要素ごとにReLUの値を返す．}  
-    ///
-    /// `-0`は`0`になる．負の無限大は0，正の無限大は正の無限大になる．入力が0のときの勾配は0とする．  
-    ///
-    /// @return 各要素と0の大きいほうを並べたテンソル  
-    public Tensor relu() {
-        Tensor result = this.detach().maximum(Tensor.scalar(0).broadcastTo(this.shape));
-
-        // 出力が正の要素にだけ勾配を伝える
-        return result.record(GradientNode.unary(this.gradientNode,
-                gradient -> gradient.combine(result, (g, y) -> y > 0 ? g : 0)));
+        GradientNode node = GradientNode.unary(this.gradientNode, gradient -> input.combine(gradient, backward));
+        return new Tensor(this.shape, input.mapValues(function), node);
     }
 
     /// {@summary すべての要素の和を返す．}  
@@ -726,24 +697,6 @@ public final class Tensor {
                 other.gradientNode, gradient -> left.transpose().matrixMultiply(gradient));
 
         return new Tensor(resultShape, result, node);
-    }
-
-    /// {@summary シグモイド関数の導関数の値を返す．}  
-    ///
-    /// @param x シグモイド関数の入力  
-    /// @return 導関数の値．入力が正または負の無限大なら0  
-    private static float sigmoidDerivative(float x) {
-        // 導関数は偶関数なので，指数が正にならない形で求める
-        float t = (float) Math.exp(-Math.abs(x));
-        return t / ((1 + t) * (1 + t));
-    }
-
-    /// {@summary 演算の結果を計算グラフに記録する．}  
-    ///
-    /// @param node 演算の結果のノード．記録しない場合は`null`  
-    /// @return ノードを持つテンソル．記録しない場合はこのテンソル  
-    private Tensor record(GradientNode node) {
-        return node == null ? this : new Tensor(this, node);
     }
 
     /// {@summary 計算グラフに含まれないことを確かめる．}  
@@ -991,19 +944,26 @@ public final class Tensor {
     /// @return 要素ごとに`operator`を施したテンソル  
     /// @throws ArithmeticException 結果の要素にNaNが生じる場合  
     private Tensor map(FloatUnaryOperator operator) {
+        return new Tensor(this.shape, this.mapValues(operator));
+    }
 
+    /// {@summary 各要素に単項演算を施した値を配列で返す．}  
+    ///
+    /// @param operator 要素に施す演算  
+    /// @return 元の要素と同じ順に結果を並べた配列  
+    private float[] mapValues(FloatUnaryOperator operator) {
         // 各要素に演算を施す
         float[] result = new float[this.values.length];
         for (int i = 0; i < this.values.length; i++) {
             result[i] = operator.apply(this.values[i]);
         }
 
-        return new Tensor(this.shape, result);
+        return result;
     }
 
     /// {@summary 2つの`float`から`float`を求める演算．}  
     @FunctionalInterface
-    private interface FloatBinaryOperator {
+    public interface FloatBinaryOperator {
 
         /// {@summary 演算を施す．}  
         ///
@@ -1015,7 +975,7 @@ public final class Tensor {
 
     /// {@summary 1つの`float`から`float`を求める演算．}  
     @FunctionalInterface
-    private interface FloatUnaryOperator {
+    public interface FloatUnaryOperator {
 
         /// {@summary 演算を施す．}  
         ///

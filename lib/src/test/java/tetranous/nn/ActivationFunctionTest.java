@@ -149,6 +149,50 @@ class ActivationFunctionTest {
         }
     }
 
+    /// {@summary シグモイド関数とtanhの出力が値域の端に丸められても，入力についての勾配を求められる．}  
+    @Test
+    void preservesGradientsNearSaturation() {
+        Tensor scale = Tensor.scalar(1e8f);
+
+        // 導関数は正負の入力で同じ値になる
+        for (int sign : new int[] {-1, 1}) {
+            Tensor x = Tensor.scalar(sign * 20).withGradient();
+            Tensor y = Tensor.scalar(sign * 10).withGradient();
+            Tensor sigmoidLoss = ActivationFunction.SIGMOID.apply(x).multiply(scale);
+            Tensor tanhLoss = ActivationFunction.TANH.apply(y).multiply(scale);
+            Assertions.assertEquals(0.20611536f, sigmoidLoss.backward(List.of(x)).getFirst().get(), 1e-7f);
+            Assertions.assertEquals(0.82446146f, tanhLoss.backward(List.of(y)).getFirst().get(), 1e-7f);
+        }
+    }
+
+    /// {@summary シグモイド関数とtanhでは，正負の無限大と`-Float.MAX_VALUE`の入力に対する勾配が0になる．}  
+    @Test
+    void differentiatesSaturatedActivations() {
+        Tensor x = Tensor.of(new int[] {4}, new float[] {Float.NEGATIVE_INFINITY, -Float.MAX_VALUE, 0, Float.POSITIVE_INFINITY})
+                .withGradient();
+        Assertions.assertArrayEquals(
+                new float[] {0, 0, 0.0625f, 0}, ActivationFunction.SIGMOID.apply(x).mean().backward(List.of(x)).getFirst().toArray());
+        Assertions.assertArrayEquals(
+                new float[] {0, 0, 0.25f, 0}, ActivationFunction.TANH.apply(x).mean().backward(List.of(x)).getFirst().toArray());
+    }
+
+    /// {@summary ReLUの逆伝播では入力が正の要素だけに勾配が届く．}  
+    @Test
+    void reluBlocksGradientsAtBothZeros() {
+        Tensor x = Tensor.of(new int[] {4}, new float[] {-1, -0.0f, 0, 2}).withGradient();
+        Assertions.assertArrayEquals(
+                new float[] {0, 0, 0, 0.25f}, ActivationFunction.RELU.apply(x).mean().backward(List.of(x)).getFirst().toArray());
+    }
+
+    /// {@summary ReLUの入力が負なら，出力についての勾配が無限大でも入力についての勾配は0になる．}  
+    @Test
+    void reluBlocksInfiniteGradient() {
+        Tensor x = Tensor.scalar(-1).withGradient();
+        Tensor output = ActivationFunction.RELU.apply(x);
+        Tensor loss = output.multiply(Tensor.scalar(Float.MAX_VALUE)).multiply(Tensor.scalar(2));
+        Assertions.assertEquals(0, loss.backward(List.of(x)).getFirst().get());
+    }
+
     /// {@summary 導関数の値がfloatで0に丸められると，出力についての勾配が大きくても入力についての勾配は0になる．}  
     @Test
     void roundsDerivativeBeforeMultiplyingGradient() {

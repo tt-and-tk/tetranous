@@ -112,39 +112,37 @@ class TensorGradientTest {
         Assertions.assertThrows(IllegalArgumentException.class, y::mean);
     }
 
-    /// {@summary シグモイド関数とtanhの出力が値域の端に丸められても，入力についての勾配を求められる．}  
+    /// {@summary mapは入力の各要素と同じ位置の出力についての勾配を逆伝播の関数に渡す．}  
     @Test
-    void preservesGradientsNearSaturation() {
-        Tensor scale = Tensor.scalar(1e8f);
+    void mapsValuesAndGradientsElementwise() {
+        Tensor x = Tensor.of(new int[] {2}, new float[] {-2, 3}).withGradient();
+        Tensor cube = x.map(value -> value * value * value, (value, gradient) -> 3 * value * value * gradient);
+        Assertions.assertArrayEquals(x.shape(), cube.shape());
+        Assertions.assertArrayEquals(new float[] {-8, 27}, cube.toArray());
 
-        // 導関数は正負の入力で同じ値になる
-        for (int sign : new int[] {-1, 1}) {
-            Tensor x = Tensor.scalar(sign * 20).withGradient();
-            Tensor y = Tensor.scalar(sign * 10).withGradient();
-            Tensor sigmoidLoss = x.sigmoid().multiply(scale);
-            Tensor tanhLoss = y.tanh().multiply(scale);
-            Assertions.assertEquals(0.20611536f, sigmoidLoss.backward(List.of(x)).getFirst().get(), 1e-7f);
-            Assertions.assertEquals(0.82446146f, tanhLoss.backward(List.of(y)).getFirst().get(), 1e-7f);
-        }
+        // 平均をとるので，3乗の導関数の値にそれぞれ1/2を掛ける
+        Tensor gradient = cube.mean().backward(List.of(x)).getFirst();
+        Assertions.assertArrayEquals(x.shape(), gradient.shape());
+        Assertions.assertArrayEquals(new float[] {6, 13.5f}, gradient.toArray());
     }
 
-    /// {@summary シグモイド関数とtanhでは，無限大と負の最大絶対値の入力に対する勾配が0になる．}  
+    /// {@summary mapは要素が無い場合も関数の指定を検査する．}  
     @Test
-    void differentiatesSaturatedActivations() {
-        Tensor x = Tensor.of(new int[] {4}, new float[] {Float.NEGATIVE_INFINITY, -Float.MAX_VALUE, 0, Float.POSITIVE_INFINITY})
-                .withGradient();
-        Assertions.assertArrayEquals(
-                new float[] {0, 0, 0.0625f, 0}, x.sigmoid().mean().backward(List.of(x)).getFirst().toArray());
-        Assertions.assertArrayEquals(
-                new float[] {0, 0, 0.25f, 0}, x.tanh().mean().backward(List.of(x)).getFirst().toArray());
+    void requiresBothFunctionsForEmptyInput() {
+        Tensor empty = Tensor.of(new int[] {2, 0}, new float[0]);
+        Assertions.assertThrows(NullPointerException.class, () -> empty.map(null, (x, gradient) -> gradient));
+        Assertions.assertThrows(NullPointerException.class, () -> empty.map(x -> x, null));
+        Tensor result = empty.map(x -> x, (x, gradient) -> gradient);
+        Assertions.assertArrayEquals(empty.shape(), result.shape());
     }
 
-    /// {@summary ReLUの逆伝播では入力が正の要素だけに勾配が届く．}  
+    /// {@summary mapで指定した関数がNaNを返すと，その関数を使うときに例外を投げる．}  
     @Test
-    void reluBlocksGradientsAtBothZeros() {
-        Tensor x = Tensor.of(new int[] {4}, new float[] {-1, -0.0f, 0, 2}).withGradient();
-        Assertions.assertArrayEquals(
-                new float[] {0, 0, 0, 0.25f}, x.relu().mean().backward(List.of(x)).getFirst().toArray());
+    void rejectsNaNFromEitherFunction() {
+        Tensor x = Tensor.scalar(2).withGradient();
+        Assertions.assertThrows(ArithmeticException.class, () -> x.map(value -> Float.NaN, (value, gradient) -> gradient));
+        Tensor loss = x.map(value -> value, (value, gradient) -> Float.NaN);
+        Assertions.assertThrows(ArithmeticException.class, () -> loss.backward(List.of(x)));
     }
 
     /// {@summary 逆伝播で正の無限大と負の無限大の勾配が合流すると，[ArithmeticException]を投げる．}  
@@ -173,7 +171,7 @@ class TensorGradientTest {
     @Test
     void rejectsUnsupportedOperations() {
         Tensor constant = Tensor.scalar(2).reshape(1);
-        Tensor x = constant.withGradient().relu();
+        Tensor x = constant.withGradient().add(constant);
         Assertions.assertThrows(UnsupportedOperationException.class, () -> x.divide(constant));
         Assertions.assertThrows(UnsupportedOperationException.class, () -> constant.divide(x));
         Assertions.assertThrows(UnsupportedOperationException.class, () -> x.maximum(constant));
