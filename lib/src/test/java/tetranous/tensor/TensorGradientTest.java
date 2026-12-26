@@ -15,7 +15,7 @@ class TensorGradientTest {
         Tensor.setDevice(Device.CPU);
     }
 
-    /// {@summary 同じ値から作った変数を区別し，同じ変数を複数回指定しても，指定順に勾配を返す．}  
+    /// {@summary 同じ値から作った独立変数を区別し，同じ独立変数を複数回指定しても，指定順に勾配を返す．}  
     @Test
     void returnsGradientsInRequestedOrder() {
         Tensor x = Tensor.scalar(3).withGradient();
@@ -45,7 +45,7 @@ class TensorGradientTest {
         Assertions.assertEquals(1, x.backward(List.of(x)).getFirst().get());
     }
 
-    /// {@summary 計算が深くても，変数まで勾配が届く．}  
+    /// {@summary 計算が深くても，独立変数まで勾配が届く．}  
     @Test
     void propagatesThroughDeepGraph() {
         Tensor x = Tensor.scalar(1).withGradient();
@@ -71,7 +71,7 @@ class TensorGradientTest {
         Assertions.assertArrayEquals(x.shape(), unused.shape());
         Assertions.assertArrayEquals(new float[2], unused.toArray());
 
-        // 積の片方だけが変数なので，勾配はもう片方の値を要素数で割った値になる
+        // 積の片方だけが独立変数なので，勾配はもう片方の値を要素数で割った値になる
         Tensor gradient = x.multiply(detached).mean().backward(List.of(x)).getFirst();
         Assertions.assertArrayEquals(new float[] {2, 8}, gradient.toArray());
         Assertions.assertEquals(10, gradient.sum().get());
@@ -155,9 +155,9 @@ class TensorGradientTest {
         Assertions.assertThrows(ArithmeticException.class, () -> loss.backward(List.of(x)));
     }
 
-    /// {@summary 損失がスカラーでない場合と，変数以外の値を指定した場合に例外を投げる．}  
+    /// {@summary 損失がスカラーでない場合と，独立変数以外の値を指定した場合に例外を投げる．}  
     @Test
-    void rejectsInvalidLossAndVariables() {
+    void rejectsInvalidLossAndIndependentVariables() {
         Tensor x = Tensor.scalar(2).withGradient();
         Tensor loss = x.multiply(x);
         Assertions.assertThrows(IllegalArgumentException.class, () -> loss.reshape(1).backward(List.of(x)));

@@ -21,8 +21,9 @@ class DenseNetworkGradientTest {
     @Test
     void matchesCentralDifferences() {
         List<Tensor> parameters = DenseNetworkGradientTest.parameters();
-        List<Tensor> variables = parameters.stream().map(Tensor::withGradient).toList();
-        List<Tensor> gradients = DenseNetworkGradientTest.loss(variables).backward(variables);
+        List<Tensor> independentVariables = parameters.stream().map(Tensor::withGradient).toList();
+        Tensor loss = DenseNetworkGradientTest.loss(independentVariables);
+        List<Tensor> gradients = loss.backward(independentVariables);
 
         // パラメータごとに形状を確かめ，各要素を1つずつ変えて求めた中央差分と比べる
         float step = 0.005f;
@@ -59,11 +60,14 @@ class DenseNetworkGradientTest {
         Optimizer optimizer = new GradientDescent(0.5f);
         List<Tensor> parameters = DenseNetworkGradientTest.parameters();
 
-        // 更新のたびに，新しい変数で順伝播と逆伝播を行う
+        // 更新のたびに，新しい独立変数で順伝播と逆伝播を行う
         for (int i = 0; i < 2; i++) {
-            List<Tensor> variables = parameters.stream().map(Tensor::withGradient).toList();
-            Tensor loss = DenseNetworkGradientTest.loss(variables);
-            parameters = optimizer.update(variables.stream().map(Tensor::detach).toList(), loss.backward(variables));
+            List<Tensor> independentVariables = parameters.stream().map(Tensor::withGradient).toList();
+            Tensor loss = DenseNetworkGradientTest.loss(independentVariables);
+            List<Tensor> gradients = loss.backward(independentVariables);
+
+            // 更新後のパラメータで損失を求め直し，更新前と比べる
+            parameters = optimizer.update(parameters, gradients);
             Assertions.assertTrue(DenseNetworkGradientTest.loss(parameters).get() < loss.get());
         }
     }
