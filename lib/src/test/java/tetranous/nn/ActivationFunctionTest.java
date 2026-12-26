@@ -184,13 +184,16 @@ class ActivationFunctionTest {
                 new float[] {0, 0, 0, 0.25f}, ActivationFunction.RELU.apply(x).mean().backward(List.of(x)).getFirst().toArray());
     }
 
-    /// {@summary ReLUの入力が負なら，出力についての勾配が無限大でも入力についての勾配は0になる．}  
+    /// {@summary ReLUの入力が0以下なら，出力についての勾配が無限大でも入力についての勾配は0になる．}  
     @Test
     void reluBlocksInfiniteGradient() {
-        Tensor x = Tensor.scalar(-1).withGradient();
-        Tensor output = ActivationFunction.RELU.apply(x);
-        Tensor loss = output.multiply(Tensor.scalar(Float.MAX_VALUE)).multiply(Tensor.scalar(2));
-        Assertions.assertEquals(0, loss.backward(List.of(x)).getFirst().get());
+        // 負の値と正負の0について，逆伝播の途中で勾配が無限大になる場合を確かめる
+        for (float input : new float[] {-1, -0.0f, 0.0f}) {
+            Tensor x = Tensor.scalar(input).withGradient();
+            Tensor output = ActivationFunction.RELU.apply(x);
+            Tensor loss = output.multiply(Tensor.scalar(Float.MAX_VALUE)).multiply(Tensor.scalar(2));
+            Assertions.assertEquals(0, loss.backward(List.of(x)).getFirst().get(), "入力" + input);
+        }
     }
 
     /// {@summary 導関数の値がfloatで0に丸められると，出力についての勾配が大きくても入力についての勾配は0になる．}  
