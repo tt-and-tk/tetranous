@@ -1,5 +1,6 @@
 package tetranous.nn;
 
+import java.util.List;
 import java.util.function.DoubleUnaryOperator;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
@@ -146,6 +147,20 @@ class ActivationFunctionTest {
             Assertions.assertArrayEquals(new int[] {2, 0, 3}, output.shape());
             Assertions.assertArrayEquals(new float[0], output.toArray());
         }
+    }
+
+    /// {@summary 導関数の値がfloatで0に丸められると，出力についての勾配が大きくても入力についての勾配は0になる．}  
+    @Test
+    void roundsDerivativeBeforeMultiplyingGradient() {
+        Tensor x = Tensor.scalar(110).withGradient();
+        Tensor y = Tensor.scalar(55).withGradient();
+        Tensor scale = Tensor.scalar(1e30f);
+
+        // どちらの導関数の計算でも，exp(-110)の値がfloatで0になる
+        Tensor sigmoidLoss = ActivationFunction.SIGMOID.apply(x).multiply(scale);
+        Tensor tanhLoss = ActivationFunction.TANH.apply(y).multiply(scale);
+        Assertions.assertEquals(0, sigmoidLoss.backward(List.of(x)).getFirst().get());
+        Assertions.assertEquals(0, tanhLoss.backward(List.of(y)).getFirst().get());
     }
 
     /// {@summary `null`を渡すと，[NullPointerException]を投げる(全定数)．}  

@@ -8,7 +8,9 @@ import java.util.function.UnaryOperator;
 
 /// {@summary 自動微分の変数か，変数を使った演算の結果を表す計算グラフのノード．}  
 ///
-/// 同じ入力を1つの演算で複数回使う場合も，使うたびに辺を1本持つ．  
+/// 変数は，[Tensor#withGradient()]で作る，勾配を求める対象のテンソルである．変数は逆伝播の終点なので，入力への辺を持たない．  
+///
+/// 演算の結果は，自動微分の対象になる入力ごとに辺を1本持つ．例えば，変数同士の積では左右の入力に1本ずつ辺を張る．左右が同じ変数でも辺は2本になる．一方が定数なら，変数への辺だけを持つ．  
 final class GradientNode {
 
     /// {@summary 演算の結果から入力に勾配を伝える辺．}  
@@ -34,23 +36,28 @@ final class GradientNode {
         return new GradientNode(List.of());
     }
 
-    /// {@summary 変数のノードかどうかを返す．}  
+    /// {@summary [Tensor#withGradient()]で作った変数を表すかどうかを返す．}  
     ///
     /// @return 変数なら`true`  
     boolean isVariable() {
         return this.edges.isEmpty();
     }
 
-    /// {@summary 単項演算の結果のノードを作る．}  
+    /// {@summary 入力が1つの演算で，その入力に勾配を伝えるノードを作る．}  
     ///
     /// @param input 入力のノード．計算グラフに含まれない場合は`null`  
     /// @param backward 入力についての勾配を求める関数  
     /// @return 結果のノード．入力が計算グラフに含まれない場合は`null`  
     static GradientNode unary(GradientNode input, UnaryOperator<Tensor> backward) {
-        return input == null ? null : new GradientNode(List.of(new Edge(input, backward)));
+        // 入力に勾配を伝えない場合は，結果のノードも作らない
+        if (input == null) {
+            return null;
+        }
+
+        return new GradientNode(List.of(new Edge(input, backward)));
     }
 
-    /// {@summary 二項演算の結果のノードを作る．}  
+    /// {@summary 入力が2つの演算で，左右の入力にそれぞれ勾配を伝えるノードを作る．}  
     ///
     /// @param left 左の入力のノード．計算グラフに含まれない場合は`null`  
     /// @param leftBackward 左の入力についての勾配を求める関数  

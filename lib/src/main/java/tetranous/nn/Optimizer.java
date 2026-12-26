@@ -14,7 +14,7 @@ public interface Optimizer {
     ///
     /// 2つの一覧の同じ位置にあるパラメータと勾配を組にして使う．組になるパラメータと勾配は形状が同じである．形状は組ごとに違ってよく，次元数は0以上の任意の数でよい．要素を持たないテンソルも渡せる．  
     ///
-    /// 自動微分を使うときは，[Tensor#backward(List)]に渡した各変数を[Tensor#detach()]で計算グラフから切り離し，同じ順に並べて`parameters`に渡す．更新後の各値から[Tensor#withGradient()]で次の順伝播に使う変数を作る．  
+    /// 自動微分を使うときは，[Tensor#backward(List)]に渡した各変数を[Tensor#detach()]で定数にし，同じ順に並べて`parameters`に渡す．更新後の各値から[Tensor#withGradient()]で次の順伝播に使う変数を作る．  
     ///
     /// @param parameters パラメータの今の値の一覧．空でもよい  
     /// @param gradients 各パラメータについての損失の勾配の一覧．長さが`parameters`と同じであること  
