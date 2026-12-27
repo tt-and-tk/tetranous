@@ -207,9 +207,13 @@ $x = 0$ では左からの微分係数0と右からの微分係数1が違うの�
 ReLUの入力を $x$ ，出力を $y$ ，損失を $E$ とする．逆伝播では，出力 $y$ についての損失の勾配 $\partial E/\partial y$ を受け取って，入力 $x$ についての損失の勾配 $\partial E/\partial x$ を求める．  
 
 - $x > 0$ のときは傾きが1なので， $\partial E/\partial y$ をそのまま返す．  
-- $x \leq 0$ のときは $\partial E/\partial x$ として直接0を返す． $\partial E/\partial y$ が無限大の場合，`float`で無限大に0を掛けるとNaNになるので，この掛け算は行わない．  
+- $x \leq 0$ のときは $\partial E/\partial y$ が無限大でも $\partial E/\partial x$ として直接0を返す．  
 
-例えば， $x = -1$ とし，ReLUの出力 $y$ から $E = (y \times 10^{38}) \times 4$ を計算する． $y = 0$ なので $E = 0$ である．逆伝播では $\partial E/\partial y = 4 \times 10^{38}$ となり，`float`の上限を超えて正の無限大になる．一方， $x$ を少し動かしても $y$ は0のままなので， $\partial E/\partial x = 0$ である．  
+Javaの`float`で無限大に0を掛けると，例外は発生せず結果はNaNになる．このライブラリの`Tensor`は演算結果にNaNがあると`ArithmeticException`を投げる．ReLUの逆伝播では $x \leq 0$ のときに直接0を返すので，この掛け算による例外は発生しない．  
+
+$x \leq 0$ で $\partial E/\partial y$ が無限大になる例を考える． $x = -1$ として $E = (y \times 10^{38}) \times 4$ を計算する．`float`で表せる最大の有限の値は約 $3.4 \times 10^{38}$ である．ここではそれ自体は有限で，4倍すると上限を超える数として $10^{38}$ を選んだ．  
+
+順伝播では $y = 0$ なので $E = 0$ である．逆伝播では $\partial E/\partial y = 4 \times 10^{38}$ が`float`で正の無限大になる． $x = -1$ から $x$ を少し動かしても $y$ と $E$ は0のままなので， $\partial E/\partial x = 0$ である．  
 
 `float`でのReLUの出力は，入力が負の無限大か`-0`のときは`0`，正の無限大のときは正の無限大である．  
 
