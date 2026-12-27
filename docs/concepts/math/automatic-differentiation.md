@@ -42,12 +42,14 @@ b ─┘             ↑    └─→┘
 
 計算グラフを結果から入力へ逆にたどり，各段階での微分係数を使って勾配を求めることを逆伝播と呼ぶ．ここでは $E$ から始めて，差 $r$ ，積 $c$ ，独立変数 $a$ と $b$ の順に，それぞれについて $E$ を微分する．  
 
+1変数の関数の微分には $d$ を使う．複数の変数のうち1つだけを動かす偏微分には $\partial$ を使う．  
+
 ### 差を2乗したところまで戻る
 
 まず $E$ 自身についての微分係数は1である．これは $x$ をそのまま返す関数の導関数が1であることと同じである．  
 
 ```math
-\frac{\partial E}{\partial E} = 1
+\frac{dE}{dE} = 1
 ```
 
 次に $E = r \times r$ を $r$ で微分する．掛け算の左の入力を $x$ ，右の入力を $y$ として積を $F(x, y) = xy$ と書く．今は $r = 2$ なので，どちらの入力も2である．片方ずつ動かしてみる．  
@@ -55,7 +57,7 @@ b ─┘             ↑    └─→┘
 - 右の $y$ を2に固定すると，積は $x \times 2 = 2x$ になる． $x$ が1増えると積は2増えるので，この一次関数の傾きは2である．  
 - 左の $x$ を2に固定すると，積は $2 \times y = 2y$ になる． $y$ についての傾きも2である．  
 
-点 $(2, 2)$ での $F$ の勾配は，この2つの偏微分係数を並べたベクトル $(2, 2)^\top$ である．ここで求めたいのは左右の入力に同じ $r$ を使う1変数の関数 $E = F(r, r)$ の微分係数である．  
+点 $(2, 2)$ での $F$ の勾配は，この2つの偏微分係数を並べたベクトル $(2, 2)^\top$ である．ここで求めたいのは左右の入力に同じ $r$ を使う1変数の関数 $E = F(r, r)$ の微分係数 $dE/dr$ である．  
 
 $r$ を $h$ だけ増やすと左右の入力がどちらも $h$ だけ増える．[微分係数の定義](partial-derivative.md#微分)に従って積の変化を $h$ で割る．  
 
@@ -71,17 +73,17 @@ $hr$ は左だけを動かしたときの積の変化で， $rh$ は右だけを
 この計算は多変数の連鎖律の例である．連鎖律では，入力から結果までの経路ごとに各段階の微分係数を掛け合わせ，その積を足す．  
 
 ```math
-\frac{\partial E}{\partial r}
-= \frac{\partial F}{\partial x}(r, r) \frac{\partial x}{\partial r}
-+ \frac{\partial F}{\partial y}(r, r) \frac{\partial y}{\partial r}
+\frac{dE}{dr}
+= \frac{\partial F}{\partial x}(r, r) \frac{dx}{dr}
++ \frac{\partial F}{\partial y}(r, r) \frac{dy}{dr}
 ```
 
 第1項は掛け算の左の入力を通る経路に，第2項は右の入力を通る経路に対応する． $x = r$ ， $y = r$ なのでどちらも $r$ についての微分係数は1である．  
 
-逆伝播では $\partial E/\partial E = 1$ に各経路の微分係数を順に掛ける． $r = 2$ のとき，計算グラフの2本の矢印を逆にたどるとどちらからも $1 \times 2 \times 1 = 2$ が同じ $r$ に届く．この2つを足してから次の演算へ戻る．  
+逆伝播では $dE/dE = 1$ に各経路の微分係数を順に掛ける． $r = 2$ のとき，計算グラフの2本の矢印を逆にたどるとどちらからも $1 \times 2 \times 1 = 2$ が同じ $r$ に届く．この2つを足してから次の演算へ戻る．  
 
 ```math
-\frac{\partial E}{\partial r} = 2 + 2 = 4
+\frac{dE}{dr} = 2 + 2 = 4
 ```
 
 ### 差を求めたところまで戻る
@@ -89,14 +91,14 @@ $hr$ は左だけを動かしたときの積の変化で， $rh$ は右だけを
 $r = c - 4$ では， $c$ を少し増やすと $r$ も同じだけ増える．したがって $c$ についての $r$ の微分係数は1である．  
 
 ```math
-\frac{\partial r}{\partial c} = 1
+\frac{dr}{dc} = 1
 ```
 
-$c$ を動かすと $r$ が変わり，そのために $E$ が変わる． $c$ から $r$ までの経路は1つなので，連鎖律の式は[合成関数の微分の公式](partial-derivative.md#微分)と同じ形になる．  
+$c$ から $E$ までの2つの経路はどちらも $r$ を通る．前の節で求めた $dE/dr$ は，2つの経路を逆にたどって $r$ に届いた値の和である．両方の経路で $c$ から $r$ までの計算は同じなので，この和に $dr/dc$ を掛ければよい．これは[合成関数の微分の公式](partial-derivative.md#微分)と同じ形である．  
 
 ```math
-\frac{\partial E}{\partial c}
-= \frac{\partial E}{\partial r} \frac{\partial r}{\partial c}
+\frac{dE}{dc}
+= \frac{dE}{dr} \frac{dr}{dc}
 = 4 \times 1 = 4
 ```
 
@@ -106,15 +108,15 @@ $c$ を動かすと $r$ が変わり，そのために $E$ が変わる． $c$ �
 
 最後に $c = ab$ まで戻る． $b = 3$ を固定すると $c = 3a$ なので， $a$ についての微分係数は3である．同様に $a = 2$ を固定すると $c = 2b$ なので， $b$ についての微分係数は2である．  
 
-前の節で求めた $\partial E/\partial c = 4$ を，両方の計算に使う．  
+前の節で求めた $dE/dc = 4$ を，両方の計算に使う．  
 
 ```math
 \begin{aligned}
 \frac{\partial E}{\partial a}
-&= \frac{\partial E}{\partial c} \frac{\partial c}{\partial a}
+&= \frac{dE}{dc} \frac{\partial c}{\partial a}
 = 4 \times 3 = 12 \\
 \frac{\partial E}{\partial b}
-&= \frac{\partial E}{\partial c} \frac{\partial c}{\partial b}
+&= \frac{dE}{dc} \frac{\partial c}{\partial b}
 = 4 \times 2 = 8
 \end{aligned}
 ```
