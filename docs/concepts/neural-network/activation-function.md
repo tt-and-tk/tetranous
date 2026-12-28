@@ -204,16 +204,15 @@ ReLU(Rectified Linear Unit)は次の式で表す．
 
 $x = 0$ では左からの微分係数0と右からの微分係数1が違うので，微分できない．このライブラリでは逆伝播のときに $\mathrm{ReLU}'(0)$ を0とする．  
 
-ReLUの入力を $x$ ，出力を $y$ ，損失を $E$ とする．逆伝播では，出力 $y$ についての損失の勾配 $\partial E/\partial y$ を受け取って，入力 $x$ についての損失の勾配 $\partial E/\partial x$ を求める．  
+ReLUの入力を $x$ ，出力を $y$ ，損失を $E$ とする．逆伝播では出力についての損失の勾配 $\partial E/\partial y$ から入力についての損失の勾配 $\partial E/\partial x$ を求める． $x > 0$ なら両者は等しい． $x \leq 0$ なら $\partial E/\partial x$ は0になる．次の表は $\partial E/\partial y = 3$ のときの例である．  
 
-- $x > 0$ のときは傾きが1なので， $\partial E/\partial y$ をそのまま返す．  
-- $x \leq 0$ のときは $\partial E/\partial y$ が無限大でも $\partial E/\partial x$ として直接0を返す．  
+| 入力 $x$ | 出力 $y$ | 出力についての勾配 $\partial E/\partial y$ | 入力についての勾配 $\partial E/\partial x$ |
+|:-:|:-:|:-:|:-:|
+| -2 | 0 | 3 | 0 |
+| 0 | 0 | 3 | 0 |
+| 2 | 2 | 3 | 3 |
 
-Javaの`float`で無限大に0を掛けると，例外は発生せず結果はNaNになる．このライブラリの`Tensor`は演算結果にNaNがあると`ArithmeticException`を投げる．ReLUの逆伝播では $x \leq 0$ のときに直接0を返すので，この掛け算による例外は発生しない．  
-
-$x \leq 0$ で $\partial E/\partial y$ が無限大になる例を考える． $x = -1$ として $E = (y \times 10^{38}) \times 4$ を計算する．`float`で表せる最大の有限の値は約 $3.4 \times 10^{38}$ である．ここでは`float`の範囲に収まり，4倍すると上限を超える数として $10^{38}$ を選んだ．  
-
-順伝播では $y = 0$ なので $E = 0$ である．逆伝播では $\partial E/\partial y = 4 \times 10^{38}$ が`float`で正の無限大になる． $x = -1$ から $x$ を少し動かしても $y$ と $E$ は0のままなので， $\partial E/\partial x = 0$ である．  
+このライブラリでは $x \leq 0$ のときに $\partial E/\partial x$ として直接0を返す． $\partial E/\partial y$ が無限大でも0を掛けないので，NaNは生じず`ArithmeticException`も発生しない．  
 
 `float`でのReLUの出力は，入力が負の無限大か`-0`のときは`0`，正の無限大のときは正の無限大である．  
 
