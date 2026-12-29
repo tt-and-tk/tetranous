@@ -13,6 +13,37 @@ class TensorTest {
         Tensor.setDevice(Device.CPU);
     }
 
+    /// {@summary 同じシード値で乱数列を再現でき，空のテンソルは乱数を使わない．}  
+    @Test
+    void uniformReplaysSequence() {
+        Tensor.setSeed(42);
+        int[] shape = {2, 2};
+        Tensor matrix = Tensor.uniform(shape, 0.5f);
+        shape[0] = 0;
+        Assertions.assertArrayEquals(new int[] {2, 2}, matrix.shape());
+
+        // 同じ乱数列からスカラーを1つずつ作り，行優先の順で比べる
+        Tensor.setSeed(42);
+        Assertions.assertEquals(0, Tensor.uniform(shape, 1).toArray().length);
+        for (float value : matrix.toArray()) {
+            Assertions.assertTrue(Math.abs(value) <= 0.5f);
+            Assertions.assertEquals(value, Tensor.uniform(new int[0], 0.5f).get());
+        }
+    }
+
+    /// {@summary 一様分布の上限やテンソルの形状が不正なら例外を投げる．}  
+    @Test
+    void uniformRejectsInvalidArguments() {
+        for (float bound : new float[] {0, -1, Float.NaN, Float.POSITIVE_INFINITY}) {
+            Assertions.assertThrows(IllegalArgumentException.class, () -> Tensor.uniform(new int[0], bound));
+        }
+
+        Assertions.assertThrows(NullPointerException.class, () -> Tensor.uniform(null, 1));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> Tensor.uniform(new int[] {-1}, 1));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> Tensor.uniform(new int[] {Integer.MAX_VALUE, 2}, 1));
+    }
+
     /// {@summary `of`で作ったテンソルは，指定した形状と値を持つ．}  
     @Test
     void ofKeepsShapeAndValues() {

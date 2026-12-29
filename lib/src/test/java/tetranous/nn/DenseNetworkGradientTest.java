@@ -39,19 +39,64 @@ class DenseNetworkGradientTest {
         }
     }
 
-    /// {@summary 同じ重みとバイアスを使う2つの層から届く勾配は，それぞれ足し合わされる．}  
+    /// {@summary 初期化した重みとバイアスは，順伝播に使う独立変数である．}  
     @Test
-    void sumsGradientsOfSharedParameters() {
+    void initializesIndependentVariables() {
+        DenseNetwork network = new DenseNetwork(2, new DenseLayer(1, ActivationFunction.IDENTITY));
+        Tensor output = network.forward(TestTensors.matrix(new float[][] {{3, -1}}));
+        List<Tensor> gradients = output.mean().backward(network.parameters());
+        TestTensors.assertTensor(new int[] {1, 2}, new float[] {3, -1}, gradients.get(0));
+        TestTensors.assertTensor(new int[] {1}, new float[] {1}, gradients.get(1));
+    }
+
+    /// {@summary 定数で指定したパラメータを設定し直すと，値を変えずに学習を始められる．}  
+    @Test
+    void startsTrainingFromConstants() {
+        Tensor weight = TestTensors.matrix(new float[][] {{2}});
+        Tensor bias = TestTensors.vector(1);
+        DenseNetwork network = new DenseNetwork(new DenseLayer(weight, bias, ActivationFunction.IDENTITY));
+        Assertions.assertSame(weight, network.parameters().get(0));
+        Assertions.assertSame(bias, network.parameters().get(1));
+
+        // 最初の順伝播の前に独立変数にする
+        network.setParameters(network.parameters());
+        Tensor output = network.forward(TestTensors.matrix(new float[][] {{3}}));
+        TestTensors.assertTensor(new int[] {1, 1}, new float[] {7}, output);
+        List<Tensor> gradients = output.mean().backward(network.parameters());
+        TestTensors.assertTensor(new int[] {1, 1}, new float[] {3}, gradients.get(0));
+        TestTensors.assertTensor(new int[] {1}, new float[] {1}, gradients.get(1));
+    }
+
+    /// {@summary 更新後は各層の勾配が手計算と一致し，更新前の独立変数の勾配は0になる．}  
+    @Test
+    void replacesEachParameterWithANewIndependentVariable() {
+        DenseNetwork network = new DenseNetwork(1,
+                new DenseLayer(1, ActivationFunction.RELU), new DenseLayer(1, ActivationFunction.IDENTITY));
+        List<Tensor> previous = network.parameters();
         Tensor weight = TestTensors.matrix(new float[][] {{2}}).withGradient();
         Tensor bias = TestTensors.vector(1).withGradient();
-        DenseLayer layer = new DenseLayer(weight, bias, ActivationFunction.IDENTITY);
-        Tensor output = new DenseNetwork(layer, layer).forward(TestTensors.matrix(new float[][] {{3}}));
-        Tensor loss = LossFunction.MEAN_SQUARED_ERROR.apply(output, TestTensors.matrix(new float[][] {{14}}));
-        List<Tensor> gradients = loss.backward(List.of(weight, bias));
+        network.setParameters(List.of(weight, bias, TestTensors.matrix(new float[][] {{2}}), TestTensors.vector(1)));
 
-        // 各層の出力は7と15で，出力についての勾配は4と2になる
-        TestTensors.assertTensor(new int[] {1, 1}, new float[] {3 * 4 + 7 * 2}, gradients.get(0));
-        TestTensors.assertTensor(new int[] {1}, new float[] {4 + 2}, gradients.get(1));
+        // 入力3に対する各層の出力は7と15で，出力についての勾配は4と2になる
+        Tensor output = network.forward(TestTensors.matrix(new float[][] {{3}}));
+        Tensor loss = LossFunction.MEAN_SQUARED_ERROR.apply(output, TestTensors.matrix(new float[][] {{14}}));
+        List<Tensor> gradients = loss.backward(network.parameters());
+        TestTensors.assertTensor(new int[] {1, 1}, new float[] {3 * 4}, gradients.get(0));
+        TestTensors.assertTensor(new int[] {1}, new float[] {4}, gradients.get(1));
+        TestTensors.assertTensor(new int[] {1, 1}, new float[] {7 * 2}, gradients.get(2));
+        TestTensors.assertTensor(new int[] {1}, new float[] {2}, gradients.get(3));
+
+        // 更新前の独立変数にも，更新時に渡した独立変数にも勾配を伝えない
+        List<Tensor> unused = new ArrayList<>(previous);
+        unused.add(weight);
+        unused.add(bias);
+        for (Tensor gradient : loss.backward(unused)) {
+            Assertions.assertArrayEquals(new float[] {0}, gradient.toArray());
+        }
+
+        // 更新後も隠れ層にReLUを施す
+        TestTensors.assertTensor(new int[] {1, 1}, new float[] {1},
+                network.forward(TestTensors.matrix(new float[][] {{-1}})));
     }
 
     /// {@summary 勾配降下法で2回更新すると，更新のたびにミニバッチの損失が減る．}  

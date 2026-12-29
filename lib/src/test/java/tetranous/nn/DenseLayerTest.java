@@ -31,6 +31,25 @@ class DenseLayerTest {
         Tensor.setDevice(Device.CPU);
     }
 
+    /// {@summary 初期化前はノードの数だけを取得でき，順伝播はできない．}  
+    @Test
+    void requiresInitialization() {
+        DenseLayer layer = new DenseLayer(2, ActivationFunction.TANH);
+        Assertions.assertEquals(2, layer.nodeCount());
+        Assertions.assertThrows(IllegalStateException.class, layer::inputCount);
+        Assertions.assertThrows(IllegalStateException.class, layer::weight);
+        Assertions.assertThrows(IllegalStateException.class, layer::bias);
+        Assertions.assertThrows(IllegalStateException.class, () -> layer.forward(TestTensors.zeros(1, 3)));
+    }
+
+    /// {@summary ノードの数が負の場合や，活性化関数か初期化方法が`null`の場合は層を作れない．}  
+    @Test
+    void rejectsInvalidLayerSettings() {
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new DenseLayer(-1, ActivationFunction.TANH));
+        Assertions.assertThrows(NullPointerException.class, () -> new DenseLayer(2, null));
+        Assertions.assertThrows(NullPointerException.class, () -> new DenseLayer(2, ActivationFunction.TANH, null));
+    }
+
     /// {@summary 入力の数・ノードの数・データの数がすべて違うとき，出力が手で計算した値と一致する．}  
     @Test
     void matchesHandCalculation() {
