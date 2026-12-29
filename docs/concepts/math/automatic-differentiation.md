@@ -81,7 +81,7 @@ b ─┘             ↑    └──→┘
 
 ```math
 \nabla E = \begin{pmatrix}
-\dfrac{\partial E}{\partial a} \\
-\dfrac{\partial E}{\partial b}
+\dfrac{dE}{dc} \times b \\
+\dfrac{dE}{dc} \times a
 \end{pmatrix}
 ```
