@@ -10,8 +10,16 @@ public final class Tetranous {
     ///
     /// JARファイルのマニフェストにある`Implementation-Version`の値を返す．クラスファイルを直接読み込んだ場合など，バージョン情報が得られないことがある．  
     ///
-    /// @return ライブラリのバージョン．バージョン情報が得られない場合は`null`  
+    /// @return ライブラリのバージョン  
+    /// @throws IllegalStateException バージョン情報が得られない場合  
     public static String getVersion() {
-        return Tetranous.class.getPackage().getImplementationVersion();
+        String version = Tetranous.class.getPackage().getImplementationVersion();
+
+        // バージョン情報が得られなければ，例外を投げる
+        if (version == null) {
+            throw new IllegalStateException("Tetranousのバージョン情報が得られない");
+        }
+
+        return version;
     }
 }
