@@ -15,8 +15,9 @@ public final class Tetranous {
     public static String getVersion() {
         String version = Tetranous.class.getPackage().getImplementationVersion();
 
-        // バージョン情報が得られなければ，例外を投げる
+        // バージョン情報の有無を確認する
         if (version == null) {
+            // バージョン情報が得られないため例外を投げる
             throw new IllegalStateException("Tetranousのバージョン情報が得られない");
         }
 

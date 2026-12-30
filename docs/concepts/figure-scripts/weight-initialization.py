@@ -6,7 +6,7 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 from figure_output import save
-from network_diagram import DOTS_HEIGHT, HEIGHTS, INPUT_RADIUS, NODE_RADIUS, create_axes, draw_arrow, draw_circle
+from network_diagram import DOTS_HEIGHT, HEIGHTS, INPUT_RADIUS, NODE_RADIUS, create_axes, draw_arrow, draw_circle, draw_connection
 
 
 def draw_dense():
@@ -21,12 +21,10 @@ def draw_dense():
         draw_circle(axes, (0, height), INPUT_RADIUS, f"$x_{index}$", "tab:blue")
         for number, node_height in enumerate(HEIGHTS, 1):
             color = "tab:blue" if number == 1 else "lightgray"
-            slope = (node_height - height) / node_x
-            offset = NODE_RADIUS / (1 + slope**2) ** 0.5
-            end = (node_x - offset, node_height - offset * slope)
-            style = {"arrowstyle": "-|>", "color": color, "linewidth": 1.5, "shrinkB": 0}
-            axes.annotate("", xy=end, xytext=(0, height), arrowprops=style,
-                          zorder=2 if number == 1 else 1)
+            draw_connection(
+                axes, (0, height), INPUT_RADIUS, (node_x, node_height), NODE_RADIUS,
+                color=color, linewidth=1.5, zorder=2 if number == 1 else 1,
+            )
         axes.text(1.25, height + (HEIGHTS[0] - height) * 1.25 / node_x + 0.25,
                   f"$w_{{1{index}}}$", color="tab:blue", ha="center", fontsize=13)
 
@@ -49,5 +47,7 @@ def draw_dense():
     save(figure, "weight-initialization-dense.png")
 
 
+# 直接実行したときだけ図を作る
 if __name__ == "__main__":
+    # 全結合層の入力とノードの関係を描く
     draw_dense()
