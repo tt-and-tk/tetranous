@@ -31,5 +31,7 @@ def draw_variance():
     save(figure, "weight-initialization-variance.png")
 
 
+# スクリプトを直接実行したときだけ図を作る
 if __name__ == "__main__":
+    # 重み付き和の分散を図にする
     draw_variance()
