@@ -10,6 +10,7 @@
 |:-|:-|
 | [偏微分](math/partial-derivative.md) | 複数の変数を持つ関数を1つの変数で微分する方法と，関数の値が最も速く増える向きを表す勾配 |
 | [自動微分](math/automatic-differentiation.md) | 計算の記録を逆にたどって各変数についての偏微分係数を求める方法 |
+| [確率分布](math/probability-distribution.md) | 期待値と分散，独立な確率変数の和と積の分散，一様分布と正規分布の違い |
 
 ## ニューラルネットワーク
 
