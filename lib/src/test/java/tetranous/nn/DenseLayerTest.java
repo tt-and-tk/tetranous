@@ -37,8 +37,8 @@ class DenseLayerTest {
         DenseLayer layer = new DenseLayer(2, ActivationFunction.TANH);
         Assertions.assertEquals(2, layer.nodeCount());
         Assertions.assertThrows(IllegalStateException.class, layer::inputCount);
-        Assertions.assertThrows(IllegalStateException.class, layer::weight);
-        Assertions.assertThrows(IllegalStateException.class, layer::bias);
+        Assertions.assertThrows(IllegalStateException.class, layer::getWeight);
+        Assertions.assertThrows(IllegalStateException.class, layer::getBias);
         Assertions.assertThrows(IllegalStateException.class, () -> layer.forward(TestTensors.zeros(1, 3)));
     }
 

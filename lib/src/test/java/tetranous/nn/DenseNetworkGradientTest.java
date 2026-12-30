@@ -44,7 +44,7 @@ class DenseNetworkGradientTest {
     void initializesIndependentVariables() {
         DenseNetwork network = new DenseNetwork(2, new DenseLayer(1, ActivationFunction.IDENTITY));
         Tensor output = network.forward(TestTensors.matrix(new float[][] {{3, -1}}));
-        List<Tensor> gradients = output.mean().backward(network.parameters());
+        List<Tensor> gradients = output.mean().backward(network.getParameters());
         TestTensors.assertTensor(new int[] {1, 2}, new float[] {3, -1}, gradients.get(0));
         TestTensors.assertTensor(new int[] {1}, new float[] {1}, gradients.get(1));
     }
@@ -55,14 +55,14 @@ class DenseNetworkGradientTest {
         Tensor weight = TestTensors.matrix(new float[][] {{2}});
         Tensor bias = TestTensors.vector(1);
         DenseNetwork network = new DenseNetwork(new DenseLayer(weight, bias, ActivationFunction.IDENTITY));
-        Assertions.assertSame(weight, network.parameters().get(0));
-        Assertions.assertSame(bias, network.parameters().get(1));
+        Assertions.assertSame(weight, network.getParameters().get(0));
+        Assertions.assertSame(bias, network.getParameters().get(1));
 
         // 最初の順伝播の前に独立変数にする
-        network.setParameters(network.parameters());
+        network.setParameters(network.getParameters());
         Tensor output = network.forward(TestTensors.matrix(new float[][] {{3}}));
         TestTensors.assertTensor(new int[] {1, 1}, new float[] {7}, output);
-        List<Tensor> gradients = output.mean().backward(network.parameters());
+        List<Tensor> gradients = output.mean().backward(network.getParameters());
         TestTensors.assertTensor(new int[] {1, 1}, new float[] {3}, gradients.get(0));
         TestTensors.assertTensor(new int[] {1}, new float[] {1}, gradients.get(1));
     }
@@ -72,7 +72,7 @@ class DenseNetworkGradientTest {
     void replacesEachParameterWithANewIndependentVariable() {
         DenseNetwork network = new DenseNetwork(1,
                 new DenseLayer(1, ActivationFunction.RELU), new DenseLayer(1, ActivationFunction.IDENTITY));
-        List<Tensor> previous = network.parameters();
+        List<Tensor> previous = network.getParameters();
         Tensor weight = TestTensors.matrix(new float[][] {{2}}).withGradient();
         Tensor bias = TestTensors.vector(1).withGradient();
         network.setParameters(List.of(weight, bias, TestTensors.matrix(new float[][] {{2}}), TestTensors.vector(1)));
@@ -80,7 +80,7 @@ class DenseNetworkGradientTest {
         // 入力3に対する各層の出力は7と15で，出力についての勾配は4と2になる
         Tensor output = network.forward(TestTensors.matrix(new float[][] {{3}}));
         Tensor loss = LossFunction.MEAN_SQUARED_ERROR.apply(output, TestTensors.matrix(new float[][] {{14}}));
-        List<Tensor> gradients = loss.backward(network.parameters());
+        List<Tensor> gradients = loss.backward(network.getParameters());
         TestTensors.assertTensor(new int[] {1, 1}, new float[] {3 * 4}, gradients.get(0));
         TestTensors.assertTensor(new int[] {1}, new float[] {4}, gradients.get(1));
         TestTensors.assertTensor(new int[] {1, 1}, new float[] {7 * 2}, gradients.get(2));

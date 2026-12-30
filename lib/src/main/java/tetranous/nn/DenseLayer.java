@@ -26,7 +26,9 @@ public final class DenseLayer {
     /// {@summary 活性化関数．}  
     private final ActivationFunction activationFunction;
 
-    /// {@summary 重みの初期化方法を[WeightInitializer#XAVIER_UNIFORM]とする未初期化の全結合層を作る．}  
+    /// {@summary 未初期化の全結合層を作る．}  
+    ///
+    /// 重みの初期化には[WeightInitializer#XAVIER_UNIFORM]を使う．  
     ///
     /// @param nodeCount ノードの数`m`(0以上)  
     /// @param activationFunction 活性化関数  
@@ -118,7 +120,7 @@ public final class DenseLayer {
         }
 
         // 重みを一様分布から取り出し，バイアスを0にする
-        Tensor weight = this.weightInitializer.sample(inputCount, this.nodeCount);
+        Tensor weight = this.weightInitializer.initialize(inputCount, this.nodeCount);
         Tensor bias = Tensor.of(new int[] {this.nodeCount}, new float[this.nodeCount]);
         return this.withParameters(weight, bias);
     }
@@ -136,9 +138,11 @@ public final class DenseLayer {
 
     /// {@summary 重みを取得する．}  
     ///
+    /// 順伝播で使うテンソルそのものを返す．テンソルの形状と要素の値は変更できない．重みが独立変数の場合，逆伝播でこのテンソルを指定すると，重みについての勾配が得られる．  
+    ///
     /// @return 形状`(m, k)`の重み  
     /// @throws IllegalStateException 未初期化の場合  
-    Tensor weight() {
+    Tensor getWeight() {
         // 未初期化なら，例外を投げる
         if (!this.isInitialized()) {
             throw new IllegalStateException("全結合層が未初期化である");
@@ -149,9 +153,11 @@ public final class DenseLayer {
 
     /// {@summary バイアスを取得する．}  
     ///
+    /// 順伝播で使うテンソルそのものを返す．テンソルの形状と要素の値は変更できない．バイアスが独立変数の場合，逆伝播でこのテンソルを指定すると，バイアスについての勾配が得られる．  
+    ///
     /// @return 形状`(m)`のバイアス  
     /// @throws IllegalStateException 未初期化の場合  
-    Tensor bias() {
+    Tensor getBias() {
         // 未初期化なら，例外を投げる
         if (!this.isInitialized()) {
             throw new IllegalStateException("全結合層が未初期化である");
@@ -165,7 +171,7 @@ public final class DenseLayer {
     /// @return 入力の数`k`  
     /// @throws IllegalStateException 未初期化の場合  
     public int inputCount() {
-        return this.weight().shape()[1];
+        return this.getWeight().shape()[1];
     }
 
     /// {@summary ノードの数を取得する．}  

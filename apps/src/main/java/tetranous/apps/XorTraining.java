@@ -8,6 +8,7 @@ import tetranous.nn.DenseNetwork;
 import tetranous.nn.GradientDescent;
 import tetranous.nn.LossFunction;
 import tetranous.nn.Optimizer;
+import tetranous.random.RandomSource;
 import tetranous.tensor.Device;
 import tetranous.tensor.Tensor;
 
@@ -15,7 +16,7 @@ import tetranous.tensor.Tensor;
 public final class XorTraining {
 
     /// {@summary パラメータを更新する回数．}  
-    private static final int EPOCHS = 10000;
+    private static final int EPOCHS = 100;
 
     /// {@summary インスタンスの生成を防ぐ．}  
     private XorTraining() {}
@@ -44,10 +45,10 @@ public final class XorTraining {
     /// @return 隠れ層に4つのノードを持つ多層パーセプトロン  
     static DenseNetwork createModel() {
         // 同じ初期値で学習を始める
-        Tensor.setSeed(42);
+        RandomSource.setSeed(42);
         return new DenseNetwork(2,
                 new DenseLayer(4, ActivationFunction.TANH),
-                new DenseLayer(1, ActivationFunction.SIGMOID));
+                new DenseLayer(1, ActivationFunction.IDENTITY));
     }
 
     /// {@summary 4件のデータを使ってXORを学習し，更新回数と平均二乗誤差を表示する．}  
@@ -58,20 +59,20 @@ public final class XorTraining {
     /// @return 学習後の予測値  
     static Tensor train(DenseNetwork model, Tensor inputs, Tensor targets) {
         LossFunction lossFunction = LossFunction.MEAN_SQUARED_ERROR;
-        Optimizer optimizer = new GradientDescent(0.1f);
+        Optimizer optimizer = new GradientDescent(0.25f);
 
         // 4件の平均二乗誤差から各パラメータの勾配を求め，まとめて更新する
         for (int epoch = 0; epoch < XorTraining.EPOCHS; epoch++) {
             Tensor output = model.forward(inputs);
             Tensor loss = lossFunction.apply(output, targets);
 
-            // 最初の更新前と1000回更新するごとに損失を表示する
-            if (epoch % 1000 == 0) {
+            // 最初の更新前と10回更新するごとに損失を表示する
+            if (epoch % 10 == 0) {
                 XorTraining.printLoss(epoch, loss);
             }
 
             // 逆伝播で求めた勾配を使ってパラメータを置き換える
-            List<Tensor> parameters = model.parameters();
+            List<Tensor> parameters = model.getParameters();
             List<Tensor> gradients = loss.backward(parameters);
             model.setParameters(optimizer.update(parameters, gradients));
         }

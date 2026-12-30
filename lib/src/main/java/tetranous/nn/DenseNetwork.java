@@ -63,7 +63,7 @@ public final class DenseNetwork {
 
     /// {@summary 初期化済みの全結合層を重ねて多層パーセプトロンを作る．}  
     ///
-    /// 例えば，テストで手計算と勾配を比べるときは，`new DenseNetwork(hiddenLayer, outputLayer)`で指定した層のテンソルをそのまま使える．定数で指定したパラメータを学習するには，最初の順伝播の前に`network.setParameters(network.parameters())`で独立変数にする．通常の学習には[#DenseNetwork(int, DenseLayer...)]を使う．  
+    /// 例えば，テストで手計算と勾配を比べるときは，`new DenseNetwork(hiddenLayer, outputLayer)`で指定した層のテンソルをそのまま使える．定数で指定したパラメータを学習するには，最初の順伝播の前に`network.setParameters(network.getParameters())`で独立変数にする．通常の学習には[#DenseNetwork(int, DenseLayer...)]を使う．  
     ///
     /// 全結合層を配列で渡した場合，作った後に配列の要素を置き換えても，多層パーセプトロンは変わらない．  
     ///
@@ -102,13 +102,15 @@ public final class DenseNetwork {
 
     /// {@summary 順伝播に使うパラメータを取得する．}  
     ///
+    /// 一覧の各テンソルは不変である．パラメータが独立変数の場合，逆伝播にこの一覧を渡すと，同じ順に各パラメータについての勾配が得られる．  
+    ///
     /// @return 先頭の層から各層の重み，バイアスの順に並べた変更できない一覧  
-    public List<Tensor> parameters() {
+    public List<Tensor> getParameters() {
         // 各層の重みとバイアスを順に加える
         List<Tensor> parameters = new ArrayList<>();
         for (DenseLayer layer : this.layers) {
-            parameters.add(layer.weight());
-            parameters.add(layer.bias());
+            parameters.add(layer.getWeight());
+            parameters.add(layer.getBias());
         }
 
         return List.copyOf(parameters);
@@ -118,12 +120,12 @@ public final class DenseNetwork {
     ///
     /// 同じテンソルを複数の位置に渡しても，位置ごとに別の独立変数になる．例外を投げた場合，どのパラメータも変わらない．  
     ///
-    /// @param parameters [#parameters()]と同じ順で，各位置の形状が同じパラメータの一覧  
+    /// @param parameters [#getParameters()]と同じ順で，各位置の形状が同じパラメータの一覧  
     /// @throws NullPointerException `parameters`か，一覧の中のテンソルが`null`の場合  
     /// @throws IllegalArgumentException パラメータの数が違う場合，対応するパラメータの形状が違う場合  
     public void setParameters(List<Tensor> parameters) {
         List<Tensor> values = List.copyOf(parameters);
-        List<Tensor> current = this.parameters();
+        List<Tensor> current = this.getParameters();
 
         // パラメータの数が違えば，例外を投げる
         if (values.size() != current.size()) {

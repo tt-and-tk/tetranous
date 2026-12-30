@@ -5,7 +5,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Random;
 import java.util.function.UnaryOperator;
 
 /// {@summary 任意の次元数を持つ，`float`の要素の多次元配列．}  
@@ -44,9 +43,6 @@ import java.util.function.UnaryOperator;
 public final class Tensor {
     /// {@summary プログラム全体で使うデバイスの設定．}  
     private static final DeviceSetting DEVICE_SETTING = new DeviceSetting();
-
-    /// {@summary プログラム全体で使う乱数生成器．}  
-    private static final Random RANDOM = new Random();
 
     /// {@summary 各次元の長さ．}  
     ///
@@ -99,42 +95,6 @@ public final class Tensor {
     /// @throws IllegalStateException 既に別のデバイスが設定されている場合  
     public static void setDevice(Device device) {
         Tensor.DEVICE_SETTING.set(device);
-    }
-
-    /// {@summary プログラム全体で使う乱数のシード値を設定する．}  
-    ///
-    /// 同じシード値を設定して同じ順に乱数を使うと，同じ値を再現できる．設定を省くと[Random]がシード値を決める．  
-    ///
-    /// @param seed シード値  
-    public static void setSeed(long seed) {
-        Tensor.RANDOM.setSeed(seed);
-    }
-
-    /// {@summary 0を中心とする一様分布の乱数を要素に持つテンソルを作る．}  
-    ///
-    /// @param shape 各次元の長さ  
-    /// @param bound 分布の上限．正の有限の値を指定する．下限は符号を反転した値になる  
-    /// @return 行優先の順で乱数を並べた定数のテンソル  
-    /// @throws NullPointerException `shape`が`null`の場合  
-    /// @throws IllegalArgumentException 形状に負の長さがある場合，要素の数が`int`の範囲を超える場合，`bound`が正の有限の値でない場合  
-    /// @throws IllegalStateException デバイスが設定されていない場合  
-    public static Tensor uniform(int[] shape, float bound) {
-        Objects.requireNonNull(shape, "shape");
-        Tensor.requireDevice();
-
-        // 分布の上限を確かめる
-        if (bound <= 0 || !Float.isFinite(bound)) {
-            throw new IllegalArgumentException("一様分布の上限" + bound + "が正の有限の値でない");
-        }
-
-        // 0以上1未満の乱数を，指定した範囲に移す
-        int[] copiedShape = shape.clone();
-        float[] values = new float[Tensor.sizeOf(copiedShape)];
-        for (int i = 0; i < values.length; i++) {
-            values[i] = (2 * Tensor.RANDOM.nextFloat() - 1) * bound;
-        }
-
-        return new Tensor(copiedShape, values, null);
     }
 
     /// {@summary 形状と要素の値を指定してテンソルを作る．}  

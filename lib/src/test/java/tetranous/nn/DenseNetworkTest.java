@@ -5,6 +5,7 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import tetranous.random.RandomSource;
 import tetranous.tensor.Device;
 import tetranous.tensor.Tensor;
 
@@ -25,18 +26,18 @@ class DenseNetworkTest {
     void initializesLayersInOrder() {
         DenseLayer hidden = new DenseLayer(4, ActivationFunction.TANH);
         DenseLayer output = new DenseLayer(1, ActivationFunction.IDENTITY, WeightInitializer.HE_UNIFORM);
-        Tensor.setSeed(42);
+        RandomSource.setSeed(42);
         DenseNetwork network = new DenseNetwork(2, hidden, output);
-        List<Tensor> parameters = network.parameters();
+        List<Tensor> parameters = network.getParameters();
 
         // 順伝播の順に，重みとバイアスを取り出す
-        Tensor.setSeed(42);
+        RandomSource.setSeed(42);
         Assertions.assertEquals(4, parameters.size());
         TestTensors.assertTensor(new int[] {4, 2},
-                WeightInitializer.XAVIER_UNIFORM.sample(2, 4).toArray(), parameters.get(0));
+                WeightInitializer.XAVIER_UNIFORM.initialize(2, 4).toArray(), parameters.get(0));
         TestTensors.assertTensor(new int[] {4}, new float[4], parameters.get(1));
         TestTensors.assertTensor(new int[] {1, 4},
-                WeightInitializer.HE_UNIFORM.sample(4, 1).toArray(), parameters.get(2));
+                WeightInitializer.HE_UNIFORM.initialize(4, 1).toArray(), parameters.get(2));
         TestTensors.assertTensor(new int[] {1}, new float[1], parameters.get(3));
         Assertions.assertThrows(UnsupportedOperationException.class, () -> parameters.set(0, parameters.get(0)));
 
@@ -44,7 +45,7 @@ class DenseNetworkTest {
         Assertions.assertThrows(IllegalStateException.class, hidden::inputCount);
         Assertions.assertThrows(IllegalStateException.class, output::inputCount);
         DenseNetwork other = new DenseNetwork(3, hidden, output);
-        Assertions.assertArrayEquals(new int[] {4, 3}, other.parameters().get(0).shape());
+        Assertions.assertArrayEquals(new int[] {4, 3}, other.getParameters().get(0).shape());
     }
 
     /// {@summary 入力の数と隠れ層のノードの数が0でも，初期化して順伝播できる．}  
@@ -78,7 +79,7 @@ class DenseNetworkTest {
     @Test
     void rejectsInvalidParametersWithoutChangingAnyLayer() {
         DenseNetwork network = DenseNetworkTest.network();
-        List<Tensor> previous = List.copyOf(network.parameters());
+        List<Tensor> previous = List.copyOf(network.getParameters());
         Tensor input = TestTensors.matrix(DenseNetworkTest.INPUT);
         Tensor expected = network.forward(input);
 
@@ -101,7 +102,7 @@ class DenseNetworkTest {
         Assertions.assertThrows(IllegalArgumentException.class, () -> network.setParameters(values));
 
         // すべてのパラメータと順伝播の結果を更新前と比べる
-        List<Tensor> actual = network.parameters();
+        List<Tensor> actual = network.getParameters();
         for (int i = 0; i < previous.size(); i++) {
             Assertions.assertSame(previous.get(i), actual.get(i));
         }
