@@ -91,14 +91,16 @@ w_{jr} \longrightarrow z_{ij} \longrightarrow y_{ij} \longrightarrow E
 
 #### 活性化関数を施す前の値についての勾配
 
-1つ目の因子は，層の出力 $Y$ についての勾配 $G$ の第 $i$ 行第 $j$ 列の要素である．  
+1つ目の因子 $\frac{\partial E}{\partial y_{ij}}$ は，層の出力についての勾配 $\frac{\partial E}{\partial Y}$ の第 $i$ 行第 $j$ 列の要素である．  
+
+出力層では $Y$ がそのまま損失関数の第1引数になる．正解 $T$ を固定して第1引数について求めた勾配を $L'(Y,T)$ と書くと， $E = L(Y,T)$ から次の式が得られる．  
 
 ```math
-G = \frac{\partial E}{\partial Y}, \qquad
-g_{ij} = \frac{\partial E}{\partial y_{ij}}
+\frac{\partial E}{\partial Y} = L'(Y,T), \qquad
+\frac{\partial E}{\partial y_{ij}} = \left(L'(Y,T)\right)_{ij}
 ```
 
-出力層では $E = L(Y,T)$ なので，正解 $T$ を固定して損失関数の第1引数についての勾配 $G = \nabla_1 L(Y,T)$ を求める．隠れ層では，次の層から伝わる勾配を $G$ として使う．  
+[隠れ層](#隠れ層の重みについての勾配)では，次の層から伝わる勾配を使う．  
 
 2つ目の因子は， $y_{ij} = f(z_{ij})$ を微分すると求まる．  
 
@@ -111,13 +113,13 @@ g_{ij} = \frac{\partial E}{\partial y_{ij}}
 ```math
 d_{ij} = \frac{\partial E}{\partial z_{ij}}
 = \frac{\partial E}{\partial y_{ij}} \frac{\partial y_{ij}}{\partial z_{ij}}
-= g_{ij} f'(z_{ij})
+= \frac{\partial E}{\partial y_{ij}} f'(z_{ij})
 ```
 
 $d_{ij}$ を $Z$ と同じ形状 $(n, m)$ に並べた行列が，活性化関数を施す前の値についての勾配 $D$ である． $\odot$ は同じ位置の要素どうしの掛け算を表す．  
 
 ```math
-D = \frac{\partial E}{\partial Z} = G \odot f'(Z)
+D = \frac{\partial E}{\partial Z} = \frac{\partial E}{\partial Y} \odot f'(Z)
 ```
 
 #### 重みとバイアスについての勾配
@@ -162,14 +164,14 @@ D = \frac{\partial E}{\partial Z} = G \odot f'(Z)
 
 #### 出力層の重みについての勾配
 
-出力層では， $D$ に $G \odot f'(Z)$ を代入し， $G$ を損失関数の勾配で表せる．  
+重みについての勾配に $D$ の式を代入する．出力層では $\frac{\partial E}{\partial Y}$ を $L'(Y,T)$ で置き換えられる．  
 
 ```math
 \begin{aligned}
 \frac{\partial E}{\partial W}
  &= D^\top X \\
- &= \left(G \odot f'(Z)\right)^\top X \\
- &= \left(\nabla_1 L(Y,T) \odot f'(Z)\right)^\top X
+ &= \left(\frac{\partial E}{\partial Y} \odot f'(Z)\right)^\top X \\
+ &= \left(L'(Y,T) \odot f'(Z)\right)^\top X
 \end{aligned}
 ```
 
@@ -178,14 +180,16 @@ D = \frac{\partial E}{\partial Z} = G \odot f'(Z)
 ```math
 \frac{\partial E}{\partial W}
 = \left(
-\nabla_1 L\left(f(XW^\top+B),T\right)
+L'\left(f(XW^\top+B),T\right)
 \odot f'(XW^\top+B)
 \right)^\top X
 ```
 
-#### 入力についての勾配
+#### 隠れ層の重みについての勾配
 
-前の層がある場合，この層の入力 $X$ は前の層の出力である．このため， $X$ についての損失の勾配を求めると，前の層で使う1つ目の因子が得られる．  
+隠れ層の出力 $Y$ は，その後のすべての層を通ってから損失関数に渡る．したがって，1つ目の因子を求めるには，損失関数に加えて，後に続く各層で出力がどう変わるかも考える必要がある．  
+
+隠れ層の出力は次の層の入力でもある．例えば，次の図では，出力層の入力についての勾配がそのまま隠れ層の出力についての勾配になる．  
 
 ```mermaid
 flowchart LR
@@ -194,27 +198,42 @@ flowchart LR
     Y -. 出力層の入力についての勾配 .-> H
 ```
 
-入力 $x_{ir}$ は $i$ 番目のデータの計算だけで使う．この入力はすべてのノードが受け取る．  
-
-図の左のように，重み $w_{jr}$ とバイアス $b_j$ については $Z$ の第 $j$ 列に沿ってデータごとの結果を足した．入力 $x_{ir}$ については，図の右のように第 $i$ 行に沿ってノードごとの結果を足す．  
-
-![重みとバイアスはZの第j列に沿ってデータごとに，入力は第i行に沿ってノードごとに勾配を足し合わせる](../figures/training-gradients.png)
-
-$x_{ir} w_{jr}$ を $x_{ir}$ で偏微分すると，重み $w_{jr}$ が残る．  
+今考えている隠れ層と区別するため，次の層の記号には右上に $+$ を付ける．次の層の入力 $X^+$ は $Y$ と同じなので，求めたい勾配は次のように書ける．  
 
 ```math
-\frac{\partial E}{\partial x_{ir}}
-= \sum_{j=1}^{m} \frac{\partial E}{\partial z_{ij}} \frac{\partial z_{ij}}{\partial x_{ir}}
-= \sum_{j=1}^{m} d_{ij} w_{jr}
+\frac{\partial E}{\partial Y} = \frac{\partial E}{\partial X^+}
 ```
 
-右辺は $D$ の第 $i$ 行と $W$ の第 $r$ 列の内積である．この内積が行列積 $DW$ の第 $i$ 行第 $r$ 列の要素になる．  
+隠れ層のノード $j$ の出力 $y_{ij}$ は，次の層の $j$ 番目の入力 $x_{ij}^+$ になる．データ $i$ について，次の層の $m^+$ 個のノードがすべてこの入力を使う．  
+
+重みとバイアスについては， $Z$ の第 $j$ 列に沿ってデータごとの結果を足した．入力 $x_{ij}^+$ については， $Z^+$ の第 $i$ 行に沿ってノードごとの結果を足す．次の層のノードの番号を $s$ とすると， $z_{is}^+$ のうち $x_{ij}^+$ を含む項は $x_{ij}^+ w_{sj}^+$ だけである．  
 
 ```math
-\frac{\partial E}{\partial X} = DW
+\begin{aligned}
+\frac{\partial E}{\partial x_{ij}^+}
+&= \sum_{s=1}^{m^+} \frac{\partial E}{\partial z_{is}^+} \frac{\partial z_{is}^+}{\partial x_{ij}^+} \\
+&= \sum_{s=1}^{m^+} d_{is}^+ w_{sj}^+
+\end{aligned}
 ```
 
-形状 $(n, k)$ のこの行列を前の層の $G$ として，重みとバイアスについての勾配を求める．先頭の層まで繰り返せば，全層のパラメータを更新できる．先頭の層に与えたデータを固定して学習する場合は，そのデータについての勾配は必要ない．  
+右辺は $D^+$ の第 $i$ 行と $W^+$ の第 $j$ 列の内積である．この内積が行列積 $D^+ W^+$ の第 $i$ 行第 $j$ 列の要素になる．  
+
+```math
+\frac{\partial E}{\partial Y} = \frac{\partial E}{\partial X^+} = D^+ W^+
+```
+
+出力層から順に逆伝播してきたので， $D^+$ には次の層より後の計算の影響も含まれている．行列積 $D^+ W^+$ を隠れ層の重みについての勾配の式に代入する．  
+
+```math
+\begin{aligned}
+\frac{\partial E}{\partial W}
+ &= D^\top X \\
+ &= \left(\frac{\partial E}{\partial Y} \odot f'(Z)\right)^\top X \\
+ &= \left((D^+ W^+) \odot f'(Z)\right)^\top X
+\end{aligned}
+```
+
+同じ $D$ を使ってバイアスについての勾配も求める．先頭の層まで繰り返せば，全層のパラメータを更新できる．先頭の層に与えたデータを固定して学習する場合は，そのデータについての勾配は必要ない．  
 
 ### パラメータを更新してもう一度予測する
 
@@ -229,7 +248,7 @@ W' = W - \eta \frac{\partial E}{\partial W}, \qquad
 
 ## このライブラリでの学習
 
-[自動微分](../math/automatic-differentiation.md)では，順伝播で記録した演算を損失から逆にたどる．損失関数から求めた予測値についての勾配を出力層に伝え，各層の入力についての勾配を順に前の層に伝える．  
+[自動微分](../math/automatic-differentiation.md)では，順伝播で記録した演算を損失から逆にたどる．損失関数から求めた予測値についての勾配を出力層に伝え，各層の入力についての勾配を順に前の層に伝える．このため，ライブラリを使う側で層ごとに逆伝播の計算を書く必要はない．  
 
 多層パーセプトロンのパラメータの一覧には，先頭の層から重み，バイアスの順にテンソルが並ぶ．この一覧を使って損失の勾配を求めると，各パラメータについての勾配が同じ順に得られる．  
 
