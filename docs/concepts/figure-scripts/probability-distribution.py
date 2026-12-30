@@ -1,4 +1,4 @@
-"""平均が0で分散が1の一様分布と正規分布の確率密度を描き，PNGで書き出す．"""
+"""一様分布の図と正規分布との比較図を描き，PNGで書き出す．"""
 
 import matplotlib
 
@@ -25,9 +25,39 @@ def draw_distribution(axes, title, x, density):
     axes.grid(True, linewidth=0.3)
 
 
-def main():
+def draw_uniform():
+    """一様分布の平均から両端までの距離と，区間に値が入る確率を示す．"""
+    figure, axes = plt.subplots(figsize=(7.5, 3.6), layout="constrained")
+    lower, upper = -1, 1
+    mean = (lower + upper) / 2
+    height = 1 / (upper - lower)
+    c, d = -0.85, -0.15
+
+    # 確率密度のグラフを描き，区間に対応する長方形を塗る
+    axes.plot([lower, lower, upper, upper], [0, height, height, 0], color="tab:blue")
+    axes.fill_between([c, d], height, color="tab:blue", alpha=0.3)
+    axes.text((c + d) / 2, height / 2, r"$P(c \leq X \leq d)$", ha="center", va="center", fontsize=13)
+
+    # 平均と両端の位置を縦線で示し，平均から両端までの距離を描く
+    level = height * 1.18
+    axes.vlines([lower, mean, upper], [height, 0, height], level, color="gray", linestyles="--", linewidth=1)
+    for end in (lower, upper):
+        axes.annotate("", xy=(end, level), xytext=(mean, level), arrowprops={"arrowstyle": "<->"})
+        axes.text((mean + end) / 2, level, "$a$", ha="center", va="bottom", fontsize=13)
+
+    # 目盛りに区間の両端，平均，確率密度を表す記号を書く
+    axes.set_xlim(lower - 0.2, upper + 0.2)
+    axes.set_ylim(0, height * 1.35)
+    axes.set_xticks([lower, c, d, mean, upper], ["$l$", "$c$", "$d$", r"$\mu$", "$u$"], fontsize=13)
+    axes.set_yticks([height], [r"$\frac{1}{u-l}$"], fontsize=16, va="center")
+    axes.set_xlabel("$x$", fontsize=13)
+    axes.set_ylabel("確率密度")
+    axes.spines[["right", "top"]].set_visible(False)
+    save(figure, "uniform-distribution.png")
+
+
+def draw_comparison():
     """一様分布を左に，標準正規分布を右に並べて書き出す．"""
-    plt.rcParams["font.sans-serif"] = ["Noto Sans CJK JP", "Yu Gothic", "Meiryo", "Hiragino Sans"]
     figure, axes = plt.subplots(1, 2, figsize=(9, 3.5), layout="constrained")
 
     # 一様分布では区間の両端で確率密度が変わる．両端の位置に縦線を引く
@@ -46,5 +76,7 @@ def main():
 
 # 直接実行したときだけ図を作る
 if __name__ == "__main__":
-    # 2つの分布を比較する図を描く
-    main()
+    # 日本語の表示に使うフォントを指定し，両方の図を描く
+    plt.rcParams["font.sans-serif"] = ["Noto Sans CJK JP", "Yu Gothic", "Meiryo", "Hiragino Sans"]
+    draw_uniform()
+    draw_comparison()
