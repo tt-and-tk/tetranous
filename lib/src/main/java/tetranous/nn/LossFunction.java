@@ -41,11 +41,11 @@ public enum LossFunction {
     ///
     /// 出力が0か負の場合の結果は，次のとおりである．  
     ///
-    /// - 目的変数の値が0のクラスは，出力が0でも，損失にも勾配にも影響しない  
+    /// - 目的変数の値が0のクラスの出力は，0でも損失に影響せず，その出力についての勾配は0になる  
     /// - 目的変数の値が正のクラスの出力が0なら，損失は正の無限大になる．この損失から[ActivationFunction#SOFTMAX]の入力まで逆伝播すると，[ArithmeticException]が投げられる  
     /// - 目的変数の値が正のクラスの出力が負なら，[ArithmeticException]が投げられる  
     ///
-    /// 目的変数の値が正のクラスの出力が0でなくても，0に近すぎると，出力についての勾配が`float`の範囲を超え，[ActivationFunction#SOFTMAX]の入力までの逆伝播で[ArithmeticException]が投げられる．データが1件なら，そのクラスの[ActivationFunction#SOFTMAX]の入力が，組の最大値より約88以上小さいときに起きうる．データの数が多いほど，起きる差は，出力が0に丸められる差(約104)に近づく．  
+    /// 目的変数の値が正のクラスの出力が0でなくても，0に近すぎると，出力についての勾配が`float`の範囲を超え，[ActivationFunction#SOFTMAX]の入力までの逆伝播で[ArithmeticException]が投げられる．データが1件なら，そのクラスの[ActivationFunction#SOFTMAX]の入力が，組の最大値より約88以上小さいときに投げられうる．データの数が多いほど，この例外が投げられ始める差は大きくなり，出力が0に丸められる差(約104)に近づく．  
     ///
     /// 形状`()`のテンソルには，[IllegalArgumentException]が投げられる．  
     CROSS_ENTROPY(LossFunction::crossEntropy);

@@ -282,6 +282,20 @@ class ActivationFunctionTest {
         Assertions.assertArrayEquals(new float[] {finite.get(0), 0, finite.get(1)}, output.toArray());
     }
 
+    /// {@summary `SOFTMAX`の逆伝播では，負の無限大の要素についての勾配は0になり，ほかの要素についての勾配は，その要素だけで計算した値と一致する．}  
+    @Test
+    void softmaxGivesZeroGradientForNegativeInfinity() {
+        Tensor x = TestTensors.vector(1, Float.NEGATIVE_INFINITY, 2).withGradient();
+        Tensor finite = TestTensors.vector(1, 2).withGradient();
+        Tensor loss = ActivationFunction.SOFTMAX.apply(x).multiply(TestTensors.vector(3, 5, -1)).sum();
+        Tensor finiteLoss = ActivationFunction.SOFTMAX.apply(finite).multiply(TestTensors.vector(3, -1)).sum();
+        Tensor finiteGradient = finiteLoss.backward(List.of(finite)).getFirst();
+        Assertions.assertArrayEquals(
+                new float[] {finiteGradient.get(0), 0, finiteGradient.get(1)},
+                loss.backward(List.of(x)).getFirst().toArray(),
+                (float) ActivationFunctionTest.TOLERANCE);
+    }
+
     /// {@summary `SOFTMAX`は，正の無限大の要素がある組か，すべての要素が負の無限大の組があれば，[ArithmeticException]を投げる．}  
     @Test
     void softmaxRejectsUndefinedInfinities() {
@@ -290,6 +304,15 @@ class ActivationFunctionTest {
         Tensor negative = TestTensors.matrix(new float[][] {{1, 2}, {-infinity, -infinity}});
         Assertions.assertThrows(ArithmeticException.class, () -> ActivationFunction.SOFTMAX.apply(positive));
         Assertions.assertThrows(ArithmeticException.class, () -> ActivationFunction.SOFTMAX.apply(negative));
+    }
+
+    /// {@summary `SOFTMAX`は，最後の次元の長さが0のテンソルに，同じ形状の要素を持たないテンソルを返す．}  
+    @Test
+    void softmaxAcceptsEmptyLastDimension() {
+        TestTensors.assertTensor(
+                new int[] {2, 0}, new float[0], ActivationFunction.SOFTMAX.apply(TestTensors.zeros(2, 0)));
+        TestTensors.assertTensor(
+                new int[] {0}, new float[0], ActivationFunction.SOFTMAX.apply(TestTensors.zeros(0)));
     }
 
     /// {@summary `SOFTMAX`は，形状`()`のテンソルに[IllegalArgumentException]を投げる．}  

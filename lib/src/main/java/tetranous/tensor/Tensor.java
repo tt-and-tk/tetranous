@@ -522,6 +522,7 @@ public final class Tensor {
     /// @throws IllegalArgumentException 結果の要素の数が`int`の範囲を超える場合  
     /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
     public Tensor sum(int dimension) {
+        // 計算の記録を外したテンソルから，指定した次元に沿った和の値を求める
         Tensor result = this.detach().reduce(dimension, (a, b) -> a + b);
 
         // 和に使ったすべての要素に同じ勾配を配る規則を記録する

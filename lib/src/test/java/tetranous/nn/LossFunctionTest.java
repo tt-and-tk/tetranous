@@ -231,7 +231,7 @@ class LossFunctionTest {
         TestTensors.assertTensor(new int[0], new float[] {0.0f}, LossFunction.CROSS_ENTROPY.apply(output, output));
     }
 
-    /// {@summary `CROSS_ENTROPY`では，目的変数の値が0のクラスは，出力が0でも，損失にも勾配にも影響しない．}  
+    /// {@summary `CROSS_ENTROPY`では，目的変数の値が0のクラスの出力は，0でも損失に影響せず，その出力についての勾配は0になる．}  
     @Test
     void crossEntropyIgnoresClassesWithZeroTarget() {
         Tensor output = TestTensors.vector(0.5f, 0, 0.5f).withGradient();
@@ -290,7 +290,7 @@ class LossFunctionTest {
     /// {@summary softmaxの出力から交差エントロピーを求めると，softmaxの入力についての勾配は，出力と目的変数の値の差をデータの数で割った値になる．}  
     @Test
     void crossEntropyOfSoftmaxHasDifferenceGradient() {
-        Tensor input = TestTensors.matrix(LossFunctionTest.OUTPUT).withGradient();
+        Tensor input = TestTensors.matrix(new float[][] {{0.5f, -1, 2}, {1.5f, 0, -0.5f}}).withGradient();
         Tensor output = ActivationFunction.SOFTMAX.apply(input);
 
         // one-hotベクトルと，確率を複数のクラスに分けた目的変数の値のそれぞれで確かめる
@@ -306,6 +306,19 @@ class LossFunctionTest {
                 }
             }
         }
+    }
+
+    /// {@summary 当てはまるクラスのsoftmaxの入力がほかのクラスより120大きいと，交差エントロピーは0になり，softmaxの入力についての勾配も0になる．}  
+    @Test
+    void crossEntropyOfSoftmaxHasZeroGradientForPerfectOutput() {
+        Tensor input = TestTensors.vector(120, 0).withGradient();
+        Tensor loss = LossFunction.CROSS_ENTROPY.apply(
+                ActivationFunction.SOFTMAX.apply(input), TestTensors.vector(1, 0));
+        Assertions.assertEquals(0, loss.get());
+        Assertions.assertArrayEquals(
+                new float[] {0, 0},
+                loss.backward(List.of(input)).getFirst().toArray(),
+                (float) LossFunctionTest.TOLERANCE);
     }
 
     /// {@summary 当てはまるクラスのsoftmaxの入力が最大値より120小さいと，交差エントロピーは正の無限大になり，softmaxの入力までの逆伝播で[ArithmeticException]を投げる．}  

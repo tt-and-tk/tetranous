@@ -141,9 +141,9 @@ class DenseLayerTest {
         Assertions.assertArrayEquals(new int[] {2, 3}, output.shape());
 
         // 行ごとに，手で計算したsoftmaxの入力から求めた正解の値と比べる
-        double[][] shifted = {{1, 3, -2}, {3, 0, 3}};
-        for (int row = 0; row < shifted.length; row++) {
-            double[] expected = ActivationFunctionTest.softmaxDefinition(shifted[row]);
+        double[][] softmaxInputs = {{1, 3, -2}, {3, 0, 3}};
+        for (int row = 0; row < softmaxInputs.length; row++) {
+            double[] expected = ActivationFunctionTest.softmaxDefinition(softmaxInputs[row]);
             for (int i = 0; i < expected.length; i++) {
                 Assertions.assertEquals(expected[i], output.get(row, i), DenseLayerTest.TOLERANCE);
             }
@@ -320,6 +320,24 @@ class DenseLayerTest {
         Tensor positiveInfinity = TestTensors.matrix(new float[][] {{Float.POSITIVE_INFINITY, 0}});
         Assertions.assertThrows(ArithmeticException.class, () -> layer.forward(oppositeInfinities));
         Assertions.assertThrows(ArithmeticException.class, () -> infiniteBiasLayer.forward(positiveInfinity));
+    }
+
+    /// {@summary 重み付き和にバイアスを足した値が求まっても，softmaxに正の無限大が渡って値が定まらなければ，[ArithmeticException]を投げる．}  
+    @Test
+    void forwardRejectsUndefinedSoftmax() {
+        Tensor weight = TestTensors.matrix(new float[][] {{1}, {2}});
+        Tensor bias = TestTensors.zeros(2);
+        Tensor input = TestTensors.matrix(new float[][] {{Float.POSITIVE_INFINITY}});
+
+        // 恒等関数の層の出力から，softmaxに渡る値が正の無限大であることを確かめる
+        DenseLayer identityLayer = new DenseLayer(weight, bias, ActivationFunction.IDENTITY);
+        TestTensors.assertTensor(
+                new int[] {1, 2},
+                new float[] {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY},
+                identityLayer.forward(input));
+
+        DenseLayer softmaxLayer = new DenseLayer(weight, bias, ActivationFunction.SOFTMAX);
+        Assertions.assertThrows(ArithmeticException.class, () -> softmaxLayer.forward(input));
     }
 
     /// {@summary 重みとバイアスから全結合層を作ると，[IllegalArgumentException]を投げることを確かめる．}  

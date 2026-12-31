@@ -196,6 +196,19 @@ class TensorGradientTest {
                 new float[] {1, 1, 1, 2, 2, 2}, rowMean.backward(List.of(x)).getFirst().toArray());
     }
 
+    /// {@summary 要素を持たない独立変数の和を逆伝播すると，同じ形状の要素を持たない勾配になる．}  
+    @Test
+    void differentiatesSumOfEmptyTensor() {
+        Tensor x = Tensor.of(new int[] {2, 0}, new float[0]).withGradient();
+
+        // 指定した次元の和を経由する場合と，すべての要素の和を直接求める場合を確かめる
+        for (Tensor loss : List.of(x.sum(1).sum(), x.sum())) {
+            Tensor gradient = loss.backward(List.of(x)).getFirst();
+            Assertions.assertArrayEquals(new int[] {2, 0}, gradient.shape());
+            Assertions.assertArrayEquals(new float[0], gradient.toArray());
+        }
+    }
+
     /// {@summary ブロードキャストで要素が無くなれば，行列積から逆伝播した勾配は元の形状で全要素が0になる．}  
     @Test
     void propagatesThroughEmptyMatrices() {

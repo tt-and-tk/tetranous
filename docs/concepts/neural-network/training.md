@@ -239,7 +239,7 @@ flowchart LR
 
 #### 補足: softmaxを使う出力層
 
-[softmax](activation-function.md#softmax)では，1つの $z_{ij}$ が $Y$ の第 $i$ 行のすべての出力に影響する．そのため， $d_{ij}$ は同じ位置の出力 $y_{ij}$ だけからは求められず，第 $i$ 行のすべての出力を通る経路を足して求める．出力の番号を $s$ とする．  
+[softmax](activation-function.md#softmax)では，1つの $z_{ij}$ が $Y$ の第 $i$ 行のすべての出力に影響する．そのため， $d_{ij}$ は同じ位置の出力 $y_{ij}$ だけからは求められず，第 $i$ 行のすべての出力を通る経路を足して求める．足し合わせるノードの番号を $s$ とする．  
 
 ```math
 d_{ij} = \frac{\partial E}{\partial z_{ij}}
@@ -259,6 +259,8 @@ softmaxを使うことで変わるのは $D$ の求め方だけである． $Z$ 
 \frac{\partial E}{\partial \boldsymbol{b}} = D^\top \boldsymbol{1}, \qquad
 \frac{\partial E}{\partial X} = D W
 ```
+
+3つ目の式は，出力層の入力 $X$ についての勾配である． $X$ は直前の隠れ層の出力なので，この勾配は，隠れ層から見た $\frac{\partial E}{\partial X^+} = D^+ W^+$ に当たる．  
 
 ### パラメータを更新してもう一度予測する
 
