@@ -1,8 +1,11 @@
 package tetranous.nn;
 
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import tetranous.random.RandomSource;
 import tetranous.tensor.Device;
 import tetranous.tensor.Tensor;
 
@@ -16,6 +19,94 @@ class DenseNetworkTest {
     @BeforeAll
     static void setDevice() {
         Tensor.setDevice(Device.CPU);
+    }
+
+    /// {@summary 各層に指定した方法で重みを初期化し，バイアスを0にする．初期化方法の既定値はXavier初期化である．}  
+    @Test
+    void initializesLayersInOrder() {
+        DenseLayer hidden = new DenseLayer(4, ActivationFunction.TANH);
+        DenseLayer output = new DenseLayer(1, ActivationFunction.IDENTITY, WeightInitializer.HE_UNIFORM);
+        RandomSource.setSeed(42);
+        DenseNetwork network = new DenseNetwork(2, hidden, output);
+        List<Tensor> parameters = network.getParameters();
+
+        // 順伝播の順に，重みとバイアスを取り出す
+        RandomSource.setSeed(42);
+        Assertions.assertEquals(4, parameters.size());
+        TestTensors.assertTensor(new int[] {4, 2},
+                WeightInitializer.XAVIER_UNIFORM.initialize(2, 4).toArray(), parameters.get(0));
+        TestTensors.assertTensor(new int[] {4}, new float[4], parameters.get(1));
+        TestTensors.assertTensor(new int[] {1, 4},
+                WeightInitializer.HE_UNIFORM.initialize(4, 1).toArray(), parameters.get(2));
+        TestTensors.assertTensor(new int[] {1}, new float[1], parameters.get(3));
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> parameters.set(0, parameters.get(0)));
+
+        // 渡した層は未初期化のままなので，入力の数を変えて使える
+        Assertions.assertThrows(IllegalStateException.class, hidden::inputCount);
+        Assertions.assertThrows(IllegalStateException.class, output::inputCount);
+        DenseNetwork other = new DenseNetwork(3, hidden, output);
+        Assertions.assertArrayEquals(new int[] {4, 3}, other.getParameters().get(0).shape());
+    }
+
+    /// {@summary 入力の数と隠れ層のノードの数が0でも，初期化して順伝播できる．}  
+    @Test
+    void initializesEmptyLayers() {
+        DenseNetwork network = new DenseNetwork(0,
+                new DenseLayer(0, ActivationFunction.TANH),
+                new DenseLayer(1, ActivationFunction.SIGMOID, WeightInitializer.HE_UNIFORM));
+        TestTensors.assertTensor(new int[] {2, 1}, new float[] {0.5f, 0.5f}, network.forward(TestTensors.zeros(2, 0)));
+    }
+
+    /// {@summary 入力の数を指定するときは未初期化の層だけを，指定しないときは初期化済みの層だけを受け付ける．}  
+    @Test
+    void rejectsWrongLayerState() {
+        DenseLayer layer = new DenseLayer(3, ActivationFunction.TANH);
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new DenseNetwork(layer));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new DenseNetwork(2, layer, DenseNetworkTest.firstLayer()));
+    }
+
+    /// {@summary 入力の数が負の場合や層の指定が不正な場合は初期化できない．}  
+    @Test
+    void rejectsInvalidInitialization() {
+        DenseLayer layer = new DenseLayer(2, ActivationFunction.TANH);
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new DenseNetwork(-1, layer));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new DenseNetwork(2));
+        Assertions.assertThrows(NullPointerException.class, () -> new DenseNetwork(2, (DenseLayer[]) null));
+        Assertions.assertThrows(NullPointerException.class, () -> new DenseNetwork(2, layer, null));
+    }
+
+    /// {@summary パラメータの一覧か要素が`null`の場合や，個数か形状が違う場合は，どの層のパラメータも変わらない．}  
+    @Test
+    void rejectsInvalidParametersWithoutChangingAnyLayer() {
+        DenseNetwork network = DenseNetworkTest.network();
+        List<Tensor> previous = List.copyOf(network.getParameters());
+        Tensor input = TestTensors.matrix(DenseNetworkTest.INPUT);
+        Tensor expected = network.forward(input);
+
+        // 最初の層の重みを変え，個数が違う一覧を渡す
+        List<Tensor> values = new ArrayList<>(previous);
+        values.set(0, TestTensors.zeros(2, 3));
+        Assertions.assertThrows(NullPointerException.class, () -> network.setParameters(null));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> network.setParameters(values.subList(0, 5)));
+        values.add(TestTensors.vector(1));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> network.setParameters(values));
+        values.removeLast();
+
+        // 最後の層のバイアスか重みだけが不正な一覧を渡す
+        values.set(5, null);
+        Assertions.assertThrows(NullPointerException.class, () -> network.setParameters(values));
+        values.set(5, TestTensors.zeros(1, 1));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> network.setParameters(values));
+        values.set(5, previous.get(5));
+        values.set(4, TestTensors.zeros(4, 1));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> network.setParameters(values));
+
+        // すべてのパラメータと順伝播の結果を更新前と比べる
+        List<Tensor> actual = network.getParameters();
+        for (int i = 0; i < previous.size(); i++) {
+            Assertions.assertSame(previous.get(i), actual.get(i));
+        }
+        TestTensors.assertTensor(expected.shape(), expected.toArray(), network.forward(input));
     }
 
     /// {@summary ReLUを施す隠れ層と恒等関数を施す出力層で，4つのデータそれぞれのXORを，まとめて計算できる．}  

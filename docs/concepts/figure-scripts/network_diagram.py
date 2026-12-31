@@ -27,13 +27,13 @@ def draw_circle(axes, center, radius, label, color):
     axes.text(*center, label, ha="center", va="center", fontsize=12, zorder=4)
 
 
-def draw_arrow(axes, start, end):
+def draw_arrow(axes, start, end, *, color="gray", linewidth=1.0, zorder=3):
     """始点から終点への矢印を描く．"""
-    style = {"arrowstyle": "-|>", "color": "gray", "linewidth": 1.0, "shrinkA": 0, "shrinkB": 0}
-    axes.annotate("", xy=end, xytext=start, arrowprops=style)
+    style = {"arrowstyle": "-|>", "color": color, "linewidth": linewidth, "shrinkA": 0, "shrinkB": 0}
+    axes.annotate("", xy=end, xytext=start, arrowprops=style, zorder=zorder)
 
 
-def draw_connection(axes, start, start_radius, end, end_radius):
+def draw_connection(axes, start, start_radius, end, end_radius, *, color="gray", linewidth=1.0, zorder=3):
     """2つの円の中心を結ぶ直線のうち，円の外側の部分を矢印で描く．"""
     dx, dy = end[0] - start[0], end[1] - start[1]
     length = (dx**2 + dy**2) ** 0.5
@@ -42,4 +42,7 @@ def draw_connection(axes, start, start_radius, end, end_radius):
         axes,
         (start[0] + ux * start_radius, start[1] + uy * start_radius),
         (end[0] - ux * end_radius, end[1] - uy * end_radius),
+        color=color,
+        linewidth=linewidth,
+        zorder=zorder,
     )
