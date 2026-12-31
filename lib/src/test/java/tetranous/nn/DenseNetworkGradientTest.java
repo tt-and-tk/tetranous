@@ -2,6 +2,7 @@ package tetranous.nn;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -19,24 +20,16 @@ class DenseNetworkGradientTest {
 
     /// {@summary 各層の重みとバイアスについての平均二乗誤差の勾配は，中央差分で求めた値と1e-4の誤差で一致する．}  
     @Test
-    void matchesCentralDifferences() {
-        List<Tensor> parameters = DenseNetworkGradientTest.parameters();
-        List<Tensor> independentVariables = parameters.stream().map(Tensor::withGradient).toList();
-        Tensor loss = DenseNetworkGradientTest.loss(independentVariables);
-        List<Tensor> gradients = loss.backward(independentVariables);
+    void meanSquaredErrorGradientMatchesCentralDifferences() {
+        DenseNetworkGradientTest.assertMatchesCentralDifferences(
+                DenseNetworkGradientTest.singleOutputParameters(), DenseNetworkGradientTest::meanSquaredError);
+    }
 
-        // パラメータごとに形状を確かめ，各要素を1つずつ変えて求めた中央差分と比べる
-        float step = 0.005f;
-        for (int i = 0; i < parameters.size(); i++) {
-            Assertions.assertArrayEquals(parameters.get(i).shape(), gradients.get(i).shape());
-            float[] gradient = gradients.get(i).toArray();
-            for (int j = 0; j < gradient.length; j++) {
-                float upper = DenseNetworkGradientTest.shiftedLoss(parameters, i, j, step);
-                float lower = DenseNetworkGradientTest.shiftedLoss(parameters, i, j, -step);
-                Assertions.assertEquals((upper - lower) / (2 * step), gradient[j], 1e-4f,
-                        "パラメータ" + i + "の要素" + j);
-            }
-        }
+    /// {@summary 出力層にsoftmaxを使うとき，各層の重みとバイアスについての交差エントロピーの勾配は，中央差分で求めた値と1e-4の誤差で一致する．}  
+    @Test
+    void crossEntropyGradientMatchesCentralDifferences() {
+        DenseNetworkGradientTest.assertMatchesCentralDifferences(
+                DenseNetworkGradientTest.threeClassParameters(), DenseNetworkGradientTest::crossEntropy);
     }
 
     /// {@summary 初期化した重みとバイアスは，順伝播に使う独立変数である．}  
@@ -99,28 +92,69 @@ class DenseNetworkGradientTest {
                 network.forward(TestTensors.matrix(new float[][] {{-1}})));
     }
 
-    /// {@summary 勾配降下法で2回更新すると，更新のたびにミニバッチの損失が減る．}  
+    /// {@summary 勾配降下法で2回更新すると，更新のたびにミニバッチの平均二乗誤差が減る．}  
     @Test
-    void reducesLossAfterEachUpdate() {
+    void reducesMeanSquaredErrorAfterEachUpdate() {
+        DenseNetworkGradientTest.assertReducesLossAfterEachUpdate(
+                DenseNetworkGradientTest.singleOutputParameters(), DenseNetworkGradientTest::meanSquaredError);
+    }
+
+    /// {@summary 出力層にsoftmaxを使うとき，勾配降下法で2回更新すると，更新のたびにミニバッチの交差エントロピーが減る．}  
+    @Test
+    void reducesCrossEntropyAfterEachUpdate() {
+        DenseNetworkGradientTest.assertReducesLossAfterEachUpdate(
+                DenseNetworkGradientTest.threeClassParameters(), DenseNetworkGradientTest::crossEntropy);
+    }
+
+    /// {@summary 各パラメータについての損失の勾配が，中央差分で求めた値と1e-4の誤差で一致することを確かめる．}  
+    ///
+    /// @param parameters パラメータの値  
+    /// @param lossFunction パラメータから損失を求める関数  
+    private static void assertMatchesCentralDifferences(
+            List<Tensor> parameters, Function<List<Tensor>, Tensor> lossFunction) {
+        List<Tensor> independentVariables = parameters.stream().map(Tensor::withGradient).toList();
+        Tensor loss = lossFunction.apply(independentVariables);
+        List<Tensor> gradients = loss.backward(independentVariables);
+
+        // パラメータごとに形状を確かめ，各要素を1つずつ変えて求めた中央差分と比べる
+        float step = 0.005f;
+        for (int i = 0; i < parameters.size(); i++) {
+            Assertions.assertArrayEquals(parameters.get(i).shape(), gradients.get(i).shape());
+            float[] gradient = gradients.get(i).toArray();
+            for (int j = 0; j < gradient.length; j++) {
+                float upper = lossFunction.apply(DenseNetworkGradientTest.shifted(parameters, i, j, step)).get();
+                float lower = lossFunction.apply(DenseNetworkGradientTest.shifted(parameters, i, j, -step)).get();
+                Assertions.assertEquals((upper - lower) / (2 * step), gradient[j], 1e-4f,
+                        "パラメータ" + i + "の要素" + j);
+            }
+        }
+    }
+
+    /// {@summary 勾配降下法で2回更新し，更新のたびに損失が減ることを確かめる．}  
+    ///
+    /// @param initialParameters パラメータの初期値  
+    /// @param lossFunction パラメータから損失を求める関数  
+    private static void assertReducesLossAfterEachUpdate(
+            List<Tensor> initialParameters, Function<List<Tensor>, Tensor> lossFunction) {
         Optimizer optimizer = new GradientDescent(0.5f);
-        List<Tensor> parameters = DenseNetworkGradientTest.parameters();
+        List<Tensor> parameters = initialParameters;
 
         // 更新のたびに，新しい独立変数で順伝播と逆伝播を行う
         for (int i = 0; i < 2; i++) {
             List<Tensor> independentVariables = parameters.stream().map(Tensor::withGradient).toList();
-            Tensor loss = DenseNetworkGradientTest.loss(independentVariables);
+            Tensor loss = lossFunction.apply(independentVariables);
             List<Tensor> gradients = loss.backward(independentVariables);
 
             // 更新後のパラメータで損失を求め直し，更新前と比べる
             parameters = optimizer.update(parameters, gradients);
-            Assertions.assertTrue(DenseNetworkGradientTest.loss(parameters).get() < loss.get());
+            Assertions.assertTrue(lossFunction.apply(parameters).get() < loss.get());
         }
     }
 
-    /// {@summary 隠れ層と出力層のパラメータの初期値を作る．}  
+    /// {@summary 出力層のノードが1つの多層パーセプトロンの，パラメータの初期値を作る．}  
     ///
     /// @return 隠れ層の重みとバイアス，出力層の重みとバイアスの順に並べた初期値  
-    private static List<Tensor> parameters() {
+    private static List<Tensor> singleOutputParameters() {
         return List.of(
                 TestTensors.matrix(new float[][] {{0.5f, -0.25f}, {-0.5f, 0.75f}}),
                 TestTensors.vector(0.25f, -0.5f),
@@ -128,32 +162,62 @@ class DenseNetworkGradientTest {
                 TestTensors.vector(0.25f));
     }
 
-    /// {@summary 指定したパラメータでミニバッチの損失を求める．}  
+    /// {@summary 3クラスの分類をする多層パーセプトロンの，パラメータの初期値を作る．}  
     ///
-    /// @param parameters [#parameters()]と同じ順に並べたパラメータ  
-    /// @return 平均二乗誤差  
-    private static Tensor loss(List<Tensor> parameters) {
-        DenseNetwork network = new DenseNetwork(
-                new DenseLayer(parameters.get(0), parameters.get(1), ActivationFunction.TANH),
-                new DenseLayer(parameters.get(2), parameters.get(3), ActivationFunction.SIGMOID));
-        Tensor input = TestTensors.matrix(new float[][] {{1, 2}, {-1, 0}, {0.5f, -1}});
-        Tensor target = TestTensors.matrix(new float[][] {{1}, {0}, {0}});
-        return LossFunction.MEAN_SQUARED_ERROR.apply(network.forward(input), target);
+    /// @return 隠れ層の重みとバイアス，出力層の重みとバイアスの順に並べた初期値  
+    private static List<Tensor> threeClassParameters() {
+        return List.of(
+                TestTensors.matrix(new float[][] {{0.5f, -0.25f}, {-0.5f, 0.75f}}),
+                TestTensors.vector(0.25f, -0.5f),
+                TestTensors.matrix(new float[][] {{0.75f, -0.25f}, {-0.5f, 0.5f}, {0.25f, 1}}),
+                TestTensors.vector(0.25f, 0, -0.25f));
     }
 
-    /// {@summary パラメータの1要素だけを変えて損失を求める．}  
+    /// {@summary 出力層にシグモイド関数を使い，ミニバッチの平均二乗誤差を求める．}  
     ///
-    /// @param parameters [#parameters()]と同じ順に並べたパラメータ  
+    /// @param parameters [#singleOutputParameters()]と同じ順に並べたパラメータ  
+    /// @return 平均二乗誤差  
+    private static Tensor meanSquaredError(List<Tensor> parameters) {
+        Tensor target = TestTensors.matrix(new float[][] {{1}, {0}, {0}});
+        return LossFunction.MEAN_SQUARED_ERROR.apply(
+                DenseNetworkGradientTest.output(parameters, ActivationFunction.SIGMOID), target);
+    }
+
+    /// {@summary 出力層にsoftmaxを使い，ミニバッチの交差エントロピーを求める．}  
+    ///
+    /// @param parameters [#threeClassParameters()]と同じ順に並べたパラメータ  
+    /// @return 交差エントロピー  
+    private static Tensor crossEntropy(List<Tensor> parameters) {
+        Tensor target = TestTensors.matrix(new float[][] {{0, 0, 1}, {0, 1, 0}, {1, 0, 0}});
+        return LossFunction.CROSS_ENTROPY.apply(
+                DenseNetworkGradientTest.output(parameters, ActivationFunction.SOFTMAX), target);
+    }
+
+    /// {@summary 隠れ層にtanhを使う多層パーセプトロンで，3件のデータのミニバッチの出力を求める．}  
+    ///
+    /// @param parameters 隠れ層の重みとバイアス，出力層の重みとバイアスの順に並べたパラメータ  
+    /// @param outputFunction 出力層の活性化関数  
+    /// @return ミニバッチの出力  
+    private static Tensor output(List<Tensor> parameters, ActivationFunction outputFunction) {
+        DenseNetwork network = new DenseNetwork(
+                new DenseLayer(parameters.get(0), parameters.get(1), ActivationFunction.TANH),
+                new DenseLayer(parameters.get(2), parameters.get(3), outputFunction));
+        return network.forward(TestTensors.matrix(new float[][] {{1, 2}, {-1, 0}, {0.5f, -1}}));
+    }
+
+    /// {@summary パラメータの1要素だけを変えた一覧を作る．}  
+    ///
+    /// @param parameters 元のパラメータの一覧  
     /// @param index 変えるパラメータの添字  
     /// @param element 変える要素の行優先の順での添字  
     /// @param shift 要素に足す値  
-    /// @return 変更後の平均二乗誤差  
-    private static float shiftedLoss(List<Tensor> parameters, int index, int element, float shift) {
+    /// @return 1要素だけを変えたパラメータの一覧  
+    private static List<Tensor> shifted(List<Tensor> parameters, int index, int element, float shift) {
         Tensor parameter = parameters.get(index);
         float[] values = parameter.toArray();
         values[element] += shift;
-        List<Tensor> shifted = new ArrayList<>(parameters);
-        shifted.set(index, Tensor.of(parameter.shape(), values));
-        return DenseNetworkGradientTest.loss(shifted).get();
+        List<Tensor> result = new ArrayList<>(parameters);
+        result.set(index, Tensor.of(parameter.shape(), values));
+        return result;
     }
 }

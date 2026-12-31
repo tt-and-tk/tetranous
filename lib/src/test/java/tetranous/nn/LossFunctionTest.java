@@ -1,5 +1,6 @@
 package tetranous.nn;
 
+import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,12 @@ class LossFunctionTest {
 
     /// {@summary [#OUTPUT]と同じ形状の目的変数の値．}  
     private static final float[][] TARGET = {{0.3f, 0.2f, 1.1f}, {1.7f, -0.6f, -1.2f}};
+
+    /// {@summary 行ごとの和が1の確率を並べた，データの数が2，クラスの数が3の出力．}  
+    private static final float[][] PROBABILITY = {{0.2f, 0.5f, 0.3f}, {0.7f, 0.1f, 0.2f}};
+
+    /// {@summary [#PROBABILITY]と同じ形状で，確率を複数のクラスに分けた目的変数の値．}  
+    private static final float[][] TARGET_PROBABILITY = {{0.1f, 0.6f, 0.3f}, {0.25f, 0, 0.75f}};
 
     /// {@summary このクラスのテストの前に，デバイスをCPUに設定する．}  
     @BeforeAll
@@ -187,6 +194,151 @@ class LossFunctionTest {
         Assertions.assertTrue(loss.get() > 0);
     }
 
+    /// {@summary `CROSS_ENTROPY`は，目的変数の値がone-hotベクトルなら，当てはまるクラスの出力の対数の符号を反転した値を，データの数で平均する．}  
+    @Test
+    void crossEntropyAveragesOverData() {
+        Tensor output = TestTensors.matrix(new float[][] {{0.5f, 0.25f, 0.25f}, {0.5f, 0.125f, 0.375f}});
+        Tensor target = TestTensors.matrix(new float[][] {{1, 0, 0}, {0, 1, 0}});
+
+        // データごとの損失はln 2とln 8 = 3 ln 2で，データの数2で割った平均は2 ln 2になる
+        Tensor loss = LossFunction.CROSS_ENTROPY.apply(output, target);
+        Assertions.assertArrayEquals(new int[0], loss.shape());
+        Assertions.assertEquals(2 * Math.log(2), loss.get(), LossFunctionTest.TOLERANCE);
+    }
+
+    /// {@summary `CROSS_ENTROPY`は，目的変数の値の確率を複数のクラスに分けても，定義の式の`double`の計算と1e-6の誤差で一致する．}  
+    @Test
+    void crossEntropyMatchesDefinition() {
+        LossFunctionTest.assertCrossEntropyMatches(
+                2, TestTensors.matrix(LossFunctionTest.PROBABILITY), TestTensors.matrix(LossFunctionTest.TARGET_PROBABILITY));
+    }
+
+    /// {@summary `CROSS_ENTROPY`は，次元数1なら1件のデータとして，次元数3なら最後の次元より前の要素の数をデータの数として計算する．}  
+    @Test
+    void crossEntropyUsesLastDimensionAsClasses() {
+        LossFunctionTest.assertCrossEntropyMatches(
+                1, TestTensors.vector(0.2f, 0.5f, 0.3f), TestTensors.vector(0.1f, 0.6f, 0.3f));
+        LossFunctionTest.assertCrossEntropyMatches(
+                4,
+                Tensor.of(new int[] {2, 2, 2}, new float[] {0.2f, 0.8f, 0.5f, 0.5f, 0.9f, 0.1f, 0.4f, 0.6f}),
+                Tensor.of(new int[] {2, 2, 2}, new float[] {0, 1, 1, 0, 0.7f, 0.3f, 0, 1}));
+    }
+
+    /// {@summary `CROSS_ENTROPY`は，当てはまるクラスの出力がすべて1なら，符号が正の0になる．}  
+    @Test
+    void crossEntropyIsPositiveZeroForPerfectOutput() {
+        Tensor output = TestTensors.matrix(new float[][] {{1, 0}, {0, 1}});
+        TestTensors.assertTensor(new int[0], new float[] {0.0f}, LossFunction.CROSS_ENTROPY.apply(output, output));
+    }
+
+    /// {@summary `CROSS_ENTROPY`では，目的変数の値が0のクラスは，出力が0でも，損失にも勾配にも影響しない．}  
+    @Test
+    void crossEntropyIgnoresClassesWithZeroTarget() {
+        Tensor output = TestTensors.vector(0.5f, 0, 0.5f).withGradient();
+        Tensor loss = LossFunction.CROSS_ENTROPY.apply(output, TestTensors.vector(1, 0, 0));
+        Assertions.assertEquals(Math.log(2), loss.get(), LossFunctionTest.TOLERANCE);
+        Assertions.assertArrayEquals(
+                new float[] {-2, 0, 0},
+                loss.backward(List.of(output)).getFirst().toArray(),
+                (float) LossFunctionTest.TOLERANCE);
+    }
+
+    /// {@summary `CROSS_ENTROPY`は，目的変数の値が正のクラスの出力が0なら，正の無限大になる．}  
+    @Test
+    void crossEntropyIsInfiniteForZeroOutput() {
+        Tensor loss = LossFunction.CROSS_ENTROPY.apply(TestTensors.vector(1, 0), TestTensors.vector(0, 1));
+        TestTensors.assertTensor(new int[0], new float[] {Float.POSITIVE_INFINITY}, loss);
+    }
+
+    /// {@summary `CROSS_ENTROPY`は，目的変数の値が正のクラスの出力が負なら，[ArithmeticException]を投げる．}  
+    @Test
+    void crossEntropyRejectsNegativeOutput() {
+        Tensor output = TestTensors.vector(1.5f, -0.5f);
+        Tensor target = TestTensors.vector(0, 1);
+        Assertions.assertThrows(
+                ArithmeticException.class, () -> LossFunction.CROSS_ENTROPY.apply(output, target));
+    }
+
+    /// {@summary `CROSS_ENTROPY`は，形状`()`のテンソルに[IllegalArgumentException]を投げる．}  
+    @Test
+    void crossEntropyRejectsScalars() {
+        Tensor scalar = Tensor.scalar(1);
+        Assertions.assertThrows(
+                IllegalArgumentException.class, () -> LossFunction.CROSS_ENTROPY.apply(scalar, scalar));
+    }
+
+    /// {@summary `CROSS_ENTROPY`の出力についての勾配は，`-(目的変数の値) / (データの数 * 出力)`になる．}  
+    @Test
+    void crossEntropyGradientMatchesDerivative() {
+        Tensor output = TestTensors.matrix(new float[][] {{0.5f, 0.25f, 0.25f}, {0.5f, 0.125f, 0.375f}}).withGradient();
+        Tensor target = TestTensors.matrix(new float[][] {{0.5f, 0.5f, 0}, {0, 1, 0}});
+        Tensor gradient = LossFunction.CROSS_ENTROPY.apply(output, target).backward(List.of(output)).getFirst();
+        Assertions.assertArrayEquals(new int[] {2, 3}, gradient.shape());
+        Assertions.assertArrayEquals(
+                new float[] {-0.5f, -1, 0, 0, -4, 0}, gradient.toArray(), (float) LossFunctionTest.TOLERANCE);
+    }
+
+    /// {@summary `CROSS_ENTROPY`の目的変数の値についての勾配は，0になる．}  
+    @Test
+    void crossEntropyTreatsTargetAsConstant() {
+        Tensor output = TestTensors.matrix(LossFunctionTest.PROBABILITY).withGradient();
+        Tensor target = TestTensors.matrix(LossFunctionTest.TARGET_PROBABILITY).withGradient();
+        Tensor loss = LossFunction.CROSS_ENTROPY.apply(output, target);
+        TestTensors.assertTensor(new int[] {2, 3}, new float[6], loss.backward(List.of(target)).getFirst());
+    }
+
+    /// {@summary softmaxの出力から交差エントロピーを求めると，softmaxの入力についての勾配は，出力と目的変数の値の差をデータの数で割った値になる．}  
+    @Test
+    void crossEntropyOfSoftmaxHasDifferenceGradient() {
+        Tensor input = TestTensors.matrix(LossFunctionTest.OUTPUT).withGradient();
+        Tensor output = ActivationFunction.SOFTMAX.apply(input);
+
+        // one-hotベクトルと，確率を複数のクラスに分けた目的変数の値のそれぞれで確かめる
+        for (float[][] rows : List.of(new float[][] {{0, 1, 0}, {1, 0, 0}}, LossFunctionTest.TARGET_PROBABILITY)) {
+            Tensor target = TestTensors.matrix(rows);
+            Tensor gradient = LossFunction.CROSS_ENTROPY.apply(output, target).backward(List.of(input)).getFirst();
+            for (int row = 0; row < 2; row++) {
+                for (int column = 0; column < 3; column++) {
+                    Assertions.assertEquals(
+                            (output.get(row, column) - target.get(row, column)) / 2,
+                            gradient.get(row, column),
+                            LossFunctionTest.TOLERANCE);
+                }
+            }
+        }
+    }
+
+    /// {@summary 当てはまるクラスのsoftmaxの入力が最大値より120小さいと，交差エントロピーは正の無限大になり，softmaxの入力までの逆伝播で[ArithmeticException]を投げる．}  
+    @Test
+    void crossEntropyOfSoftmaxRejectsBackwardFromInfiniteLoss() {
+        Tensor input = TestTensors.vector(120, 0).withGradient();
+        Tensor loss = LossFunction.CROSS_ENTROPY.apply(
+                ActivationFunction.SOFTMAX.apply(input), TestTensors.vector(0, 1));
+        Assertions.assertEquals(Float.POSITIVE_INFINITY, loss.get());
+        Assertions.assertThrows(ArithmeticException.class, () -> loss.backward(List.of(input)));
+    }
+
+    /// {@summary 当てはまるクラスのsoftmaxの入力が最大値より95小さいと，損失は有限でも，データが1件なら逆伝播で[ArithmeticException]を投げ，1000件なら勾配を求められる．}  
+    @Test
+    void crossEntropyOfSoftmaxBackwardDependsOnDataCount() {
+        // データが1件の場合
+        Tensor single = TestTensors.vector(95, 0).withGradient();
+        Tensor singleLoss = LossFunction.CROSS_ENTROPY.apply(
+                ActivationFunction.SOFTMAX.apply(single), TestTensors.vector(0, 1));
+        Assertions.assertEquals(95, singleLoss.get(), 1e-2f);
+        Assertions.assertThrows(ArithmeticException.class, () -> singleLoss.backward(List.of(single)));
+
+        // 同じデータを1000件並べた場合
+        int[] shape = {1000, 2};
+        Tensor repeated = TestTensors.vector(95, 0).broadcastTo(shape).withGradient();
+        Tensor repeatedLoss = LossFunction.CROSS_ENTROPY.apply(
+                ActivationFunction.SOFTMAX.apply(repeated), TestTensors.vector(0, 1).broadcastTo(shape));
+        Assertions.assertArrayEquals(
+                TestTensors.vector(1e-3f, -1e-3f).broadcastTo(shape).toArray(),
+                repeatedLoss.backward(List.of(repeated)).getFirst().toArray(),
+                (float) LossFunctionTest.TOLERANCE);
+    }
+
     /// {@summary 平均二乗誤差が，形状`()`で，正解の値と厳密に一致することを確かめる．}  
     ///
     /// @param expected 正解の値  
@@ -195,6 +347,26 @@ class LossFunctionTest {
     private static void assertMeanSquaredError(float expected, Tensor output, Tensor target) {
         TestTensors.assertTensor(
                 new int[0], new float[] {expected}, LossFunction.MEAN_SQUARED_ERROR.apply(output, target));
+    }
+
+    /// {@summary 交差エントロピーが，定義の式の`double`の計算と1e-6の誤差で一致することを確かめる．}  
+    ///
+    /// @param dataCount データの数  
+    /// @param output すべての要素が正の出力  
+    /// @param target 目的変数の値  
+    private static void assertCrossEntropyMatches(int dataCount, Tensor output, Tensor target) {
+        float[] outputs = output.toArray();
+        float[] targets = target.toArray();
+        double sum = 0;
+
+        // 要素ごとに，目的変数の値と出力の対数の積を引く
+        for (int i = 0; i < outputs.length; i++) {
+            sum -= targets[i] * Math.log(outputs[i]);
+        }
+
+        Tensor loss = LossFunction.CROSS_ENTROPY.apply(output, target);
+        Assertions.assertArrayEquals(new int[0], loss.shape());
+        Assertions.assertEquals(sum / dataCount, loss.get(), LossFunctionTest.TOLERANCE);
     }
 
     /// {@summary どの損失関数も，指定した形状の出力と目的変数の値に，[IllegalArgumentException]を投げることを確かめる．}  

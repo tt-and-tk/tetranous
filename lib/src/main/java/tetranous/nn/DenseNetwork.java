@@ -159,7 +159,7 @@ public final class DenseNetwork {
     /// @return 形状`(n, m)`の出力  
     /// @throws NullPointerException `input`が`null`の場合  
     /// @throws IllegalArgumentException `input`の次元数が2でない場合，`input`の次元1の長さと先頭の層の入力の数が違う場合，どれかの層の出力の要素の数が`int`の範囲を超える場合  
-    /// @throws ArithmeticException どれかの層の計算の途中で，0と無限大の積か，正の無限大と負の無限大の和が生じる場合  
+    /// @throws ArithmeticException どれかの層の計算の途中で，0と無限大の積か，正の無限大と負の無限大の和が生じる場合，どれかの層の活性化関数の値が定まらない場合(条件は[ActivationFunction]の各定数の説明を参照)  
     public Tensor forward(Tensor input) {
         Tensor output = input;
 
