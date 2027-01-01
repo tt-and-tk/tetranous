@@ -194,7 +194,7 @@ Xavier初期化とHe初期化で求めた分散をそれぞれ代入すると，
 
 ## 補足 XORの例
 
-[XORの学習プログラム](../../../apps/src/main/java/tetranous/apps/XorTraining.java)では，隠れ層と出力層の両方で[`DenseLayer`](../../../lib/src/main/java/tetranous/nn/DenseLayer.java)の既定のXavier初期化を使う．隠れ層の4つの出力が出力層の入力になる．  
+[XORの学習プログラム](../../../apps/src/main/java/tetranous/apps/xor/XorTraining.java)では，隠れ層と出力層の両方で[`DenseLayer`](../../../lib/src/main/java/tetranous/nn/DenseLayer.java)の既定のXavier初期化を使う．隠れ層の4つの出力が出力層の入力になる．  
 
 | 層 | 入力数 $k$ | ノード数 $m$ | 分散 $2/(k+m)$ | 乱数の範囲 | 重みの個数 $k \times m$ |
 |:-|:-:|:-:|:-:|:-:|:-:|
