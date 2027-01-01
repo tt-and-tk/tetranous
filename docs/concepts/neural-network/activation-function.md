@@ -51,7 +51,7 @@ h_1 = \mathrm{ReLU}(x_1 + x_2), \quad h_2 = \mathrm{ReLU}(x_1 + x_2 - 1)
 
 このライブラリではニューラルネットワークでよく使われる次の5つの活性化関数を扱う．[`ActivationFunction`](../../../lib/src/main/java/tetranous/nn/ActivationFunction.java)の定数がそれぞれの関数を表す．指数関数の値と四則演算の結果はその都度`float`に丸める．  
 
-次に説明する逆伝播と無限大の入力の扱いは，要素ごとに施す活性化関数のものである．softmaxでの扱いは[softmax](#softmax)の節で説明する．  
+softmaxだけは，逆伝播と無限大の入力の扱いが次の説明と違うので，[softmax](#softmax)の節で説明する．  
 
 [逆伝播](../math/automatic-differentiation.md)では，各要素について活性化関数の導関数を使う．入力を $x$ ，出力を $y = f(x)$ ，損失を $E$ とすると，連鎖律から次の式が成り立つ．  
 
