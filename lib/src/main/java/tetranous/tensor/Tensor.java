@@ -431,9 +431,15 @@ public final class Tensor {
     /// @throws NullPointerException `other`が`null`の場合  
     /// @throws IllegalArgumentException 形状が違う場合  
     /// @throws ArithmeticException 0を0で割る要素か，無限大を無限大で割る要素がある場合  
-    /// @throws UnsupportedOperationException このテンソルか`other`が独立変数か，独立変数を使った演算の結果である場合  
     public Tensor divide(Tensor other) {
-        return this.combine(other, (a, b) -> a / b);
+        Objects.requireNonNull(other, "other");
+
+        // 商を求め，左右の入力に勾配を伝える規則を指定する．右の入力の規則では，途中の値がfloatの範囲を超えにくいように，先に商を掛けてから割る
+        Tensor left = this.detach();
+        Tensor right = other.detach();
+        return this.combine(other, (a, b) -> a / b,
+                gradient -> gradient.divide(right),
+                gradient -> gradient.multiply(left.divide(right)).divide(right).negate());
     }
 
     /// {@summary 要素ごとの大きいほうの値を返す．}  
@@ -452,19 +458,15 @@ public final class Tensor {
     /// {@summary 要素ごとに符号を反転したテンソルを返す．}  
     ///
     /// @return 要素ごとに`-this`を計算したテンソル  
-    /// @throws UnsupportedOperationException このテンソルが独立変数か，独立変数を使った演算の結果である場合  
     public Tensor negate() {
-        this.requireDetached();
-        return this.map(a -> -a);
+        return this.map(a -> -a, (a, gradient) -> -gradient);
     }
 
     /// {@summary 要素ごとの指数関数の値を返す．}  
     ///
     /// @return 要素ごとにネイピア数の`this`乗を計算したテンソル  
-    /// @throws UnsupportedOperationException このテンソルが独立変数か，独立変数を使った演算の結果である場合  
     public Tensor exp() {
-        this.requireDetached();
-        return this.map(a -> (float) Math.exp(a));
+        return this.map(a -> (float) Math.exp(a), (a, gradient) -> gradient * (float) Math.exp(a));
     }
 
     /// {@summary 要素ごとの自然対数を返す．}  
@@ -473,10 +475,8 @@ public final class Tensor {
     ///
     /// @return 要素ごとに`this`の自然対数を計算したテンソル  
     /// @throws ArithmeticException 負の要素がある場合  
-    /// @throws UnsupportedOperationException このテンソルが独立変数か，独立変数を使った演算の結果である場合  
     public Tensor log() {
-        this.requireDetached();
-        return this.map(a -> (float) Math.log(a));
+        return this.map(a -> (float) Math.log(a), (a, gradient) -> gradient / a);
     }
 
     /// {@summary 各要素に関数を施し，逆伝播で使う規則を指定する．}  
@@ -506,9 +506,7 @@ public final class Tensor {
     ///
     /// @return 和を要素に持つ，形状`()`のテンソル  
     /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
-    /// @throws UnsupportedOperationException このテンソルが独立変数か，独立変数を使った演算の結果である場合  
     public Tensor sum() {
-        this.requireDetached();
         return this.reshape(this.values.length).sum(0).reshape();
     }
 
@@ -523,10 +521,14 @@ public final class Tensor {
     /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
     /// @throws IllegalArgumentException 結果の要素の数が`int`の範囲を超える場合  
     /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
-    /// @throws UnsupportedOperationException このテンソルが独立変数か，独立変数を使った演算の結果である場合  
     public Tensor sum(int dimension) {
-        this.requireDetached();
-        return this.reduce(dimension, (a, b) -> a + b);
+        // 計算の記録を外したテンソルから，指定した次元に沿った和の値を求める
+        Tensor result = this.detach().reduce(dimension, (a, b) -> a + b);
+
+        // 和に使ったすべての要素に同じ勾配を配る規則を記録する
+        int[] originalShape = this.shape;
+        GradientNode node = GradientNode.unary(this.gradientNode, gradient -> gradient.broadcastTo(originalShape));
+        return new Tensor(result.shape, result.values, node);
     }
 
     /// {@summary すべての要素の平均を返す．}  
@@ -538,14 +540,7 @@ public final class Tensor {
     /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
     public Tensor mean() {
         this.requireElements();
-        float mean = this.detach().sum().get() / this.values.length;
-
-        // 勾配を要素の数で割って全要素に配る規則を記録する
-        int[] originalShape = this.shape;
-        int size = this.values.length;
-        GradientNode node = GradientNode.unary(this.gradientNode,
-                gradient -> Tensor.scalar(gradient.get() / size).broadcastTo(originalShape));
-        return Tensor.fromResult(new int[0], new float[] {mean}, node);
+        return this.sum().divide(Tensor.scalar(this.values.length));
     }
 
     /// {@summary 指定した次元に沿った平均を返す．}  
@@ -557,12 +552,10 @@ public final class Tensor {
     /// @throws IndexOutOfBoundsException `dimension`が0未満か，次元数以上の場合  
     /// @throws IllegalArgumentException 指定した次元の長さが0の場合  
     /// @throws ArithmeticException 足す途中で正の無限大と負の無限大の和が生じる場合  
-    /// @throws UnsupportedOperationException このテンソルが独立変数か，独立変数を使った演算の結果である場合  
     public Tensor mean(int dimension) {
-        this.requireDetached();
         this.requireNonZeroLength(dimension);
-        float length = this.shape[dimension];
-        return this.sum(dimension).map(a -> a / length);
+        Tensor sum = this.sum(dimension);
+        return sum.divide(Tensor.scalar(this.shape[dimension]).broadcastTo(sum.shape));
     }
 
     /// {@summary すべての要素の最大値を返す．}  
@@ -926,15 +919,6 @@ public final class Tensor {
         // 計算グラフに含まれる各入力に勾配を伝える規則を記録する
         GradientNode node = GradientNode.binary(this.gradientNode, leftBackward, other.gradientNode, rightBackward);
         return Tensor.fromResult(this.shape, result, node);
-    }
-
-    /// {@summary 要素ごとの単項演算の結果を返す．}  
-    ///
-    /// @param operator 要素に施す演算  
-    /// @return 要素ごとに`operator`を施したテンソル  
-    /// @throws ArithmeticException 結果の要素にNaNが生じる場合  
-    private Tensor map(FloatUnaryOperator operator) {
-        return Tensor.fromResult(this.shape, this.mapValues(operator), null);
     }
 
     /// {@summary 各要素に単項演算を施した値を配列で返す．}  

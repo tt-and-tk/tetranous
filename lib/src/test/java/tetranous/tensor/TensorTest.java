@@ -438,6 +438,7 @@ class TensorTest {
         Assertions.assertThrows(IllegalArgumentException.class, () -> a.divide(row));
         Assertions.assertThrows(IllegalArgumentException.class, () -> a.maximum(row));
         Assertions.assertThrows(NullPointerException.class, () -> a.add(null));
+        Assertions.assertThrows(NullPointerException.class, () -> a.divide(null));
     }
 
     /// {@summary `negate`は，要素ごとに符号を反転した値を返す．}  

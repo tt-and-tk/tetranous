@@ -22,7 +22,7 @@ tetranous/
 │   └── cache/           (gitで管理しない) データの取得と前処理を行うプログラムの出力
 ├── docs/                ソース以外の文書(開発の段階，書き方と開発の決まり，理論の解説など)
 ├── gradle/              Gradle Wrapperの本体と設定
-├── gradle.properties    Gradleの動作の設定
+├── gradle.properties    Gradleの動作の設定と，ライブラリのバージョン
 ├── gradlew              Gradle Wrapperの起動スクリプト(Linux)
 ├── gradlew.bat          Gradle Wrapperの起動スクリプト(Windows)
 ├── lib/                 ライブラリ本体．仕様と設計はJavadocに書く

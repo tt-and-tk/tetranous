@@ -87,13 +87,13 @@ class DenseLayerTest {
         Assertions.assertArrayEquals(expected, output.toArray(), DenseLayerTest.LOGIC_TOLERANCE);
     }
 
-    /// {@summary 出力の`i`列目は，重みの`i`行目とバイアスの`i`番目の要素だけで作った層の出力と厳密に一致する(全部の活性化関数)．}  
+    /// {@summary 出力の`i`列目は，重みの`i`行目とバイアスの`i`番目の要素だけで作った層の出力と厳密に一致する(要素ごとに施す全部の活性化関数)．}  
     @Test
     void eachOutputColumnMatchesSingleNodeLayer() {
         Tensor input = TestTensors.matrix(DenseLayerTest.INPUT);
 
         // 活性化関数と出力の列ごとに，ノードの数が1の層の出力と比べる
-        for (ActivationFunction function : ActivationFunction.values()) {
+        for (ActivationFunction function : ActivationFunctionTest.ELEMENTWISE_FUNCTIONS) {
             Tensor output = DenseLayerTest.layer(function).forward(input);
             for (int i = 0; i < DenseLayerTest.BIAS.length; i++) {
                 DenseLayer single = new DenseLayer(
@@ -108,13 +108,13 @@ class DenseLayerTest {
         }
     }
 
-    /// {@summary 出力は，定義の式を`double`で計算した値と1e-6の誤差で一致する(全部の活性化関数)．}  
+    /// {@summary 出力は，定義の式を`double`で計算した値と1e-6の誤差で一致する(要素ごとに施す全部の活性化関数)．}  
     @Test
     void matchesDefinition() {
         Tensor input = TestTensors.matrix(DenseLayerTest.INPUT);
 
         // 活性化関数と出力の要素ごとに，重み付き和にバイアスを足して活性化関数を施した値と比べる
-        for (ActivationFunction function : ActivationFunction.values()) {
+        for (ActivationFunction function : ActivationFunctionTest.ELEMENTWISE_FUNCTIONS) {
             Tensor output = DenseLayerTest.layer(function).forward(input);
             DoubleUnaryOperator definition = ActivationFunctionTest.definition(function);
             for (int row = 0; row < DenseLayerTest.INPUT.length; row++) {
@@ -126,6 +126,26 @@ class DenseLayerTest {
                     Assertions.assertEquals(
                             definition.applyAsDouble(sum), output.get(row, i), DenseLayerTest.TOLERANCE);
                 }
+            }
+        }
+    }
+
+    /// {@summary softmaxを使う層の出力の各行は，その行の重み付き和にバイアスを足した値の全体から計算したsoftmaxの値と1e-6の誤差で一致する．}  
+    @Test
+    void appliesSoftmaxToEachRow() {
+        DenseLayer layer = new DenseLayer(
+                TestTensors.matrix(new float[][] {{1, 0}, {0, 1}, {1, -1}}),
+                TestTensors.vector(0, 1, -1),
+                ActivationFunction.SOFTMAX);
+        Tensor output = layer.forward(TestTensors.matrix(new float[][] {{1, 2}, {3, -1}}));
+        Assertions.assertArrayEquals(new int[] {2, 3}, output.shape());
+
+        // 行ごとに，手で計算したsoftmaxの入力から求めた正解の値と比べる
+        double[][] softmaxInputs = {{1, 3, -2}, {3, 0, 3}};
+        for (int row = 0; row < softmaxInputs.length; row++) {
+            double[] expected = ActivationFunctionTest.softmaxDefinition(softmaxInputs[row]);
+            for (int i = 0; i < expected.length; i++) {
+                Assertions.assertEquals(expected[i], output.get(row, i), DenseLayerTest.TOLERANCE);
             }
         }
     }
@@ -300,6 +320,24 @@ class DenseLayerTest {
         Tensor positiveInfinity = TestTensors.matrix(new float[][] {{Float.POSITIVE_INFINITY, 0}});
         Assertions.assertThrows(ArithmeticException.class, () -> layer.forward(oppositeInfinities));
         Assertions.assertThrows(ArithmeticException.class, () -> infiniteBiasLayer.forward(positiveInfinity));
+    }
+
+    /// {@summary 重み付き和にバイアスを足した値が求まっても，softmaxに正の無限大が渡って値が定まらなければ，[ArithmeticException]を投げる．}  
+    @Test
+    void forwardRejectsUndefinedSoftmax() {
+        Tensor weight = TestTensors.matrix(new float[][] {{1}, {2}});
+        Tensor bias = TestTensors.zeros(2);
+        Tensor input = TestTensors.matrix(new float[][] {{Float.POSITIVE_INFINITY}});
+
+        // 恒等関数の層の出力から，softmaxに渡る値が正の無限大であることを確かめる
+        DenseLayer identityLayer = new DenseLayer(weight, bias, ActivationFunction.IDENTITY);
+        TestTensors.assertTensor(
+                new int[] {1, 2},
+                new float[] {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY},
+                identityLayer.forward(input));
+
+        DenseLayer softmaxLayer = new DenseLayer(weight, bias, ActivationFunction.SOFTMAX);
+        Assertions.assertThrows(ArithmeticException.class, () -> softmaxLayer.forward(input));
     }
 
     /// {@summary 重みとバイアスから全結合層を作ると，[IllegalArgumentException]を投げることを確かめる．}  

@@ -1,5 +1,6 @@
 package tetranous.nn;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.DoubleUnaryOperator;
 import org.junit.jupiter.api.Assertions;
@@ -10,6 +11,10 @@ import tetranous.tensor.Tensor;
 
 /// {@summary [ActivationFunction]のテスト．}  
 class ActivationFunctionTest {
+
+    /// {@summary 要素ごとに施す活性化関数の一覧．[#definition(ActivationFunction)]で正解の値を求められる．}  
+    static final List<ActivationFunction> ELEMENTWISE_FUNCTIONS = List.of(
+            ActivationFunction.IDENTITY, ActivationFunction.SIGMOID, ActivationFunction.TANH, ActivationFunction.RELU);
 
     /// {@summary 結果と正解の値の差として許す絶対誤差．}  
     private static final double TOLERANCE = 1e-6;
@@ -65,13 +70,13 @@ class ActivationFunctionTest {
         Assertions.assertArrayEquals(new float[] {0, 0}, output.toArray());
     }
 
-    /// {@summary 次元数2のテンソルに施すと，形状が保たれ，要素ごとに計算される(全定数)．}  
+    /// {@summary 次元数2のテンソルに施すと，形状が保たれ，要素ごとに計算される(要素ごとに施す全定数)．}  
     @Test
     void appliesElementwiseToMatrix() {
         Tensor input = Tensor.of(new int[] {2, 3}, new float[] {-2, -1, 0, 1, 2, 3});
 
         // 定数ごとに，形状と各要素の値を正解と比べる
-        for (ActivationFunction function : ActivationFunction.values()) {
+        for (ActivationFunction function : ActivationFunctionTest.ELEMENTWISE_FUNCTIONS) {
             Tensor output = function.apply(input);
             Assertions.assertArrayEquals(new int[] {2, 3}, output.shape());
             DoubleUnaryOperator definition = ActivationFunctionTest.definition(function);
@@ -210,6 +215,142 @@ class ActivationFunctionTest {
         Assertions.assertEquals(0, tanhLoss.backward(List.of(y)).getFirst().get());
     }
 
+    /// {@summary `SOFTMAX`は，次元数2のテンソルの行ごとに，定義の式の`double`の計算と1e-6の誤差で一致する．}  
+    @Test
+    void softmaxMatchesDefinitionForEachRow() {
+        Tensor input = TestTensors.matrix(new float[][] {{1, 2, 3}, {-0.5f, 0, 2}});
+        ActivationFunctionTest.assertSoftmaxMatches(input, new double[] {1, 2, 3}, new double[] {-0.5, 0, 2});
+    }
+
+    /// {@summary `SOFTMAX`では，ある行の入力を変えても，ほかの行の結果は変わらない．}  
+    @Test
+    void softmaxComputesRowsIndependently() {
+        Tensor output = ActivationFunction.SOFTMAX.apply(TestTensors.matrix(new float[][] {{1, 2, 3}, {0, 1, 0}}));
+        Tensor changed = ActivationFunction.SOFTMAX.apply(TestTensors.matrix(new float[][] {{1, 2, 3}, {50, -7, 9}}));
+
+        // 変えていない1行目の結果を比べる
+        for (int column = 0; column < 3; column++) {
+            Assertions.assertEquals(output.get(0, column), changed.get(0, column));
+        }
+    }
+
+    /// {@summary `SOFTMAX`は，次元数1と次元数3のテンソルでも，最後の次元に並ぶ値の組ごとに計算する．}  
+    @Test
+    void softmaxUsesLastDimension() {
+        ActivationFunctionTest.assertSoftmaxMatches(TestTensors.vector(1, 2, 3), new double[] {1, 2, 3});
+        Tensor input = Tensor.of(new int[] {2, 2, 2}, new float[] {1, 2, 3, 5, -1, 0, 4, 1});
+        ActivationFunctionTest.assertSoftmaxMatches(
+                input, new double[] {1, 2}, new double[] {3, 5}, new double[] {-1, 0}, new double[] {4, 1});
+    }
+
+    /// {@summary `SOFTMAX`の結果は，組のすべての要素に同じ値を足しても変わらない．}  
+    @Test
+    void softmaxIgnoresCommonShift() {
+        Tensor output = ActivationFunction.SOFTMAX.apply(TestTensors.vector(1, 2, 3));
+        Tensor shifted = ActivationFunction.SOFTMAX.apply(TestTensors.vector(101, 102, 103));
+        Assertions.assertArrayEquals(output.toArray(), shifted.toArray());
+    }
+
+    /// {@summary `SOFTMAX`は，指数関数の値が`float`の範囲を超える大きい値でも，例外を投げずに値を求める．}  
+    @Test
+    void softmaxHandlesLargeValues() {
+        // 差が同じ(2, 1, 0)の値と一致する
+        Tensor large = ActivationFunction.SOFTMAX.apply(TestTensors.vector(1000, 999, 998));
+        Tensor small = ActivationFunction.SOFTMAX.apply(TestTensors.vector(2, 1, 0));
+        Assertions.assertArrayEquals(small.toArray(), large.toArray());
+
+        // floatの有限の値の両端
+        float max = Float.MAX_VALUE;
+        TestTensors.assertTensor(
+                new int[] {3, 2},
+                new float[] {1, 0, 0.5f, 0.5f, 0.5f, 0.5f},
+                ActivationFunction.SOFTMAX.apply(TestTensors.matrix(new float[][] {{max, -max}, {max, max}, {-max, -max}})));
+    }
+
+    /// {@summary `SOFTMAX`では，組の最大値より104小さい要素の結果は0に丸められ，103小さい要素の結果は0にならない．}  
+    @Test
+    void softmaxRoundsSmallProbabilitiesToZero() {
+        Assertions.assertTrue(ActivationFunction.SOFTMAX.apply(TestTensors.vector(0, -103)).get(1) > 0);
+        Assertions.assertEquals(0, ActivationFunction.SOFTMAX.apply(TestTensors.vector(0, -104)).get(1));
+    }
+
+    /// {@summary `SOFTMAX`では，負の無限大の要素の結果は0になり，ほかの要素だけで計算した値と一致する．}  
+    @Test
+    void softmaxGivesZeroForNegativeInfinity() {
+        Tensor output = ActivationFunction.SOFTMAX.apply(TestTensors.vector(1, Float.NEGATIVE_INFINITY, 2));
+        Tensor finite = ActivationFunction.SOFTMAX.apply(TestTensors.vector(1, 2));
+        Assertions.assertArrayEquals(new float[] {finite.get(0), 0, finite.get(1)}, output.toArray());
+    }
+
+    /// {@summary `SOFTMAX`の逆伝播では，負の無限大の要素についての勾配は0になり，ほかの要素についての勾配は，その要素だけで計算した値と一致する．}  
+    @Test
+    void softmaxGivesZeroGradientForNegativeInfinity() {
+        Tensor x = TestTensors.vector(1, Float.NEGATIVE_INFINITY, 2).withGradient();
+        Tensor finite = TestTensors.vector(1, 2).withGradient();
+        Tensor loss = ActivationFunction.SOFTMAX.apply(x).multiply(TestTensors.vector(3, 5, -1)).sum();
+        Tensor finiteLoss = ActivationFunction.SOFTMAX.apply(finite).multiply(TestTensors.vector(3, -1)).sum();
+        Tensor finiteGradient = finiteLoss.backward(List.of(finite)).getFirst();
+        Assertions.assertArrayEquals(
+                new float[] {finiteGradient.get(0), 0, finiteGradient.get(1)},
+                loss.backward(List.of(x)).getFirst().toArray(),
+                (float) ActivationFunctionTest.TOLERANCE);
+    }
+
+    /// {@summary `SOFTMAX`は，正の無限大の要素がある組か，すべての要素が負の無限大の組があれば，[ArithmeticException]を投げる．}  
+    @Test
+    void softmaxRejectsUndefinedInfinities() {
+        float infinity = Float.POSITIVE_INFINITY;
+        Tensor positive = TestTensors.matrix(new float[][] {{1, 2}, {infinity, 0}});
+        Tensor negative = TestTensors.matrix(new float[][] {{1, 2}, {-infinity, -infinity}});
+        Assertions.assertThrows(ArithmeticException.class, () -> ActivationFunction.SOFTMAX.apply(positive));
+        Assertions.assertThrows(ArithmeticException.class, () -> ActivationFunction.SOFTMAX.apply(negative));
+    }
+
+    /// {@summary `SOFTMAX`は，最後の次元の長さが0のテンソルに，同じ形状の要素を持たないテンソルを返す．}  
+    @Test
+    void softmaxAcceptsEmptyLastDimension() {
+        TestTensors.assertTensor(
+                new int[] {2, 0}, new float[0], ActivationFunction.SOFTMAX.apply(TestTensors.zeros(2, 0)));
+        TestTensors.assertTensor(
+                new int[] {0}, new float[0], ActivationFunction.SOFTMAX.apply(TestTensors.zeros(0)));
+    }
+
+    /// {@summary `SOFTMAX`は，形状`()`のテンソルに[IllegalArgumentException]を投げる．}  
+    @Test
+    void softmaxRejectsScalar() {
+        Tensor scalar = Tensor.scalar(1);
+        Assertions.assertThrows(IllegalArgumentException.class, () -> ActivationFunction.SOFTMAX.apply(scalar));
+    }
+
+    /// {@summary `SOFTMAX`の入力についての勾配は，定義の式の`double`の計算の中央差分と1e-6の誤差で一致する．}  
+    @Test
+    void softmaxGradientMatchesCentralDifferences() {
+        float[][] inputs = {{0.5f, -1, 2}, {1, 1, -0.5f}};
+        float[][] weights = {{1, -2, 3}, {0.5f, 4, -1}};
+        Tensor x = TestTensors.matrix(inputs).withGradient();
+        Tensor loss = ActivationFunction.SOFTMAX.apply(x).multiply(TestTensors.matrix(weights)).sum();
+        Tensor gradient = loss.backward(List.of(x)).getFirst();
+
+        // 入力の要素を1つずつ変えて，同じ行の重み付き和の変化を求める
+        double step = 1e-4;
+        for (int row = 0; row < inputs.length; row++) {
+            for (int column = 0; column < inputs[row].length; column++) {
+                double[] upper = {inputs[row][0], inputs[row][1], inputs[row][2]};
+                double[] lower = upper.clone();
+                upper[column] += step;
+                lower[column] -= step;
+                double[] upperOutput = ActivationFunctionTest.softmaxDefinition(upper);
+                double[] lowerOutput = ActivationFunctionTest.softmaxDefinition(lower);
+                double difference = 0;
+                for (int i = 0; i < upper.length; i++) {
+                    difference += weights[row][i] * (upperOutput[i] - lowerOutput[i]);
+                }
+                Assertions.assertEquals(
+                        difference / (2 * step), gradient.get(row, column), ActivationFunctionTest.TOLERANCE);
+            }
+        }
+    }
+
     /// {@summary `null`を渡すと，[NullPointerException]を投げる(全定数)．}  
     @Test
     void rejectsNull() {
@@ -236,14 +377,46 @@ class ActivationFunctionTest {
 
     /// {@summary 活性化関数の正解の値を`double`で求める関数を返す．}  
     ///
-    /// @param function 正解の値を求める活性化関数  
+    /// @param function 正解の値を求める活性化関数．[#ELEMENTWISE_FUNCTIONS]のどれか  
     /// @return `function`の定義の式の値を，[Math]の`double`の計算で求める関数  
+    /// @throws IllegalArgumentException `function`が要素ごとに施す関数でない場合  
     static DoubleUnaryOperator definition(ActivationFunction function) {
         return switch (function) {
             case IDENTITY -> x -> x;
             case SIGMOID -> x -> 1 / (1 + Math.exp(-x));
             case TANH -> Math::tanh;
             case RELU -> x -> Math.max(x, 0);
+            case SOFTMAX -> throw new IllegalArgumentException(function + "は要素ごとに施す関数でない");
         };
+    }
+
+    /// {@summary 1組の値のsoftmaxの正解の値を，定義の式の`double`の計算で求める．}  
+    ///
+    /// @param group 1組の値  
+    /// @return 各要素の指数関数の値を，組の全要素の指数関数の値の和で割った値  
+    static double[] softmaxDefinition(double... group) {
+        double sum = Arrays.stream(group).map(Math::exp).sum();
+        return Arrays.stream(group).map(x -> Math.exp(x) / sum).toArray();
+    }
+
+    /// {@summary softmaxの結果の形状が入力と同じで，各組が正解の値と1e-6の誤差で一致することを確かめる．}  
+    ///
+    /// @param input 入力のテンソル  
+    /// @param groups 入力の最後の次元に並ぶ値の組を，行優先の順に並べたもの  
+    private static void assertSoftmaxMatches(Tensor input, double[]... groups) {
+        Tensor output = ActivationFunction.SOFTMAX.apply(input);
+        Assertions.assertArrayEquals(input.shape(), output.shape());
+        float[] outputs = output.toArray();
+
+        // 組ごとに，結果を正解の値と比べる
+        int position = 0;
+        for (double[] group : groups) {
+            for (double expected : ActivationFunctionTest.softmaxDefinition(group)) {
+                Assertions.assertEquals(expected, outputs[position], ActivationFunctionTest.TOLERANCE);
+                position++;
+            }
+        }
+
+        Assertions.assertEquals(outputs.length, position);
     }
 }
