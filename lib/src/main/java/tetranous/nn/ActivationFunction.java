@@ -7,7 +7,7 @@ import tetranous.tensor.Tensor;
 
 /// {@summary 層が重みとバイアスで求めた値を，層の出力に変える活性化関数．}  
 ///
-/// 各定数が1つの活性化関数を表す．関数の値は[#apply(Tensor)]で求める．[#SOFTMAX]以外の関数は，要素ごとに計算する．  
+/// 各定数が1つの活性化関数を表す．関数の値は[#apply(Tensor)]で求める．[#SOFTMAX]以外の関数は，要素ごとに施す．  
 ///
 /// 各関数の定義・値域・微分と，`float`で計算するときの性質は，`docs/concepts/neural-network/activation-function.md`を参照．  
 public enum ActivationFunction {
@@ -46,7 +46,7 @@ public enum ActivationFunction {
         this.function = function;
     }
 
-    /// {@summary 要素ごとの関数と逆伝播の規則を指定して，要素ごとに計算する活性化関数を作る．}  
+    /// {@summary 要素ごとの関数と逆伝播の規則を指定して，要素ごとに施す活性化関数を作る．}  
     ///
     /// @param function 入力の要素から出力の要素を求める関数  
     /// @param backward 入力の要素と出力についての勾配から，入力についての勾配を求める関数  

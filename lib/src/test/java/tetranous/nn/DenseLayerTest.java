@@ -87,7 +87,7 @@ class DenseLayerTest {
         Assertions.assertArrayEquals(expected, output.toArray(), DenseLayerTest.LOGIC_TOLERANCE);
     }
 
-    /// {@summary 出力の`i`列目は，重みの`i`行目とバイアスの`i`番目の要素だけで作った層の出力と厳密に一致する(要素ごとに計算する全部の活性化関数)．}  
+    /// {@summary 出力の`i`列目は，重みの`i`行目とバイアスの`i`番目の要素だけで作った層の出力と厳密に一致する(要素ごとに施す全部の活性化関数)．}  
     @Test
     void eachOutputColumnMatchesSingleNodeLayer() {
         Tensor input = TestTensors.matrix(DenseLayerTest.INPUT);
@@ -108,7 +108,7 @@ class DenseLayerTest {
         }
     }
 
-    /// {@summary 出力は，定義の式を`double`で計算した値と1e-6の誤差で一致する(要素ごとに計算する全部の活性化関数)．}  
+    /// {@summary 出力は，定義の式を`double`で計算した値と1e-6の誤差で一致する(要素ごとに施す全部の活性化関数)．}  
     @Test
     void matchesDefinition() {
         Tensor input = TestTensors.matrix(DenseLayerTest.INPUT);

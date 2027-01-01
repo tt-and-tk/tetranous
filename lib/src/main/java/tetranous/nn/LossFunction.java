@@ -9,7 +9,7 @@ import tetranous.tensor.Tensor;
 ///
 /// 各定数が1つの損失関数を表す．損失は[#apply(Tensor, Tensor)]で求める．  
 ///
-/// 各関数の定義と性質は，`docs/concepts/neural-network/loss-function.md`を参照．  
+/// 各関数の定義・偏導関数・使いどころと，[#CROSS_ENTROPY]を`float`で計算するときの性質は，`docs/concepts/neural-network/loss-function.md`を参照．  
 public enum LossFunction {
 
     /// {@summary 平均二乗誤差．}  
@@ -28,12 +28,12 @@ public enum LossFunction {
 
     /// {@summary 交差エントロピー．}  
     ///
-    /// 出力には各クラスに属する確率を，目的変数の値にはクラスごとの確率を渡す．どちらも最後の次元にクラスを並べる．次元数は1以上の任意の数でよい．  
+    /// 出力には各クラスに属する確率を，目的変数の値にはクラスごとの確率を渡す．どちらも最後の次元にクラスを並べる．次元数は1以上の任意の数でよい．最後の次元より前の要素の数(要素の数を最後の次元の長さで割った値)をデータの数とし，データごとの損失を平均する．  
     ///
     /// 次のことは確かめないので，呼び出し側が満たす．  
     ///
     /// - 出力の要素が0以上1以下である  
-    /// - 目的変数の値が確率になっている  
+    /// - 目的変数の値が，最後の次元に並ぶ組ごとに和が1になる，0以上の確率である  
     ///
     /// 目的変数の値は定数として扱うので，目的変数の値についての勾配は0になる．  
     ///
@@ -41,7 +41,7 @@ public enum LossFunction {
     ///
     /// - 形状が`()`の場合は，[IllegalArgumentException]  
     /// - 目的変数の値が正のクラスの出力が負の場合は，[ArithmeticException]  
-    /// - 目的変数の値が正のクラスの出力が0か，0に近すぎる場合は，損失から[ActivationFunction#SOFTMAX]の入力まで逆伝播するときに，[ArithmeticException]  
+    /// - 目的変数の値が正のクラスの出力が0の場合と，出力についての勾配が`float`の範囲を超えるほど0に近い場合は，損失から[ActivationFunction#SOFTMAX]の入力まで逆伝播するときに，[ArithmeticException]  
     CROSS_ENTROPY(LossFunction::crossEntropy);
 
     /// {@summary 出力と目的変数の値から損失を求める本体．}  

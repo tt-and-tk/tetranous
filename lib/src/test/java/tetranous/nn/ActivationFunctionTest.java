@@ -12,7 +12,7 @@ import tetranous.tensor.Tensor;
 /// {@summary [ActivationFunction]のテスト．}  
 class ActivationFunctionTest {
 
-    /// {@summary 要素ごとに計算する活性化関数の一覧．[#definition(ActivationFunction)]で正解の値を求められる．}  
+    /// {@summary 要素ごとに施す活性化関数の一覧．[#definition(ActivationFunction)]で正解の値を求められる．}  
     static final List<ActivationFunction> ELEMENTWISE_FUNCTIONS = List.of(
             ActivationFunction.IDENTITY, ActivationFunction.SIGMOID, ActivationFunction.TANH, ActivationFunction.RELU);
 
@@ -70,7 +70,7 @@ class ActivationFunctionTest {
         Assertions.assertArrayEquals(new float[] {0, 0}, output.toArray());
     }
 
-    /// {@summary 次元数2のテンソルに施すと，形状が保たれ，要素ごとに計算される(要素ごとに計算する全定数)．}  
+    /// {@summary 次元数2のテンソルに施すと，形状が保たれ，要素ごとに計算される(要素ごとに施す全定数)．}  
     @Test
     void appliesElementwiseToMatrix() {
         Tensor input = Tensor.of(new int[] {2, 3}, new float[] {-2, -1, 0, 1, 2, 3});
@@ -379,14 +379,14 @@ class ActivationFunctionTest {
     ///
     /// @param function 正解の値を求める活性化関数．[#ELEMENTWISE_FUNCTIONS]のどれか  
     /// @return `function`の定義の式の値を，[Math]の`double`の計算で求める関数  
-    /// @throws IllegalArgumentException `function`が要素ごとに計算する関数でない場合  
+    /// @throws IllegalArgumentException `function`が要素ごとに施す関数でない場合  
     static DoubleUnaryOperator definition(ActivationFunction function) {
         return switch (function) {
             case IDENTITY -> x -> x;
             case SIGMOID -> x -> 1 / (1 + Math.exp(-x));
             case TANH -> Math::tanh;
             case RELU -> x -> Math.max(x, 0);
-            case SOFTMAX -> throw new IllegalArgumentException(function + "は要素ごとに計算する関数でない");
+            case SOFTMAX -> throw new IllegalArgumentException(function + "は要素ごとに施す関数でない");
         };
     }
 

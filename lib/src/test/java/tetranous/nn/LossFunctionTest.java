@@ -194,7 +194,7 @@ class LossFunctionTest {
         Assertions.assertTrue(loss.get() > 0);
     }
 
-    /// {@summary `CROSS_ENTROPY`は，目的変数の値がone-hotベクトルなら，当てはまるクラスの出力の対数の符号を反転した値を，データの数で平均する．}  
+    /// {@summary `CROSS_ENTROPY`は，目的変数の値がone-hotベクトルなら，正解のクラスの出力の対数の符号を反転した値を，データの数で平均する．}  
     @Test
     void crossEntropyAveragesOverData() {
         Tensor output = TestTensors.matrix(new float[][] {{0.5f, 0.25f, 0.25f}, {0.5f, 0.125f, 0.375f}});
@@ -224,7 +224,7 @@ class LossFunctionTest {
                 Tensor.of(new int[] {2, 2, 2}, new float[] {0, 1, 1, 0, 0.7f, 0.3f, 0, 1}));
     }
 
-    /// {@summary `CROSS_ENTROPY`は，当てはまるクラスの出力がすべて1なら，符号が正の0になる．}  
+    /// {@summary `CROSS_ENTROPY`は，正解のクラスの出力がすべて1なら，符号が正の0になる．}  
     @Test
     void crossEntropyIsPositiveZeroForPerfectOutput() {
         Tensor output = TestTensors.matrix(new float[][] {{1, 0}, {0, 1}});
@@ -308,7 +308,7 @@ class LossFunctionTest {
         }
     }
 
-    /// {@summary 当てはまるクラスのsoftmaxの入力がほかのクラスより120大きいと，交差エントロピーは0になり，softmaxの入力についての勾配も0になる．}  
+    /// {@summary 正解のクラスのsoftmaxの入力がほかのクラスより120大きいと，交差エントロピーは0になり，softmaxの入力についての勾配も0になる．}  
     @Test
     void crossEntropyOfSoftmaxHasZeroGradientForPerfectOutput() {
         Tensor input = TestTensors.vector(120, 0).withGradient();
@@ -321,7 +321,7 @@ class LossFunctionTest {
                 (float) LossFunctionTest.TOLERANCE);
     }
 
-    /// {@summary 当てはまるクラスのsoftmaxの入力が最大値より120小さいと，交差エントロピーは正の無限大になり，softmaxの入力までの逆伝播で[ArithmeticException]を投げる．}  
+    /// {@summary 正解のクラスのsoftmaxの入力が最大値より120小さいと，交差エントロピーは正の無限大になり，softmaxの入力までの逆伝播で[ArithmeticException]を投げる．}  
     @Test
     void crossEntropyOfSoftmaxRejectsBackwardFromInfiniteLoss() {
         Tensor input = TestTensors.vector(120, 0).withGradient();
@@ -331,7 +331,27 @@ class LossFunctionTest {
         Assertions.assertThrows(ArithmeticException.class, () -> loss.backward(List.of(input)));
     }
 
-    /// {@summary 当てはまるクラスのsoftmaxの入力が最大値より95小さいと，損失は有限でも，データが1件なら逆伝播で[ArithmeticException]を投げ，1000件なら勾配を求められる．}  
+    /// {@summary データが1件のとき，正解のクラスのsoftmaxの入力が最大値より88小さければ勾配を求められ，89小さければ，損失は有限でも逆伝播で[ArithmeticException]を投げる．}  
+    @Test
+    void crossEntropyOfSoftmaxRejectsBackwardBeyondGradientRange() {
+        Tensor target = TestTensors.vector(0, 1);
+
+        // 出力についての勾配が`float`の範囲に収まる場合
+        Tensor inside = TestTensors.vector(88, 0).withGradient();
+        Tensor insideLoss = LossFunction.CROSS_ENTROPY.apply(ActivationFunction.SOFTMAX.apply(inside), target);
+        Assertions.assertArrayEquals(
+                new float[] {1, -1},
+                insideLoss.backward(List.of(inside)).getFirst().toArray(),
+                (float) LossFunctionTest.TOLERANCE);
+
+        // 出力についての勾配が`float`の範囲を超える場合
+        Tensor outside = TestTensors.vector(89, 0).withGradient();
+        Tensor outsideLoss = LossFunction.CROSS_ENTROPY.apply(ActivationFunction.SOFTMAX.apply(outside), target);
+        Assertions.assertEquals(89, outsideLoss.get(), 1e-2f);
+        Assertions.assertThrows(ArithmeticException.class, () -> outsideLoss.backward(List.of(outside)));
+    }
+
+    /// {@summary 正解のクラスのsoftmaxの入力が最大値より95小さいと，損失は有限でも，データが1件なら逆伝播で[ArithmeticException]を投げ，1000件なら勾配を求められる．}  
     @Test
     void crossEntropyOfSoftmaxBackwardDependsOnDataCount() {
         // データが1件の場合
