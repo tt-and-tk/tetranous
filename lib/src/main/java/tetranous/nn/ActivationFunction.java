@@ -56,8 +56,8 @@ public enum ActivationFunction {
     /// @param input 入力のテンソル  
     /// @return 活性化関数を施した，入力と同じ形状のテンソル  
     /// @throws NullPointerException `input`が`null`の場合  
-    /// @throws IllegalArgumentException `input`の次元数を活性化関数が扱えない場合  
-    /// @throws ArithmeticException 関数の値が定まらない場合  
+    /// @throws IllegalArgumentException [#SOFTMAX]で，`input`の形状が`()`の場合  
+    /// @throws ArithmeticException [#SOFTMAX]で，正の無限大の要素がある組か，すべての要素が負の無限大の組がある場合  
     public Tensor apply(Tensor input) {
         // 入力を検査し，関数の値を求める
         Objects.requireNonNull(input, "input");

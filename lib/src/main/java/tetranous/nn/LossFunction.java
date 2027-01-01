@@ -56,8 +56,8 @@ public enum LossFunction {
     /// @param target 目的変数の値．形状が`output`と同じであること  
     /// @return 損失を要素に持つ，形状`()`のテンソル  
     /// @throws NullPointerException `output`か`target`が`null`の場合  
-    /// @throws IllegalArgumentException `output`と`target`の形状が違う場合，要素が無い場合，次元数を損失関数が扱えない場合  
-    /// @throws ArithmeticException 損失が定まらない場合．[#MEAN_SQUARED_ERROR]での条件は，その定数の説明を参照  
+    /// @throws IllegalArgumentException `output`と`target`の形状が違う場合，要素が無い場合．[#CROSS_ENTROPY]では，形状が`()`の場合も含む  
+    /// @throws ArithmeticException [#MEAN_SQUARED_ERROR]では，同じ位置の要素が，同じ符号の無限大である場合．[#CROSS_ENTROPY]では，目的変数の値が正のクラスの出力が負の場合  
     public Tensor apply(Tensor output, Tensor target) {
         // 引数を検査し，損失を求める
         Objects.requireNonNull(output, "output");
