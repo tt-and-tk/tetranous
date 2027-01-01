@@ -28,12 +28,7 @@ public enum ActivationFunction {
 
     /// {@summary softmax．}  
     ///
-    /// 最後の次元に並ぶ値を1組とし，組ごとに計算する．形状`(n, m)`のミニバッチでは，行(1件のデータ)ごとに計算する．  
-    ///
-    /// 次の場合は，例外が投げられる．  
-    ///
-    /// - 入力の形状が`()`の場合は，[IllegalArgumentException]  
-    /// - 正の無限大の要素がある組か，すべての要素が負の無限大の組がある場合は，[ArithmeticException]  
+    /// 最後の次元に並ぶ値を1組とし，組ごとに計算する．次元数は1以上の任意の数でよい．形状`(n, m)`のミニバッチでは，行(1件のデータ)ごとに計算する．  
     SOFTMAX(ActivationFunction::softmax);
 
     /// {@summary 入力のテンソルから，同じ形状の出力のテンソルを求める本体．}  
@@ -61,8 +56,8 @@ public enum ActivationFunction {
     /// @param input 入力のテンソル  
     /// @return 活性化関数を施した，入力と同じ形状のテンソル  
     /// @throws NullPointerException `input`が`null`の場合  
-    /// @throws IllegalArgumentException `input`の形状では計算できない場合．条件は，各定数の説明を参照  
-    /// @throws ArithmeticException 関数の値が定まらない場合．条件は，各定数の説明を参照  
+    /// @throws IllegalArgumentException `input`の次元数を活性化関数が扱えない場合  
+    /// @throws ArithmeticException 関数の値が定まらない場合  
     public Tensor apply(Tensor input) {
         // 入力を検査し，関数の値を求める
         Objects.requireNonNull(input, "input");

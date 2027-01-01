@@ -48,6 +48,6 @@ jobs:
           # 番号ごとに数として比べ，mainのバージョンより大きくなければ失敗させる
           larger_version=$(printf '%s\n' "$main_version" "$merged_version" | sort -V | tail -n 1)
           if [[ $merged_version == "$main_version" || $merged_version != "$larger_version" ]]; then
-            echo "::error::lib/src/main/に違いがあるのに，バージョンがmainより大きくない(main: $main_version，PRを取り込んだ結果: $merged_version)．最新のmainを取り込み，gradle.propertiesのversionをmainのバージョンから上げる．上げる番号はdocs/conventions.mdの「バージョン」の節で決める"
+            echo "::error::lib/src/main/に違いがあるのに，バージョンがmainより大きくない(main: $main_version，PRを取り込んだ結果: $merged_version)．gradle.propertiesのversionをmainのバージョンから上げる．上げる番号はdocs/conventions.mdの「バージョン」の節で決める"
             exit 1
           fi

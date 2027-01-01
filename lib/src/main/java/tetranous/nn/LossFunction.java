@@ -9,7 +9,7 @@ import tetranous.tensor.Tensor;
 ///
 /// 各定数が1つの損失関数を表す．損失は[#apply(Tensor, Tensor)]で求める．  
 ///
-/// 各関数の定義・偏導関数・使いどころと，[#CROSS_ENTROPY]を`float`で計算するときの性質は，`docs/concepts/neural-network/loss-function.md`を参照．  
+/// 各関数の定義と性質は，`docs/concepts/neural-network/loss-function.md`を参照．  
 public enum LossFunction {
 
     /// {@summary 平均二乗誤差．}  
@@ -36,12 +36,6 @@ public enum LossFunction {
     /// - 目的変数の値が，最後の次元に並ぶ組ごとに和が1になる，0以上の確率である  
     ///
     /// 目的変数の値は定数として扱うので，目的変数の値についての勾配は0になる．  
-    ///
-    /// 次の場合は，例外が投げられる．  
-    ///
-    /// - 形状が`()`の場合は，[IllegalArgumentException]  
-    /// - 目的変数の値が正のクラスの出力が負の場合は，[ArithmeticException]  
-    /// - 目的変数の値が正のクラスの出力が0の場合と，出力についての勾配が`float`の範囲を超えるほど0に近い場合は，損失から[ActivationFunction#SOFTMAX]の入力まで逆伝播するときに，[ArithmeticException]  
     CROSS_ENTROPY(LossFunction::crossEntropy);
 
     /// {@summary 出力と目的変数の値から損失を求める本体．}  
@@ -62,8 +56,8 @@ public enum LossFunction {
     /// @param target 目的変数の値．形状が`output`と同じであること  
     /// @return 損失を要素に持つ，形状`()`のテンソル  
     /// @throws NullPointerException `output`か`target`が`null`の場合  
-    /// @throws IllegalArgumentException `output`と`target`の形状が違う場合，要素が無い場合，損失関数が扱えない次元数の場合  
-    /// @throws ArithmeticException 損失が定まらない場合．条件は，各定数の説明を参照  
+    /// @throws IllegalArgumentException `output`と`target`の形状が違う場合，要素が無い場合，次元数を損失関数が扱えない場合  
+    /// @throws ArithmeticException 損失が定まらない場合．[#MEAN_SQUARED_ERROR]での条件は，その定数の説明を参照  
     public Tensor apply(Tensor output, Tensor target) {
         // 引数を検査し，損失を求める
         Objects.requireNonNull(output, "output");
