@@ -1,0 +1,52 @@
+name: バージョンの確認
+
+# マージの条件にするチェックなので，文書だけのPRでも結果が出るように，pathsとpaths-ignoreでファイルを絞らない
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    name: バージョンの確認
+    runs-on: ubuntu-latest
+    steps:
+      # mainにPRを取り込んだマージコミットと，その親を取り出す．第1の親がmainである
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: mainのバージョンと比べる
+        run: |
+          # ライブラリのmainのコードに違いが無ければ，バージョンを比べずに成功で終える
+          if git diff --quiet HEAD^1 HEAD -- lib/src/main; then
+            echo "lib/src/main/に違いが無いので，バージョンを上げる必要は無い"
+            exit 0
+          fi
+
+          # mainと，PRを取り込んだ結果のバージョンを読み取る
+          main_version=$(git show HEAD^1:gradle.properties | sed -n 's/^version=//p')
+          merged_version=$(git show HEAD:gradle.properties | sed -n 's/^version=//p')
+          echo "mainのバージョン: $main_version"
+          echo "PRを取り込んだ結果のバージョン: $merged_version"
+
+          # どちらかのバージョンが3つの番号の形で読み取れなければ失敗させる
+          pattern='^[0-9]+\.[0-9]+\.[0-9]+$'
+          if ! [[ $main_version =~ $pattern && $merged_version =~ $pattern ]]; then
+            echo "::error::バージョンを読み取れない(main: '$main_version'，PRを取り込んだ結果: '$merged_version')．gradle.propertiesのversionを，0.2.0のような3つの番号で書く"
+            exit 1
+          fi
+
+          # 番号ごとに数として比べ，mainのバージョンより大きくなければ失敗させる
+          larger_version=$(printf '%s\n' "$main_version" "$merged_version" | sort -V | tail -n 1)
+          if [[ $merged_version == "$main_version" || $merged_version != "$larger_version" ]]; then
+            echo "::error::lib/src/main/に違いがあるのに，バージョンがmainより大きくない(main: $main_version，PRを取り込んだ結果: $merged_version)．最新のmainを取り込み，gradle.propertiesのversionをmainのバージョンから上げる．上げる番号はdocs/conventions.mdの「バージョン」の節で決める"
+            exit 1
+          fi
