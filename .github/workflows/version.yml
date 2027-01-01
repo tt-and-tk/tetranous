@@ -25,7 +25,7 @@ jobs:
 
       - name: mainのバージョンと比べる
         run: |
-          # ライブラリのmainのコードに違いが無ければ，バージョンを比べずに成功で終える
+          # lib/src/main/に違いが無ければ，バージョンを比べずに成功で終える
           if git diff --quiet HEAD^1 HEAD -- lib/src/main; then
             echo "lib/src/main/に違いが無いので，バージョンを上げる必要は無い"
             exit 0
@@ -37,10 +37,11 @@ jobs:
           echo "mainのバージョン: $main_version"
           echo "PRを取り込んだ結果のバージョン: $merged_version"
 
-          # どちらかのバージョンが3つの番号の形で読み取れなければ失敗させる
-          pattern='^[0-9]+\.[0-9]+\.[0-9]+$'
+          # どちらかのバージョンが，先頭に余分な0の無い3つの番号で書かれていなければ失敗させる
+          number='(0|[1-9][0-9]*)'
+          pattern="^$number\.$number\.$number\$"
           if ! [[ $main_version =~ $pattern && $merged_version =~ $pattern ]]; then
-            echo "::error::バージョンを読み取れない(main: '$main_version'，PRを取り込んだ結果: '$merged_version')．gradle.propertiesのversionを，0.2.0のような3つの番号で書く"
+            echo "::error::バージョンを読み取れない(main: '$main_version'，PRを取り込んだ結果: '$merged_version')．gradle.propertiesのversionを，0.2.0のように，先頭に余分な0の無い3つの番号で書く"
             exit 1
           fi
 
