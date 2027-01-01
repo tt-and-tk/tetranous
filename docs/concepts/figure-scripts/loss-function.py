@@ -11,7 +11,7 @@ from figure_output import save
 # 点で示す差
 MARKED_DIFFERENCES = (1.0, 2.0)
 
-# 点で示す，当てはまるクラスの出力
+# 点で示す，正解のクラスの出力
 MARKED_OUTPUTS = (0.1, 0.5)
 
 
@@ -43,7 +43,7 @@ def draw_squared_error():
 
 
 def draw_cross_entropy():
-    """当てはまるクラスの出力と，1件のデータの交差エントロピーの関係のグラフを描いて書き出す．"""
+    """正解のクラスの出力と，1件のデータの交差エントロピーの関係のグラフを描いて書き出す．"""
     figure, axes = plt.subplots(figsize=(4.0, 3.5))
 
     # 出力の対数の符号を反転した値のグラフ

@@ -28,9 +28,7 @@ public enum LossFunction {
 
     /// {@summary 交差エントロピー．}  
     ///
-    /// 出力は各クラスに属する確率，目的変数の値はクラスごとの確率であり，どちらも最後の次元にクラスを並べる．クラスが1つに決まっているデータの目的変数の値は，そのクラスの要素を1，ほかの要素を0にする(one-hotベクトル)．  
-    ///
-    /// 1件のデータの損失は，クラスごとの`-(目的変数の値) * log(出力)`の和である．全体の損失は，データごとの損失の平均である．データの数は，要素の数を最後の次元の長さで割った値である．  
+    /// 出力には各クラスに属する確率を，目的変数の値にはクラスごとの確率を渡す．どちらも最後の次元にクラスを並べる．次元数は1以上の任意の数でよい．  
     ///
     /// 次のことは確かめないので，呼び出し側が満たす．  
     ///
@@ -39,15 +37,11 @@ public enum LossFunction {
     ///
     /// 目的変数の値は定数として扱うので，目的変数の値についての勾配は0になる．  
     ///
-    /// 出力が0か負の場合の結果は，次のとおりである．  
+    /// 次の場合は，例外が投げられる．  
     ///
-    /// - 目的変数の値が0のクラスの出力は，0でも損失に影響せず，その出力についての勾配は0になる  
-    /// - 目的変数の値が正のクラスの出力が0なら，損失は正の無限大になる．この損失から[ActivationFunction#SOFTMAX]の入力まで逆伝播すると，[ArithmeticException]が投げられる  
-    /// - 目的変数の値が正のクラスの出力が負なら，[ArithmeticException]が投げられる  
-    ///
-    /// 目的変数の値が正のクラスの出力が0でなくても，0に近すぎると，出力についての勾配が`float`の範囲を超え，[ActivationFunction#SOFTMAX]の入力までの逆伝播で[ArithmeticException]が投げられる．データが1件なら，そのクラスの[ActivationFunction#SOFTMAX]の入力が，組の最大値より約88以上小さいときに投げられうる．データの数が多いほど，この例外が投げられ始める差は大きくなり，出力が0に丸められる差(約104)に近づく．  
-    ///
-    /// 形状`()`のテンソルには，[IllegalArgumentException]が投げられる．  
+    /// - 形状が`()`の場合は，[IllegalArgumentException]  
+    /// - 目的変数の値が正のクラスの出力が負の場合は，[ArithmeticException]  
+    /// - 目的変数の値が正のクラスの出力が0か，0に近すぎる場合は，損失から[ActivationFunction#SOFTMAX]の入力まで逆伝播するときに，[ArithmeticException]  
     CROSS_ENTROPY(LossFunction::crossEntropy);
 
     /// {@summary 出力と目的変数の値から損失を求める本体．}  
@@ -112,7 +106,7 @@ public enum LossFunction {
                     "形状" + Arrays.toString(shape) + "のテンソルの交差エントロピーは求められない");
         }
 
-        // 目的変数の値が0の要素では，0と負の無限大の積が生じないように，出力の代わりに1を使って対数を0にする
+        // 目的変数の値が0のクラスで出力も0だと，0 * log(0)が0と負の無限大の積になり，NaNになる．目的変数の値が0のクラスの出力を1に置き換え，0 * log(1) = 0にする
         Tensor constantTarget = target.detach();
         Tensor used = constantTarget.map(t -> t == 0 ? 0 : 1, (t, gradient) -> 0);
         Tensor unused = constantTarget.map(t -> t == 0 ? 1 : 0, (t, gradient) -> 0);

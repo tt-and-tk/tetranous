@@ -7,7 +7,7 @@ import tetranous.tensor.Tensor;
 
 /// {@summary 層が重みとバイアスで求めた値を，層の出力に変える活性化関数．}  
 ///
-/// 各定数が1つの活性化関数を表す．関数の値は[#apply(Tensor)]で求める．[#SOFTMAX]は，最後の次元に並ぶ値を1組とし，組ごとに計算する．ほかの関数は要素ごとに計算する．  
+/// 各定数が1つの活性化関数を表す．関数の値は[#apply(Tensor)]で求める．[#SOFTMAX]以外の関数は，要素ごとに計算する．  
 ///
 /// 各関数の定義・値域・微分と，`float`で計算するときの性質は，`docs/concepts/neural-network/activation-function.md`を参照．  
 public enum ActivationFunction {
@@ -28,13 +28,12 @@ public enum ActivationFunction {
 
     /// {@summary softmax．}  
     ///
-    /// 結果の各要素は0以上1以下で，組ごとの和は丸めの誤差を除いて1である．形状`(n, m)`のミニバッチでは，行(1件のデータ)ごとに計算する．  
+    /// 最後の次元に並ぶ値を1組とし，組ごとに計算する．形状`(n, m)`のミニバッチでは，行(1件のデータ)ごとに計算する．  
     ///
-    /// 有限の入力なら，絶対値がどれだけ大きくても値が求まる．組の最大値より約104以上小さい要素の結果は，`float`で0に丸められる．  
+    /// 次の場合は，例外が投げられる．  
     ///
-    /// 負の無限大の要素の結果は0である．正の無限大の要素がある組か，すべての要素が負の無限大の組があれば，[ArithmeticException]が投げられる．  
-    ///
-    /// 形状`()`のテンソルには，[IllegalArgumentException]が投げられる．  
+    /// - 入力の形状が`()`の場合は，[IllegalArgumentException]  
+    /// - 正の無限大の要素がある組か，すべての要素が負の無限大の組がある場合は，[ArithmeticException]  
     SOFTMAX(ActivationFunction::softmax);
 
     /// {@summary 入力のテンソルから，同じ形状の出力のテンソルを求める本体．}  
