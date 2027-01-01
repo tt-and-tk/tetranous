@@ -107,11 +107,11 @@ claude -p --model <モデル> --allowedTools "Bash(gh api repos/tt-and-tk/tetran
 
 1. 「実装役に修正させる」を行う  
 1. 「コミットしてpushする」を行う  
-1. PRを作る．「ビルドとテストの対象のファイルを含むかの確認」を行い，ブランチの変更がビルドとテストの対象のファイルを含むならdraftにし，含まないならdraftにしない．本文には，`Closes tt-and-tk/tetranous#<番号>`と，仕様書の全文と，変更内容を書く．PRの本文を書き直すときも，`Closes`の行は残す．このissueに親issueがある場合は，1つ目のコマンドで親issueのsub-issueを調べる．このissueのほかに閉じていないsub-issueが無ければ，ユーザーに確かめたうえで，親issueの`Closes`も書く．PRは，2つ目のコマンドで作る  
+1. PRをdraftで作る．本文には，`Closes tt-and-tk/tetranous#<番号>`と，仕様書の全文と，変更内容を書く．PRの本文を書き直すときも，`Closes`の行は残す．このissueに親issueがある場合は，1つ目のコマンドで親issueのsub-issueを調べる．このissueのほかに閉じていないsub-issueが無ければ，ユーザーに確かめたうえで，親issueの`Closes`も書く．PRは，2つ目のコマンドで作る  
 
    ```
    gh api --paginate repos/tt-and-tk/tetranous/issues/<親issueの番号>/sub_issues --jq '.[] | {number, title, state}'
-   gh api repos/tt-and-tk/tetranous/pulls -F title=@"<スクラッチパッド>/pr-title.txt" -f head=<ブランチ名> -f base=main -F body=@"<スクラッチパッド>/pr-body.md" -F draft=<true/false> --jq .html_url
+   gh api repos/tt-and-tk/tetranous/pulls -F title=@"<スクラッチパッド>/pr-title.txt" -f head=<ブランチ名> -f base=main -F body=@"<スクラッチパッド>/pr-body.md" -F draft=true --jq .html_url
    ```
 
 1. 「PRの監視」を始める  
@@ -128,27 +128,17 @@ claude -p --model <モデル> --allowedTools "Bash(gh api repos/tt-and-tk/tetran
    gh api -X PATCH repos/tt-and-tk/tetranous/pulls/<PR番号> -F body=@"<スクラッチパッド>/pr-body.md" --jq .html_url
    ```
 
-1. CIの結果を確かめる．対象は，`docs/environment.md`の「CI」の節にある「ビルドとテスト」と「バージョンの確認」の2つのワークフローである．「ビルドとテストの対象のファイルを含むかの確認」を行い，ブランチの変更がビルドとテストの対象のファイルを含まないなら，「バージョンの確認」の結果だけを確かめる．結果は，次のコマンドで調べる．1つ目は「ビルドとテスト」，2つ目は「バージョンの確認」の，ブランチで最後に起動した実行を表示する．3つ目は，HEADのコミットのハッシュを表示する  
+1. ブランチで動いたすべてのワークフローについて，最新の実行の結果を次のコマンドで調べる  
 
    ```
-   gh api "repos/tt-and-tk/tetranous/actions/workflows/build.yml/runs?branch=<ブランチ名>&per_page=1" --jq '.workflow_runs[] | {status, conclusion}'
-   gh api "repos/tt-and-tk/tetranous/actions/workflows/version.yml/runs?branch=<ブランチ名>&per_page=1" --jq '.workflow_runs[] | {head_sha, status, conclusion}'
-   git rev-parse HEAD
+   gh api "repos/tt-and-tk/tetranous/actions/runs?branch=<ブランチ名>&per_page=100" --jq '.workflow_runs | group_by(.workflow_id) | map(max_by(.created_at)) | .[] | {name, status, conclusion}'
    ```
-
-   「バージョンの確認」は，`head_sha`がHEADのコミットのハッシュと一致する実行だけを結果とする．一致する実行が無い場合は，PRがmainと競合しているかを次のコマンドで調べる．競合している間は，「バージョンの確認」が実行されないからである．  
-
-   ```
-   gh api repos/tt-and-tk/tetranous/pulls/<PR番号> --jq .mergeable
-   ```
-
-   `false`なら競合しているので，結果を待たずにユーザーに伝えて，どうするかを相談する．ほかの値なら，「バージョンの確認」を実行中として扱う．  
 
    結果に応じて，次のように進める．  
 
-    - すべて成功している: 次へ進む  
-    - 失敗しているものがある: 「CIの失敗への対応」を行ってから，確かめ直す  
+    - 1つでも失敗している: 「CIの失敗への対応」を行ってから，確かめ直す  
     - 失敗しているものが無く，実行中のものがある: 「PRの監視」でCIのイベントが届くのを待ってから，確かめ直す  
+    - すべて成功している: 次へ進む  
 
 1. PRがdraftの場合は，draftを解除する．クラウドのセッションでは1つ目の，それ以外では2つ目のコマンドを使う  
 
@@ -192,7 +182,7 @@ gh api --paginate repos/tt-and-tk/tetranous/issues/<PR番号>/comments --jq '.[]
 gh api --paginate repos/tt-and-tk/tetranous/pulls/<PR番号>/reviews --jq '.[] | select(.body != "") | {id, body}'
 ```
 
-1. 質問や相談のコメントには，直す前にチャットで答え，ユーザーと方針を決める  
+1. 質問や相談のコメントには，直す前にチャットで答え，ユーザーと方針を決める．質問への答えはチャットと返信に書く．文書には，その質問を知らない読み手にも必要な内容だけを書く  
 1. 修正を求める指摘でも，意図があって今の記述にしている場合は，直さずにその意図をチャットで答え，ユーザーと方針を決める  
 1. ユーザーと合意したことは，作業ツリーの修正が要らない場合も「仕様書と詳細設計の概要の更新」に従って反映する  
 1. 直す指摘(手順1と手順2でユーザーと方針を決めた結果，直すことになったものを含む)がある場合は，次の順に進める  
@@ -257,7 +247,7 @@ gh api --paginate repos/tt-and-tk/tetranous/pulls/<PR番号>/reviews --jq '.[] |
 1. `git pull`で，リモートのブランチの変更(GitHubの画面でmainを取り込んだコミットなど)を手元に取り込む  
 1. 失敗したジョブのログを読み，原因を突き止める  
 1. 原因に応じて，次のように対応する  
-    - このPRの変更の誤りが原因(「バージョンの確認」で，バージョンがmainのバージョンより大きくない場合を含む): 失敗したジョブのログと，突き止めた原因の箇所を渡して，「実装役に修正させる」を行う．その後，「コミットしてpushする」を行う  
+    - このPRを直せば成功する(ほかのPRが先にマージされた影響で失敗した場合を含む): 失敗したジョブのログと，突き止めた原因の箇所を渡して，「実装役に修正させる」を行う．その後，「コミットしてpushする」を行う  
     - このPRで決めた仕様と，既存のテストや仕様が食い違うことが原因: ユーザーに伝えて，どちらに合わせるかを相談する  
     - このPRの変更が原因でない(origin/mainの内容を手元でビルドしても同じように失敗するなど): ユーザーに伝えて，どうするかを相談する  
 1. 修正をpushした場合は，「自動レビュー」を行う  
@@ -352,16 +342,6 @@ CIを成功させるために，ユーザーの承認なく仕様を変えては
    git push -u origin HEAD
    ```
 
-### ビルドとテストの対象のファイルを含むかの確認
-
-ブランチの変更とは，ブランチがmainから分かれたコミットからHEADまでの変更をいう．  
-
-次のコマンドで，ブランチの変更に含まれるファイルを調べる．`.github/workflows/build.yml`の`paths-ignore`のどのパターンにも当てはまらないファイルがあれば，ブランチの変更はビルドとテストの対象のファイルを含む．  
-
-```
-git diff --name-only --no-renames origin/main...HEAD
-```
-
 ## ユーザーへの質問
 
 手順4.1で修正後の仕様を決めた後に，答えが修正後の仕様や修正方針にかかわる質問をユーザーにするときは，質問の前に，その時点の仕様の概要を示す．ここでの質問には，ユーザーに選ばせること・尋ねること・相談すること・承認を得ること・確かめることを含む．  
@@ -380,12 +360,7 @@ git diff --name-only --no-renames origin/main...HEAD
 
 ## 自動レビュー
 
-このissueの変更をpushしたら，`claude -p`で自動レビューを行う．一続きの修正を複数のコミットでpushするときは，すべてpushした後に1回だけ行う．  
-
-次の修正には，自動レビューを行わない．  
-
-- 自動レビューの指摘に対応した修正  
-- バージョンを上げ直すだけの修正  
+このissueの変更をpushしたら，`claude -p`で自動レビューを行う．一続きの修正を複数のコミットでpushするときは，すべてpushした後に1回だけ行う．自動レビューの指摘に対応した修正には，自動レビューを行わない．  
 
 ### 基準のコミット
 
