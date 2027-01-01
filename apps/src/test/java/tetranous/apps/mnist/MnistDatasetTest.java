@@ -7,7 +7,9 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -71,15 +73,17 @@ class MnistDatasetTest {
     ///
     /// @param temporaryDirectory 保存先のディレクトリを置く一時ディレクトリ  
     /// @throws IOException HTTPサーバーを動かせない場合  
+    /// @throws URISyntaxException HTTPサーバーのアドレスからURIを作れない場合  
     @BeforeEach
-    void startServer(@TempDir Path temporaryDirectory) throws IOException {
+    void startServer(@TempDir Path temporaryDirectory) throws IOException, URISyntaxException {
         this.directory = temporaryDirectory.resolve("cache").resolve("mnist");
         this.server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         this.server.createContext("/", this::respond);
         this.server.start();
 
         // パスの違いで2つの配布元を区別する
-        URI root = URI.create("http://localhost:" + this.server.getAddress().getPort());
+        InetSocketAddress address = this.server.getAddress();
+        URI root = MnistDatasetTest.rootUri(address.getAddress(), address.getPort());
         this.sources = List.of(root.resolve("/first/"), root.resolve("/second/"));
     }
 
@@ -96,10 +100,10 @@ class MnistDatasetTest {
     @Test
     void convertsPixelsAndLabels() throws IOException, InterruptedException {
         this.save(MnistDatasetTest.IMAGE_FILE, MnistDatasetTest.imageFile());
-        this.save(MnistDatasetTest.LABEL_FILE, MnistDatasetTest.labelFile());
+        this.save(MnistDatasetTest.LABEL_FILE, MnistDatasetTest.labelFile(9, 0));
         MnistDataset dataset = this.load();
 
-        // 1枚目は0から255までの繰り返し，2枚目はその逆順である
+        // 画素は，1枚目では0から255まで，2枚目では255から0までを繰り返す
         Assertions.assertArrayEquals(new int[] {2, MnistDatasetTest.PIXEL_COUNT}, dataset.inputs().shape());
         for (int i = 0; i < MnistDatasetTest.PIXEL_COUNT; i++) {
             Assertions.assertEquals(i % 256 / 255f, dataset.inputs().get(0, i));
@@ -120,7 +124,7 @@ class MnistDatasetTest {
     @Test
     void usesSavedFilesWithoutRequest() throws IOException, InterruptedException {
         this.save(MnistDatasetTest.IMAGE_FILE, MnistDatasetTest.imageFile());
-        this.save(MnistDatasetTest.LABEL_FILE, MnistDatasetTest.labelFile());
+        this.save(MnistDatasetTest.LABEL_FILE, MnistDatasetTest.labelFile(9, 0));
         this.load();
         Assertions.assertEquals(List.of(), this.requests);
     }
@@ -132,7 +136,7 @@ class MnistDatasetTest {
     @Test
     void savesDownloadedFilesInNewDirectory() throws IOException, InterruptedException {
         this.serve("/first/images.gz", MnistDatasetTest.imageFile());
-        this.serve("/first/labels.gz", MnistDatasetTest.labelFile());
+        this.serve("/first/labels.gz", MnistDatasetTest.labelFile(9, 0));
         this.load();
         Assertions.assertEquals(List.of("/first/images.gz", "/first/labels.gz"), this.requests);
         this.assertSavedFiles();
@@ -145,7 +149,7 @@ class MnistDatasetTest {
     @Test
     void downloadsOnlyMissingFile() throws IOException, InterruptedException {
         this.save(MnistDatasetTest.IMAGE_FILE, MnistDatasetTest.imageFile());
-        this.serve("/first/labels.gz", MnistDatasetTest.labelFile());
+        this.serve("/first/labels.gz", MnistDatasetTest.labelFile(9, 0));
         this.load();
         Assertions.assertEquals(List.of("/first/labels.gz"), this.requests);
         this.assertSavedFiles();
@@ -158,7 +162,7 @@ class MnistDatasetTest {
     @Test
     void usesNextSourceAfterNotFound() throws IOException, InterruptedException {
         this.serve("/second/images.gz", MnistDatasetTest.imageFile());
-        this.serve("/second/labels.gz", MnistDatasetTest.labelFile());
+        this.serve("/second/labels.gz", MnistDatasetTest.labelFile(9, 0));
         this.load();
         Assertions.assertEquals(
                 List.of("/first/images.gz", "/second/images.gz", "/first/labels.gz", "/second/labels.gz"),
@@ -173,7 +177,7 @@ class MnistDatasetTest {
     @Test
     void usesNextSourceAfterTruncatedResponse() throws IOException, InterruptedException {
         this.save(MnistDatasetTest.IMAGE_FILE, MnistDatasetTest.imageFile());
-        byte[] labelFile = MnistDatasetTest.labelFile();
+        byte[] labelFile = MnistDatasetTest.labelFile(9, 0);
         this.serve("/second/labels.gz", labelFile);
 
         // 途中までの内容を正しいファイルより長くし，後ろに残っていれば内容の違いとして分かるようにする
@@ -187,7 +191,7 @@ class MnistDatasetTest {
 
     /// {@summary すべての配布元から取得できなければ，配布元ごとの原因を付けた[IOException]を投げ，ファイルを残さない．}  
     ///
-    /// @throws IOException ファイルを読み書きできない場合，ファイルを取得できない場合  
+    /// @throws IOException 保存先のディレクトリを読めない場合  
     @Test
     void throwsWhenAllSourcesFail() throws IOException {
         // 1つ目の配布元は本文が途中で切れ，2つ目の配布元は404を返す
@@ -196,6 +200,58 @@ class MnistDatasetTest {
         Assertions.assertEquals(2, exception.getSuppressed().length);
         Assertions.assertEquals(List.of("/first/images.gz", "/second/images.gz"), this.requests);
         Assertions.assertEquals(List.of(), this.savedFileNames());
+    }
+
+    /// {@summary 割り込まれれば[InterruptedException]を投げ，次の配布元を試さず，ファイルを残さない．}  
+    ///
+    /// @throws IOException 応答しない配布元を用意できない場合，保存先のディレクトリを読めない場合  
+    /// @throws URISyntaxException 応答しない配布元のアドレスからURIを作れない場合  
+    @Test
+    void stopsWhenInterrupted() throws IOException, URISyntaxException {
+        // 割り込みより先に応答が届かないように，1つ目の配布元は接続だけを受け付けて応答しない
+        try (ServerSocket silentServer = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+            URI silentSource = MnistDatasetTest.rootUri(silentServer.getInetAddress(), silentServer.getLocalPort());
+            this.sources = List.of(silentSource, this.sources.get(1));
+            Thread.currentThread().interrupt();
+            Assertions.assertThrows(InterruptedException.class, this::load);
+        } finally {
+            // ほかのテストに影響しないように，割り込みの状態を戻す
+            Thread.interrupted();
+        }
+
+        Assertions.assertEquals(List.of(), this.requests);
+        Assertions.assertEquals(List.of(), this.savedFileNames());
+    }
+
+    /// {@summary 正解の数字が画像より少なければ，[IllegalArgumentException]を投げる．}  
+    ///
+    /// @throws IOException ファイルを書き込めない場合  
+    @Test
+    void throwsWhenLabelsAreFewerThanImages() throws IOException {
+        this.save(MnistDatasetTest.IMAGE_FILE, MnistDatasetTest.imageFile());
+        this.save(MnistDatasetTest.LABEL_FILE, MnistDatasetTest.labelFile(9));
+        Assertions.assertThrows(IllegalArgumentException.class, this::load);
+    }
+
+    /// {@summary 正解の数字が画像より多ければ，[IllegalArgumentException]を投げる．}  
+    ///
+    /// @throws IOException ファイルを書き込めない場合  
+    @Test
+    void throwsWhenLabelsAreMoreThanImages() throws IOException {
+        this.save(MnistDatasetTest.IMAGE_FILE, MnistDatasetTest.imageFile());
+        this.save(MnistDatasetTest.LABEL_FILE, MnistDatasetTest.labelFile(9, 0, 1));
+        Assertions.assertThrows(IllegalArgumentException.class, this::load);
+    }
+
+    /// {@summary HTTPサーバーの最上位を指すURIを作る．}  
+    ///
+    /// @param address 待ち受けているアドレス  
+    /// @param port 待ち受けているポート  
+    /// @return `/`で終わるURI  
+    /// @throws URISyntaxException アドレスからURIを作れない場合  
+    private static URI rootUri(InetAddress address, int port) throws URISyntaxException {
+        // IPv6のアドレスは，URIのコンストラクタが角かっこで囲む
+        return new URI("http", null, address.getHostAddress(), port, "/", null, null);
     }
 
     /// {@summary HTTPサーバーが受け取った要求を記録し，応答を返す．}  
@@ -247,7 +303,7 @@ class MnistDatasetTest {
                 this.directory, this.sources, MnistDatasetTest.IMAGE_FILE, MnistDatasetTest.LABEL_FILE);
     }
 
-    /// {@summary 保存先のディレクトリに，画像と正解の数字のファイルだけが，正しい内容であることを確かめる．}  
+    /// {@summary 保存先のディレクトリに，画像と正解の数字の2つのファイルのほかにファイルが無く，2つのファイルの内容が正しいことを確かめる．}  
     ///
     /// @throws IOException ファイルを読めない場合  
     private void assertSavedFiles() throws IOException {
@@ -255,7 +311,7 @@ class MnistDatasetTest {
                 List.of(MnistDatasetTest.IMAGE_FILE, MnistDatasetTest.LABEL_FILE), this.savedFileNames());
         Assertions.assertArrayEquals(MnistDatasetTest.imageFile(),
                 Files.readAllBytes(this.directory.resolve(MnistDatasetTest.IMAGE_FILE)));
-        Assertions.assertArrayEquals(MnistDatasetTest.labelFile(),
+        Assertions.assertArrayEquals(MnistDatasetTest.labelFile(9, 0),
                 Files.readAllBytes(this.directory.resolve(MnistDatasetTest.LABEL_FILE)));
     }
 
@@ -278,7 +334,7 @@ class MnistDatasetTest {
         byte[] header = {0, 0, 8, 3, 0, 0, 0, 2, 0, 0, 0, 28, 0, 0, 0, 28};
         byte[] content = Arrays.copyOf(header, header.length + 2 * MnistDatasetTest.PIXEL_COUNT);
 
-        // 1枚目は0から255までの繰り返し，2枚目はその逆順にする
+        // 画素は，1枚目では0から255まで，2枚目では255から0までを繰り返す
         for (int i = 0; i < MnistDatasetTest.PIXEL_COUNT; i++) {
             content[header.length + i] = (byte) (i % 256);
             content[header.length + MnistDatasetTest.PIXEL_COUNT + i] = (byte) (255 - i % 256);
@@ -287,13 +343,22 @@ class MnistDatasetTest {
         return MnistDatasetTest.compress(content);
     }
 
-    /// {@summary 9と0の2つの正解の数字を持つファイルの内容を作る．}  
+    /// {@summary 指定した正解の数字を持つファイルの内容を作る．}  
     ///
+    /// @param labels 正解の数字．0以上9以下で，127個まで  
     /// @return gzipで圧縮した，IDX形式の正解の数字のファイルの内容  
     /// @throws IOException 圧縮できない場合  
-    private static byte[] labelFile() throws IOException {
+    private static byte[] labelFile(int... labels) throws IOException {
         // 先頭の8バイトは，形式を表す番号と件数である
-        return MnistDatasetTest.compress(new byte[] {0, 0, 8, 1, 0, 0, 0, 2, 9, 0});
+        byte[] header = {0, 0, 8, 1, 0, 0, 0, (byte) labels.length};
+        byte[] content = Arrays.copyOf(header, header.length + labels.length);
+
+        // 正解の数字を順に並べる
+        for (int i = 0; i < labels.length; i++) {
+            content[header.length + i] = (byte) labels[i];
+        }
+
+        return MnistDatasetTest.compress(content);
     }
 
     /// {@summary 内容をgzipで圧縮する．}  
