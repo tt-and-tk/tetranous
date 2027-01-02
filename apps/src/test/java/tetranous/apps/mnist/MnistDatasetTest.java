@@ -253,7 +253,7 @@ class MnistDatasetTest {
         MnistDatasetTest.assertRows(batches.get(2), 1);
     }
 
-    /// {@summary 件数がバッチサイズで割り切れればすべてのミニバッチが同じ件数になる．}  
+    /// {@summary 件数がバッチサイズで割り切れれば，すべてのミニバッチが同じ件数になる．}  
     @Test
     void splitsEvenly() {
         List<MnistDataset> batches = MnistDatasetTest.numberedDataset(4).split(new int[] {2, 3, 1, 0}, 2);
@@ -262,7 +262,7 @@ class MnistDatasetTest {
         MnistDatasetTest.assertRows(batches.get(1), 1, 0);
     }
 
-    /// {@summary バッチサイズが件数以上ならすべてのデータが1つのミニバッチに入る．}  
+    /// {@summary バッチサイズが件数以上なら，すべてのデータが1つのミニバッチに入る．}  
     @Test
     void splitsIntoSingleBatch() {
         for (int batchSize : new int[] {3, 4}) {
@@ -281,7 +281,7 @@ class MnistDatasetTest {
         MnistDatasetTest.assertRows(batches.get(0), 1);
         MnistDatasetTest.assertRows(batches.get(1), 0);
 
-        // 1未満のうち最も大きい0と負の値を渡す
+        // 1未満のうち最も大きい0と，負の値を渡す
         for (int batchSize : new int[] {0, -1}) {
             Assertions.assertThrows(
                     IllegalArgumentException.class, () -> dataset.split(new int[] {1, 0}, batchSize));
@@ -294,6 +294,16 @@ class MnistDatasetTest {
         MnistDataset dataset = MnistDatasetTest.numberedDataset(2);
         for (int[] order : new int[][] {{0}, {0, 1, 0}}) {
             Assertions.assertThrows(IllegalArgumentException.class, () -> dataset.split(order, 1));
+        }
+    }
+
+    /// {@summary 並べる順に0未満か件数以上の番号があれば，[IndexOutOfBoundsException]を投げる．}  
+    @Test
+    void rejectsRowOutOfRange() {
+        MnistDataset dataset = MnistDatasetTest.numberedDataset(2);
+        for (int row : new int[] {-1, 2}) {
+            Assertions.assertThrows(
+                    IndexOutOfBoundsException.class, () -> dataset.split(new int[] {0, row}, 2));
         }
     }
 

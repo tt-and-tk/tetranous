@@ -55,7 +55,7 @@ public final class RandomSource {
             values[i] = i;
         }
 
-        // 後ろの位置から順に，その位置以前から無作為に選んだ要素と交換する(Fisher–Yatesのシャッフル)
+        // 位置を後ろから順にたどり，各位置の要素をその位置以前から無作為に選んだ要素と交換する(Fisher–Yatesのシャッフル)
         for (int i = count - 1; i > 0; i--) {
             int selected = RandomSource.RANDOM.nextInt(i + 1);
             int value = values[i];

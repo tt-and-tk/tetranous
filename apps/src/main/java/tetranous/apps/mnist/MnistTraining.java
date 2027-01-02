@@ -16,7 +16,7 @@ import tetranous.tensor.Tensor;
 
 /// {@summary 多層パーセプトロンでMNISTの手書き数字の分類を学習するプログラム．}  
 ///
-/// エポックと正解率の意味と学習の進め方の理由は`docs/practices/model-training.md`を参照．ミニバッチの意味は`docs/concepts/neural-network/overview.md`を参照．  
+/// エポックと正解率の意味と，学習の進め方の理由は`docs/practices/model-training.md`を参照．ミニバッチの意味は`docs/concepts/neural-network/overview.md`を参照．  
 public final class MnistTraining {
 
     /// {@summary エポック数．}  
@@ -45,7 +45,7 @@ public final class MnistTraining {
 
     /// {@summary 乱数のシード値を固定して多層パーセプトロンを作る．}  
     ///
-    /// 続けて[#train(DenseNetwork, MnistDataset, MnistDataset)]を呼ぶと訓練データの並べ替えにも同じ乱数列の続きが使われる．  
+    /// 続けて[#train(DenseNetwork, MnistDataset, MnistDataset)]を呼ぶと，訓練データの並べ替えにも同じ乱数列の続きが使われる．  
     ///
     /// @return 隠れ層に128個のノードを持つ多層パーセプトロン  
     /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(Device)]を参照)  
@@ -59,7 +59,7 @@ public final class MnistTraining {
 
     /// {@summary 訓練データで学習し，損失と正解率の推移を表示する．}  
     ///
-    /// 学習を始める前にテストデータの損失と正解率を表示する．エポックを終えるごとに訓練データの損失と，テストデータの損失と正解率を表示する．  
+    /// 学習を始める前にテストデータの損失と正解率を表示する．エポックを終えるごとに訓練データの損失を表示し，その後にテストデータの損失と正解率を表示する．  
     ///
     /// 訓練データの損失は[#trainEpoch(DenseNetwork, List, LossFunction, Optimizer)]が返す値である．  
     ///
@@ -113,7 +113,7 @@ public final class MnistTraining {
         return lossSum / dataCount;
     }
 
-    /// {@summary テストデータ全件の損失と正解率を求めて表示する文字列にする．}  
+    /// {@summary テストデータ全件の損失と正解率を求め，表示する文字列にする．}  
     ///
     /// @param model 評価する多層パーセプトロン  
     /// @param test 1件以上のテストデータ  

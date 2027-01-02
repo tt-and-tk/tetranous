@@ -125,6 +125,7 @@ record MnistDataset(Tensor inputs, Tensor targets) {
     /// @param batchSize バッチサイズ(1以上)  
     /// @return 並べた順のミニバッチの一覧  
     /// @throws IllegalArgumentException `order`の長さが件数と違う場合，`batchSize`が1未満の場合  
+    /// @throws IndexOutOfBoundsException `order`に0未満か`n`以上の番号がある場合  
     /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(tetranous.tensor.Device)]を参照)  
     List<MnistDataset> split(int[] order, int batchSize) {
         // 並べる順の長さが件数と違えば，例外を投げる
@@ -142,7 +143,7 @@ record MnistDataset(Tensor inputs, Tensor targets) {
         float[] allInputs = this.inputs.toArray();
         float[] allTargets = this.targets.toArray();
 
-        // 先頭から順に，バッチサイズか残りの件数の小さいほうの件数をまとめる
+        // 先頭から順にバッチサイズの件数ずつ1つのミニバッチにまとめる．残りがバッチサイズより少なければ残りのすべてをまとめる
         List<MnistDataset> batches = new ArrayList<>();
         for (int start = 0; start < order.length; start += batchSize) {
             int dataCount = Math.min(batchSize, order.length - start);

@@ -31,6 +31,7 @@ RECORDS = (
 
 def main():
     """左に損失，右に正解率の折れ線グラフを描いて書き出す．"""
+    # 2つのグラフの枠を左右に並べ，値を項目ごとに分けて，データごとの線の書式を決める
     figure, (loss_axes, accuracy_axes) = plt.subplots(1, 2, figsize=(10.0, 4.0))
     epochs, training_losses, test_losses, accuracies = zip(*RECORDS)
     training_style = {"color": "tab:blue", "marker": "o", "linestyle": "-"}
@@ -40,7 +41,9 @@ def main():
     loss_axes.plot(epochs[1:], training_losses[1:], label="training data", **training_style)
     loss_axes.plot(epochs, test_losses, label="test data", **test_style)
     loss_axes.set_title("loss")
+    loss_axes.set_xlabel("epoch (0: before training)")
     loss_axes.set_ylabel("loss (log scale)")
+    loss_axes.set_xticks(epochs)
     loss_axes.legend(loc="upper right", fontsize=9)
 
     # 学習前の損失が大きく離れていても終盤の差が読めるように，縦軸を対数目盛にする
@@ -49,16 +52,17 @@ def main():
     loss_axes.yaxis.set_major_formatter(ScalarFormatter())
     loss_axes.minorticks_off()
 
-    accuracy_axes.plot(epochs, accuracies, label="test data", **test_style)
+    # 学習前の正解率は大きく離れているので，1エポック以降だけを縦軸の範囲を絞って描く
+    accuracy_axes.plot(epochs[1:], accuracies[1:], label="test data", **test_style)
     accuracy_axes.set_title("accuracy")
+    accuracy_axes.set_xlabel("epoch")
     accuracy_axes.set_ylabel("accuracy (%)")
-    accuracy_axes.set_ylim(0.0, 105.0)
+    accuracy_axes.set_xticks(epochs[1:])
+    accuracy_axes.set_ylim(94.0, 99.0)
     accuracy_axes.legend(loc="lower right", fontsize=9)
 
-    # 横軸の目盛りをエポックごとに付けて書き出す
+    # 目盛りの線を付けて書き出す
     for axes in (loss_axes, accuracy_axes):
-        axes.set_xticks(epochs)
-        axes.set_xlabel("epoch (0: before training)")
         axes.grid(True, linewidth=0.3)
     figure.tight_layout()
     figure.savefig(OUTPUT_FILE, dpi=100, bbox_inches="tight")
