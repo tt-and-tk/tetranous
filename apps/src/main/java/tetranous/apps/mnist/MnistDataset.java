@@ -58,7 +58,7 @@ record MnistDataset(Tensor inputs, Tensor targets) {
     /// {@summary 訓練データを読み込む．}  
     ///
     /// @return 6万件の訓練データ  
-    /// @throws IOException すべての配布元からファイルを取得できなかった場合，ファイルを読み書きできない場合  
+    /// @throws IOException すべての配布元からファイルを取得できなかった場合，ファイルを読み書きできない場合，ファイルの内容をgzipとして展開できない場合  
     /// @throws InterruptedException ファイルの取得中に，スレッドが割り込まれた場合  
     /// @throws IllegalArgumentException 画像と正解の数字の件数が違う場合  
     /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(tetranous.tensor.Device)]を参照)  
@@ -70,7 +70,7 @@ record MnistDataset(Tensor inputs, Tensor targets) {
     /// {@summary テストデータを読み込む．}  
     ///
     /// @return 1万件のテストデータ  
-    /// @throws IOException すべての配布元からファイルを取得できなかった場合，ファイルを読み書きできない場合  
+    /// @throws IOException すべての配布元からファイルを取得できなかった場合，ファイルを読み書きできない場合，ファイルの内容をgzipとして展開できない場合  
     /// @throws InterruptedException ファイルの取得中に，スレッドが割り込まれた場合  
     /// @throws IllegalArgumentException 画像と正解の数字の件数が違う場合  
     /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(tetranous.tensor.Device)]を参照)  
@@ -86,7 +86,7 @@ record MnistDataset(Tensor inputs, Tensor targets) {
     /// @param imageFile 画像のファイル名．gzipで圧縮されたIDX形式のファイルであること  
     /// @param labelFile 正解の数字のファイル名．gzipで圧縮されたIDX形式のファイルであること  
     /// @return 読み込んだデータ  
-    /// @throws IOException すべての配布元からファイルを取得できなかった場合，ファイルを読み書きできない場合  
+    /// @throws IOException すべての配布元からファイルを取得できなかった場合，ファイルを読み書きできない場合，ファイルの内容をgzipとして展開できない場合  
     /// @throws InterruptedException ファイルの取得中に，スレッドが割り込まれた場合  
     /// @throws IllegalArgumentException 画像と正解の数字の件数が違う場合  
     /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(tetranous.tensor.Device)]を参照)  
@@ -122,7 +122,7 @@ record MnistDataset(Tensor inputs, Tensor targets) {
     /// @param sources 配布元のURI．試す順に並べる．それぞれ`/`で終わること  
     /// @param fileName ファイル名  
     /// @return gzipを展開した内容  
-    /// @throws IOException すべての配布元からファイルを取得できなかった場合，ファイルを読み書きできない場合  
+    /// @throws IOException すべての配布元からファイルを取得できなかった場合，ファイルを読み書きできない場合，ファイルの内容をgzipとして展開できない場合  
     /// @throws InterruptedException ファイルの取得中に，スレッドが割り込まれた場合  
     private static byte[] read(Path directory, List<URI> sources, String fileName)
             throws IOException, InterruptedException {

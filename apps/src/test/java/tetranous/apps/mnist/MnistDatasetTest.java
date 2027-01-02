@@ -103,7 +103,7 @@ class MnistDatasetTest {
         this.save(MnistDatasetTest.LABEL_FILE, MnistDatasetTest.labelFile(9, 0));
         MnistDataset dataset = this.load();
 
-        // 画素は，1枚目では0から255まで，2枚目では255から0までを繰り返す
+        // 画素は，imageFileで作った画素を255で割った値になり，順も変わらない
         Assertions.assertArrayEquals(new int[] {2, MnistDatasetTest.PIXEL_COUNT}, dataset.inputs().shape());
         for (int i = 0; i < MnistDatasetTest.PIXEL_COUNT; i++) {
             Assertions.assertEquals(i % 256 / 255f, dataset.inputs().get(0, i));
@@ -208,7 +208,7 @@ class MnistDatasetTest {
     /// @throws URISyntaxException 応答しない配布元のアドレスからURIを作れない場合  
     @Test
     void stopsWhenInterrupted() throws IOException, URISyntaxException {
-        // 割り込みより先に応答が届かないように，1つ目の配布元は接続だけを受け付けて応答しない
+        // 割り込みが検出される前に応答が届いて処理が進むことを防ぐため，1つ目の配布元は接続だけを受け付けて応答しない
         try (ServerSocket silentServer = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             URI silentSource = MnistDatasetTest.rootUri(silentServer.getInetAddress(), silentServer.getLocalPort());
             this.sources = List.of(silentSource, this.sources.get(1));
