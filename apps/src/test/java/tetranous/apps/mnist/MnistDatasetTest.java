@@ -57,7 +57,7 @@ class MnistDatasetTest {
     /// {@summary HTTPサーバーが受け取った要求のパス．受け取った順に並べる．}  
     private final List<String> requests = new CopyOnWriteArrayList<>();
 
-    /// {@summary HTTPサーバーが返す応答．状態コードは200である．}  
+    /// {@summary HTTPサーバーが返す状態コード200の応答．}  
     ///
     /// @param body 送る本文  
     /// @param contentLength 応答のヘッダーで伝える本文の長さ．`body`より長ければ本文は途中で切れる  
@@ -296,8 +296,10 @@ class MnistDatasetTest {
     /// {@summary HTTPサーバーを配布元としてデータを読み込む．}  
     ///
     /// @return 読み込んだデータ  
-    /// @throws IOException ファイルを取得できなかった場合，ファイルを読み書きできない場合  
+    /// @throws IOException ファイルを取得できなかった場合，ファイルを読み書きできない場合，ファイルの内容をgzipとして展開できない場合  
     /// @throws InterruptedException ファイルの取得中にスレッドが割り込まれた場合  
+    /// @throws IllegalArgumentException 画像と正解の数字の件数が違う場合  
+    /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(Device)]を参照)  
     private MnistDataset load() throws IOException, InterruptedException {
         return MnistDataset.load(
                 this.directory, this.sources, MnistDatasetTest.IMAGE_FILE, MnistDatasetTest.LABEL_FILE);
