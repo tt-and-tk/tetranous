@@ -1,0 +1,45 @@
+# Codexで実行を禁止するコマンドと実行前にユーザーに確認するコマンドの規則．
+# .claude/settings.jsonと揃える決まりはdocs/conventions.mdの「コマンドの禁止と確認」に書く．
+
+# PRのマージとissueのクローズ
+prefix_rule(
+    pattern = ["gh", "pr", "merge"],
+    decision = "forbidden",
+    justification = "PRのマージはユーザーが行う",
+)
+prefix_rule(
+    pattern = ["gh", "issue", "close"],
+    decision = "forbidden",
+    justification = "issueのクローズはユーザーが行う",
+)
+
+# リモートの履歴やブランチを失わせるpush
+prefix_rule(
+    pattern = ["git", "push", ["--force", "-f", "--force-with-lease", "--force-if-includes", "--delete"]],
+    decision = "forbidden",
+    justification = "リモートの履歴やブランチが失われる",
+)
+
+# 手元の変更やブランチを失わせる操作
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "forbidden",
+    justification = "コミットしていない変更が失われる",
+)
+prefix_rule(
+    pattern = ["git", "clean", ["-f", "-fd"]],
+    decision = "forbidden",
+    justification = "gitで管理していないファイルが失われる",
+)
+prefix_rule(
+    pattern = ["git", "branch", "-D"],
+    decision = "forbidden",
+    justification = "マージしていないコミットが失われる",
+)
+
+# ファイルの一括の削除
+prefix_rule(
+    pattern = ["rm", "-rf"],
+    decision = "prompt",
+    justification = "消したファイルは元に戻せない",
+)

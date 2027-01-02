@@ -49,7 +49,7 @@ description: "課題や要望をGitHubのissueとして起票する．「issue�
    | `lib/` | `area: lib` |
    | `apps/` | `area: apps` |
    | `docs/` | `area: docs` |
-   | `lib/`・`apps/`・`docs/`の外(`.claude/`・`.github/`・`buildSrc/`・リポジトリの直下のファイルなど) | `area: other` |
+   | `lib/`・`apps/`・`docs/`の外(`.agents/`・`.claude/`・`.codex/`・`.github/`・`buildSrc/`・リポジトリの直下のファイルなど) | `area: other` |
 
 1. 作業が`docs/roadmap.md`のある段階の範囲に入る場合だけ，その段階のマイルストーンを付ける．どの段階の範囲にも入らない場合は，マイルストーンを付けず，次の手順へ進む．付ける場合は，次のコマンドで既にあるマイルストーンを調べる．段階の節の見出しの全文と同じ名前のものがあれば，その番号を控える．無ければ，作ることを次の手順の承認に含める．作るマイルストーンの名前は段階の節の見出しの全文とし，説明欄には`docs/roadmap.md`の該当する節へのリンクだけを書く  
 

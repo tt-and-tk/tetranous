@@ -10,10 +10,12 @@ Gradleのマルチプロジェクト構成で，`lib`と`apps`がサブプロジ
 
 ```
 tetranous/
-├── .claude/             Claude Codeのプロジェクトの設定・スキル
-│   └── worktrees/       (gitで管理しない) issueごとの作業ツリー
+├── .agents/             Codexがスキルを見つけるための入口
+├── .claude/             Claude Codeのプロジェクトの設定とスキルの本文(Claude CodeとCodexに共通)
+├── .codex/              Codexのプロジェクトの設定
 ├── .github/
 │   └── workflows/       CIのワークフロー(GitHub Actions)
+├── .worktrees/          (gitで管理しない) issueごとの作業ツリー
 ├── AGENTS.md            AIエージェントが作業するときに読むファイルの案内
 ├── LICENSE.md           ライセンス
 ├── apps/                ライブラリを使うプログラム(学習・生成・測定など)と，その使い方と実行の記録
