@@ -11,15 +11,18 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
 import tetranous.tensor.Tensor;
 
-/// {@summary 手書き数字の画像のデータセットMNISTの訓練データかテストデータ．}  
+/// {@summary 手書き数字の画像のデータセットMNISTのデータ．}  
 ///
-/// 訓練データは学習に使う6万件のデータである．テストデータは学習の結果を評価するための1万件のデータで，学習には使わない．  
+/// 訓練データは6万件，テストデータは1万件である．2つの使い分けは`docs/practices/model-training.md`の「学習に使わないデータを分けておく」の節を参照．  
 ///
-/// 件数を`n`とする．`inputs`と`targets`の同じ行は同じ画像についての値である．行は配布元のファイルの順に並ぶ．  
+/// 件数を`n`とする．`inputs`と`targets`の同じ行は同じ画像についての値である．読み込んだデータの行は配布元のファイルの順に並ぶ．  
+///
+/// 学習に使うミニバッチもこの型で表す．データを複数のミニバッチに分けるには[#split(int\[\], int)]を使う．  
 ///
 /// 読み込むときに必要なファイルが保存先のディレクトリに無ければ，無いファイルだけを配布元から取得して保存する．必要なファイルがすべてあれば通信しない．  
 ///
@@ -112,6 +115,56 @@ record MnistDataset(Tensor inputs, Tensor targets) {
         return new MnistDataset(
                 Tensor.of(new int[] {dataCount, MnistDataset.PIXEL_COUNT}, inputs),
                 Tensor.of(new int[] {dataCount, MnistDataset.CLASS_COUNT}, targets));
+    }
+
+    /// {@summary データを指定した順に並べ，先頭から同じ件数ずつのミニバッチに分ける．}  
+    ///
+    /// 件数がバッチサイズで割り切れない場合，最後のミニバッチは残りの件数になる．  
+    ///
+    /// @param order 並べる順に行の番号を入れた長さ`n`の配列．0以上`n`未満の整数が1回ずつ現れること  
+    /// @param batchSize バッチサイズ(1以上)  
+    /// @return 並べた順のミニバッチの一覧  
+    /// @throws IllegalArgumentException `order`の長さが件数と違う場合，`batchSize`が1未満の場合  
+    /// @throws IndexOutOfBoundsException `order`に0未満か`n`以上の番号がある場合  
+    /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(tetranous.tensor.Device)]を参照)  
+    List<MnistDataset> split(int[] order, int batchSize) {
+        // 並べる順の長さが件数と違えば，例外を投げる
+        int totalCount = this.inputs.shape()[0];
+        if (order.length != totalCount) {
+            throw new IllegalArgumentException("並べる順の長さ" + order.length + "が件数" + totalCount + "と違う");
+        }
+
+        // バッチサイズが1未満なら，例外を投げる
+        if (batchSize < 1) {
+            throw new IllegalArgumentException("バッチサイズ" + batchSize + "が1未満である");
+        }
+
+        // 配列の複製が1回で済むように，すべての要素を先に取り出す
+        float[] allInputs = this.inputs.toArray();
+        float[] allTargets = this.targets.toArray();
+
+        // 先頭から順にバッチサイズの件数ずつ1つのミニバッチにまとめる．残りがバッチサイズより少なければ残りのすべてをまとめる
+        List<MnistDataset> batches = new ArrayList<>();
+        for (int start = 0; start < order.length; start += batchSize) {
+            int dataCount = Math.min(batchSize, order.length - start);
+            float[] batchInputs = new float[dataCount * MnistDataset.PIXEL_COUNT];
+            float[] batchTargets = new float[dataCount * MnistDataset.CLASS_COUNT];
+
+            // 指定された行の画素と正解をミニバッチの行に写す
+            for (int i = 0; i < dataCount; i++) {
+                int row = order[start + i];
+                System.arraycopy(allInputs, row * MnistDataset.PIXEL_COUNT,
+                        batchInputs, i * MnistDataset.PIXEL_COUNT, MnistDataset.PIXEL_COUNT);
+                System.arraycopy(allTargets, row * MnistDataset.CLASS_COUNT,
+                        batchTargets, i * MnistDataset.CLASS_COUNT, MnistDataset.CLASS_COUNT);
+            }
+
+            batches.add(new MnistDataset(
+                    Tensor.of(new int[] {dataCount, MnistDataset.PIXEL_COUNT}, batchInputs),
+                    Tensor.of(new int[] {dataCount, MnistDataset.CLASS_COUNT}, batchTargets)));
+        }
+
+        return batches;
     }
 
     /// {@summary ファイルを読み，gzipを展開した内容を返す．}  

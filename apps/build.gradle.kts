@@ -19,3 +19,9 @@ tasks.register<JavaExec>("runXor") {
     description = "XORを学習して損失と予測値を表示する"
     mainClass.set("tetranous.apps.xor.XorTraining")
 }
+
+// MNISTの学習を実行する
+tasks.register<JavaExec>("runMnist") {
+    description = "MNISTを学習して損失と正解率を表示する"
+    mainClass.set("tetranous.apps.mnist.MnistTraining")
+}

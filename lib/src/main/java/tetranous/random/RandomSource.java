@@ -35,4 +35,34 @@ public final class RandomSource {
         // 0以上1未満の乱数を，指定した範囲に移す
         return (2 * RandomSource.RANDOM.nextFloat() - 1) * bound;
     }
+
+    /// {@summary 0から始まる連続した整数を無作為な順に並べる．}  
+    ///
+    /// どの順も同じ確率で現れる．  
+    ///
+    /// @param count 並べる整数の数`n`(0以上)  
+    /// @return 0以上`n`未満の整数を1つずつ無作為な順に並べた長さ`n`の配列．`n`が0なら空の配列  
+    /// @throws IllegalArgumentException `count`が負の場合  
+    public static int[] permutation(int count) {
+        // 整数の数が負なら，例外を投げる
+        if (count < 0) {
+            throw new IllegalArgumentException("並べる整数の数" + count + "が負である");
+        }
+
+        // 整数を小さい順に並べる
+        int[] values = new int[count];
+        for (int i = 0; i < count; i++) {
+            values[i] = i;
+        }
+
+        // 位置を後ろから順にたどり，各位置の要素をその位置以前から無作為に選んだ要素と交換する(Fisher–Yatesのシャッフル)
+        for (int i = count - 1; i > 0; i--) {
+            int selected = RandomSource.RANDOM.nextInt(i + 1);
+            int value = values[i];
+            values[i] = values[selected];
+            values[selected] = value;
+        }
+
+        return values;
+    }
 }

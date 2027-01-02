@@ -243,6 +243,113 @@ class MnistDatasetTest {
         Assertions.assertThrows(IllegalArgumentException.class, this::load);
     }
 
+    /// {@summary データは指定した順に並び，割り切れない場合の最後のミニバッチは残りの件数になる．}  
+    @Test
+    void splitsInOrderWithRemainder() {
+        List<MnistDataset> batches = MnistDatasetTest.numberedDataset(5).split(new int[] {3, 0, 4, 2, 1}, 2);
+        Assertions.assertEquals(3, batches.size());
+        MnistDatasetTest.assertRows(batches.get(0), 3, 0);
+        MnistDatasetTest.assertRows(batches.get(1), 4, 2);
+        MnistDatasetTest.assertRows(batches.get(2), 1);
+    }
+
+    /// {@summary 件数がバッチサイズで割り切れれば，すべてのミニバッチが同じ件数になる．}  
+    @Test
+    void splitsEvenly() {
+        List<MnistDataset> batches = MnistDatasetTest.numberedDataset(4).split(new int[] {2, 3, 1, 0}, 2);
+        Assertions.assertEquals(2, batches.size());
+        MnistDatasetTest.assertRows(batches.get(0), 2, 3);
+        MnistDatasetTest.assertRows(batches.get(1), 1, 0);
+    }
+
+    /// {@summary バッチサイズが件数以上なら，すべてのデータが1つのミニバッチに入る．}  
+    @Test
+    void splitsIntoSingleBatch() {
+        for (int batchSize : new int[] {3, 4}) {
+            List<MnistDataset> batches = MnistDatasetTest.numberedDataset(3).split(new int[] {1, 2, 0}, batchSize);
+            Assertions.assertEquals(1, batches.size());
+            MnistDatasetTest.assertRows(batches.get(0), 1, 2, 0);
+        }
+    }
+
+    /// {@summary バッチサイズが1なら1件ずつに分け，1未満なら[IllegalArgumentException]を投げる．}  
+    @Test
+    void rejectsBatchSizeLessThanOne() {
+        MnistDataset dataset = MnistDatasetTest.numberedDataset(2);
+        List<MnistDataset> batches = dataset.split(new int[] {1, 0}, 1);
+        Assertions.assertEquals(2, batches.size());
+        MnistDatasetTest.assertRows(batches.get(0), 1);
+        MnistDatasetTest.assertRows(batches.get(1), 0);
+
+        // 1未満のうち最も大きい0と，負の値を渡す
+        for (int batchSize : new int[] {0, -1}) {
+            Assertions.assertThrows(
+                    IllegalArgumentException.class, () -> dataset.split(new int[] {1, 0}, batchSize));
+        }
+    }
+
+    /// {@summary 並べる順の長さが件数より1つでも短いか長ければ，[IllegalArgumentException]を投げる．}  
+    @Test
+    void rejectsOrderOfDifferentLength() {
+        MnistDataset dataset = MnistDatasetTest.numberedDataset(2);
+        for (int[] order : new int[][] {{0}, {0, 1, 0}}) {
+            Assertions.assertThrows(IllegalArgumentException.class, () -> dataset.split(order, 1));
+        }
+    }
+
+    /// {@summary 並べる順に0未満か件数以上の番号があれば，[IndexOutOfBoundsException]を投げる．}  
+    @Test
+    void rejectsRowOutOfRange() {
+        MnistDataset dataset = MnistDatasetTest.numberedDataset(2);
+        for (int row : new int[] {-1, 2}) {
+            Assertions.assertThrows(
+                    IndexOutOfBoundsException.class, () -> dataset.split(new int[] {0, row}, 2));
+        }
+    }
+
+    /// {@summary 行の番号から値が決まるデータを作る．}  
+    ///
+    /// 画素は行と列の位置ごとに違う整数で，正解の数字は行の番号である．  
+    ///
+    /// @param dataCount 件数(0以上10以下)  
+    /// @return 作ったデータ  
+    private static MnistDataset numberedDataset(int dataCount) {
+        // 画素には先頭からの位置を入れる
+        float[] inputs = new float[dataCount * MnistDatasetTest.PIXEL_COUNT];
+        for (int i = 0; i < inputs.length; i++) {
+            inputs[i] = i;
+        }
+
+        // 行の番号を添字とする要素だけを1にする
+        float[] targets = new float[dataCount * 10];
+        for (int i = 0; i < dataCount; i++) {
+            targets[i * 10 + i] = 1;
+        }
+
+        return new MnistDataset(
+                Tensor.of(new int[] {dataCount, MnistDatasetTest.PIXEL_COUNT}, inputs),
+                Tensor.of(new int[] {dataCount, 10}, targets));
+    }
+
+    /// {@summary ミニバッチに[#numberedDataset(int)]のデータの指定した行が順に並ぶことを確かめる．}  
+    ///
+    /// @param batch ミニバッチ  
+    /// @param rows 元のデータでの行の番号  
+    private static void assertRows(MnistDataset batch, int... rows) {
+        Assertions.assertArrayEquals(new int[] {rows.length, MnistDatasetTest.PIXEL_COUNT}, batch.inputs().shape());
+        Assertions.assertArrayEquals(new int[] {rows.length, 10}, batch.targets().shape());
+
+        // 画素と正解のすべての要素を元の行の値と比べる
+        for (int i = 0; i < rows.length; i++) {
+            for (int j = 0; j < MnistDatasetTest.PIXEL_COUNT; j++) {
+                Assertions.assertEquals(rows[i] * MnistDatasetTest.PIXEL_COUNT + j, batch.inputs().get(i, j));
+            }
+            for (int j = 0; j < 10; j++) {
+                Assertions.assertEquals(j == rows[i] ? 1 : 0, batch.targets().get(i, j));
+            }
+        }
+    }
+
     /// {@summary HTTPサーバーの最上位を指すURIを作る．}  
     ///
     /// @param address 待ち受けているアドレス  

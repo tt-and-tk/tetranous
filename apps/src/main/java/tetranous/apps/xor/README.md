@@ -1,10 +1,10 @@
 # XORの学習
 
-[XorTraining](src/main/java/tetranous/apps/xor/XorTraining.java)は，[多層パーセプトロン](../docs/concepts/neural-network/dense-network.md)で排他的論理和(XOR)を学習する．  
+[XorTraining](XorTraining.java)は，[多層パーセプトロン](../../../../../../../docs/concepts/neural-network/dense-network.md)で排他的論理和(XOR)を学習する．  
 
 ## 実行方法
 
-[開発と実行に使う環境](../docs/environment.md#ビルドとテスト)に従ってJDKを用意する．リポジトリの最上位のディレクトリで次のコマンドを実行する．  
+[開発と実行に使う環境](../../../../../../../docs/environment.md#ビルドとテスト)に従ってJDKを用意する．リポジトリの最上位のディレクトリで次のコマンドを実行する．  
 
 | OS | コマンド |
 |:-|:-|
@@ -23,7 +23,7 @@
 | 入力の数 | 2 |
 | 隠れ層 | 4ノード，tanh |
 | 出力層 | 1ノード，恒等関数 |
-| [重みの初期化](../docs/concepts/neural-network/weight-initialization.md) | 両層ともXavier初期化(一様分布)，シード値42 |
+| [重みの初期化](../../../../../../../docs/concepts/neural-network/weight-initialization.md) | 両層ともXavier初期化(一様分布)，シード値42 |
 | バイアスの初期値 | すべて0 |
 | ミニバッチ | 毎回4件すべて |
 | 損失 | 平均二乗誤差 |
