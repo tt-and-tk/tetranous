@@ -6,7 +6,7 @@ dependencies {
     implementation(project(":lib"))
 }
 
-// プログラムを，リポジトリの最上位を作業ディレクトリとして，ビルドと同じ版のJavaで実行する
+// リポジトリの最上位を作業ディレクトリとし，ビルドと同じ版のJavaでプログラムを実行する
 tasks.withType<JavaExec>().configureEach {
     group = "application"
     workingDir = rootDir

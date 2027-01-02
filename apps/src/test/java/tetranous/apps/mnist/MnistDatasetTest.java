@@ -57,19 +57,19 @@ class MnistDatasetTest {
     /// {@summary HTTPサーバーが受け取った要求のパス．受け取った順に並べる．}  
     private final List<String> requests = new CopyOnWriteArrayList<>();
 
-    /// {@summary HTTPサーバーが返す，状態コードが200の応答．}  
+    /// {@summary HTTPサーバーが返す応答．状態コードは200である．}  
     ///
     /// @param body 送る本文  
-    /// @param contentLength 応答のヘッダーで伝える本文の長さ．`body`より長ければ，本文は途中で切れる  
+    /// @param contentLength 応答のヘッダーで伝える本文の長さ．`body`より長ければ本文は途中で切れる  
     private record Response(byte[] body, int contentLength) {}
 
-    /// {@summary このクラスのテストの前に，デバイスをCPUに設定する．}  
+    /// {@summary このクラスのテストの前にデバイスをCPUに設定する．}  
     @BeforeAll
     static void setDevice() {
         Tensor.setDevice(Device.CPU);
     }
 
-    /// {@summary 各テストの前に，2つの配布元を兼ねるHTTPサーバーを空いたポートで動かす．}  
+    /// {@summary 各テストの前に2つの配布元を兼ねるHTTPサーバーを空いたポートで動かす．}  
     ///
     /// @param temporaryDirectory 保存先のディレクトリを置く一時ディレクトリ  
     /// @throws IOException HTTPサーバーを動かせない場合  
@@ -87,40 +87,40 @@ class MnistDatasetTest {
         this.sources = List.of(root.resolve("/first/"), root.resolve("/second/"));
     }
 
-    /// {@summary 各テストの後に，HTTPサーバーを止める．}  
+    /// {@summary 各テストの後にHTTPサーバーを止める．}  
     @AfterEach
     void stopServer() {
         this.server.stop(0);
     }
 
-    /// {@summary 画素は255で割った値になり，正解の数字はone-hotベクトルになる．行と画素の順は，ファイルの順と同じである．}  
+    /// {@summary 画素は255で割った値になり，正解の数字はone-hotベクトルになる．行と画素の順はファイルの順と同じである．}  
     ///
     /// @throws IOException ファイルを読み書きできない場合，ファイルを取得できない場合  
-    /// @throws InterruptedException ファイルの取得中に，スレッドが割り込まれた場合  
+    /// @throws InterruptedException ファイルの取得中にスレッドが割り込まれた場合  
     @Test
     void convertsPixelsAndLabels() throws IOException, InterruptedException {
         this.save(MnistDatasetTest.IMAGE_FILE, MnistDatasetTest.imageFile());
         this.save(MnistDatasetTest.LABEL_FILE, MnistDatasetTest.labelFile(9, 0));
         MnistDataset dataset = this.load();
 
-        // 画素は，imageFileで作った画素を255で割った値になり，順も変わらない
+        // 画素はimageFileで作った画素を255で割った値になり，順も変わらない
         Assertions.assertArrayEquals(new int[] {2, MnistDatasetTest.PIXEL_COUNT}, dataset.inputs().shape());
         for (int i = 0; i < MnistDatasetTest.PIXEL_COUNT; i++) {
             Assertions.assertEquals(i % 256 / 255f, dataset.inputs().get(0, i));
             Assertions.assertEquals((255 - i % 256) / 255f, dataset.inputs().get(1, i));
         }
 
-        // 正解の数字は，1枚目が9，2枚目が0である
+        // 正解の数字は1枚目が9，2枚目が0である
         Assertions.assertArrayEquals(new int[] {2, 10}, dataset.targets().shape());
         Assertions.assertArrayEquals(
                 new float[] {0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
                 dataset.targets().toArray());
     }
 
-    /// {@summary 必要なファイルがすべてあれば，配布元に要求を送らない．}  
+    /// {@summary 必要なファイルがすべてあれば配布元に要求を送らない．}  
     ///
     /// @throws IOException ファイルを読み書きできない場合，ファイルを取得できない場合  
-    /// @throws InterruptedException ファイルの取得中に，スレッドが割り込まれた場合  
+    /// @throws InterruptedException ファイルの取得中にスレッドが割り込まれた場合  
     @Test
     void usesSavedFilesWithoutRequest() throws IOException, InterruptedException {
         this.save(MnistDatasetTest.IMAGE_FILE, MnistDatasetTest.imageFile());
@@ -132,7 +132,7 @@ class MnistDatasetTest {
     /// {@summary 保存先のディレクトリが無ければ作り，取得したファイルを配布元と同じ内容で保存する．}  
     ///
     /// @throws IOException ファイルを読み書きできない場合，ファイルを取得できない場合  
-    /// @throws InterruptedException ファイルの取得中に，スレッドが割り込まれた場合  
+    /// @throws InterruptedException ファイルの取得中にスレッドが割り込まれた場合  
     @Test
     void savesDownloadedFilesInNewDirectory() throws IOException, InterruptedException {
         this.serve("/first/images.gz", MnistDatasetTest.imageFile());
@@ -145,7 +145,7 @@ class MnistDatasetTest {
     /// {@summary 一部のファイルだけが無ければ，無いファイルだけを取得する．}  
     ///
     /// @throws IOException ファイルを読み書きできない場合，ファイルを取得できない場合  
-    /// @throws InterruptedException ファイルの取得中に，スレッドが割り込まれた場合  
+    /// @throws InterruptedException ファイルの取得中にスレッドが割り込まれた場合  
     @Test
     void downloadsOnlyMissingFile() throws IOException, InterruptedException {
         this.save(MnistDatasetTest.IMAGE_FILE, MnistDatasetTest.imageFile());
@@ -155,10 +155,10 @@ class MnistDatasetTest {
         this.assertSavedFiles();
     }
 
-    /// {@summary 1つ目の配布元が404を返せば，2つ目の配布元から取得する．}  
+    /// {@summary 1つ目の配布元が404を返せば2つ目の配布元から取得する．}  
     ///
     /// @throws IOException ファイルを読み書きできない場合，ファイルを取得できない場合  
-    /// @throws InterruptedException ファイルの取得中に，スレッドが割り込まれた場合  
+    /// @throws InterruptedException ファイルの取得中にスレッドが割り込まれた場合  
     @Test
     void usesNextSourceAfterNotFound() throws IOException, InterruptedException {
         this.serve("/second/images.gz", MnistDatasetTest.imageFile());
@@ -170,10 +170,10 @@ class MnistDatasetTest {
         this.assertSavedFiles();
     }
 
-    /// {@summary 応答の本文が途中で切れれば，その内容を残さず，次の配布元から取得する．}  
+    /// {@summary 応答の本文が途中で切れれば，その内容を残さず次の配布元から取得する．}  
     ///
     /// @throws IOException ファイルを読み書きできない場合，ファイルを取得できない場合  
-    /// @throws InterruptedException ファイルの取得中に，スレッドが割り込まれた場合  
+    /// @throws InterruptedException ファイルの取得中にスレッドが割り込まれた場合  
     @Test
     void usesNextSourceAfterTruncatedResponse() throws IOException, InterruptedException {
         this.save(MnistDatasetTest.IMAGE_FILE, MnistDatasetTest.imageFile());
@@ -189,7 +189,7 @@ class MnistDatasetTest {
         this.assertSavedFiles();
     }
 
-    /// {@summary すべての配布元から取得できなければ，配布元ごとの原因を付けた[IOException]を投げ，ファイルを残さない．}  
+    /// {@summary すべての配布元から取得できなければ，配布元ごとの原因を付けた[IOException]を投げる．ファイルは残さない．}  
     ///
     /// @throws IOException 保存先のディレクトリを読めない場合  
     @Test
@@ -202,7 +202,7 @@ class MnistDatasetTest {
         Assertions.assertEquals(List.of(), this.savedFileNames());
     }
 
-    /// {@summary 割り込まれれば[InterruptedException]を投げ，次の配布元を試さず，ファイルを残さない．}  
+    /// {@summary 割り込まれれば[InterruptedException]を投げる．次の配布元は試さず，ファイルも残さない．}  
     ///
     /// @throws IOException 応答しない配布元を用意できない場合，保存先のディレクトリを読めない場合  
     /// @throws URISyntaxException 応答しない配布元のアドレスからURIを作れない場合  
@@ -215,7 +215,7 @@ class MnistDatasetTest {
             Thread.currentThread().interrupt();
             Assertions.assertThrows(InterruptedException.class, this::load);
         } finally {
-            // ほかのテストに影響しないように，割り込みの状態を戻す
+            // ほかのテストに影響しないように割り込みの状態を戻す
             Thread.interrupted();
         }
 
@@ -223,7 +223,7 @@ class MnistDatasetTest {
         Assertions.assertEquals(List.of(), this.savedFileNames());
     }
 
-    /// {@summary 正解の数字が画像より少なければ，[IllegalArgumentException]を投げる．}  
+    /// {@summary 正解の数字が画像より少なければ[IllegalArgumentException]を投げる．}  
     ///
     /// @throws IOException ファイルを書き込めない場合  
     @Test
@@ -233,7 +233,7 @@ class MnistDatasetTest {
         Assertions.assertThrows(IllegalArgumentException.class, this::load);
     }
 
-    /// {@summary 正解の数字が画像より多ければ，[IllegalArgumentException]を投げる．}  
+    /// {@summary 正解の数字が画像より多ければ[IllegalArgumentException]を投げる．}  
     ///
     /// @throws IOException ファイルを書き込めない場合  
     @Test
@@ -250,7 +250,7 @@ class MnistDatasetTest {
     /// @return `/`で終わるURI  
     /// @throws URISyntaxException アドレスからURIを作れない場合  
     private static URI rootUri(InetAddress address, int port) throws URISyntaxException {
-        // IPv6のアドレスは，URIのコンストラクタが角かっこで囲む
+        // IPv6のアドレスはURIのコンストラクタが角かっこで囲む
         return new URI("http", null, address.getHostAddress(), port, "/", null, null);
     }
 
@@ -263,7 +263,7 @@ class MnistDatasetTest {
         this.requests.add(path);
         Response response = this.responses.get(path);
         try (exchange) {
-            // 応答が決められていなければ，404を返す
+            // 応答が決められていなければ404を返す
             if (response == null) {
                 exchange.sendResponseHeaders(404, -1);
                 return;
@@ -275,7 +275,7 @@ class MnistDatasetTest {
         }
     }
 
-    /// {@summary HTTPサーバーが，指定したパスでファイルを配るようにする．}  
+    /// {@summary 指定したパスでHTTPサーバーがファイルを配るようにする．}  
     ///
     /// @param path 要求のパス  
     /// @param content ファイルの内容  
@@ -283,7 +283,7 @@ class MnistDatasetTest {
         this.responses.put(path, new Response(content, content.length));
     }
 
-    /// {@summary 保存先のディレクトリに，ファイルを置く．}  
+    /// {@summary 保存先のディレクトリにファイルを置く．}  
     ///
     /// @param fileName ファイル名  
     /// @param content ファイルの内容  
@@ -293,17 +293,17 @@ class MnistDatasetTest {
         Files.write(this.directory.resolve(fileName), content);
     }
 
-    /// {@summary HTTPサーバーを配布元として，データを読み込む．}  
+    /// {@summary HTTPサーバーを配布元としてデータを読み込む．}  
     ///
     /// @return 読み込んだデータ  
     /// @throws IOException ファイルを取得できなかった場合，ファイルを読み書きできない場合  
-    /// @throws InterruptedException ファイルの取得中に，スレッドが割り込まれた場合  
+    /// @throws InterruptedException ファイルの取得中にスレッドが割り込まれた場合  
     private MnistDataset load() throws IOException, InterruptedException {
         return MnistDataset.load(
                 this.directory, this.sources, MnistDatasetTest.IMAGE_FILE, MnistDatasetTest.LABEL_FILE);
     }
 
-    /// {@summary 保存先のディレクトリに，画像と正解の数字の2つのファイルのほかにファイルが無く，2つのファイルの内容が正しいことを確かめる．}  
+    /// {@summary 保存先のディレクトリにあるファイルが画像と正解の数字の2つだけで，どちらの内容も正しいことを確かめる．}  
     ///
     /// @throws IOException ファイルを読めない場合  
     private void assertSavedFiles() throws IOException {
@@ -327,14 +327,14 @@ class MnistDatasetTest {
 
     /// {@summary 2枚の画像を持つファイルの内容を作る．}  
     ///
-    /// @return gzipで圧縮した，IDX形式の画像のファイルの内容  
+    /// @return gzipで圧縮したIDX形式の画像のファイルの内容  
     /// @throws IOException 圧縮できない場合  
     private static byte[] imageFile() throws IOException {
-        // 先頭の16バイトは，形式を表す番号，件数，行の数，列の数である
+        // 先頭の16バイトは形式を表す番号，件数，行の数，列の数である
         byte[] header = {0, 0, 8, 3, 0, 0, 0, 2, 0, 0, 0, 28, 0, 0, 0, 28};
         byte[] content = Arrays.copyOf(header, header.length + 2 * MnistDatasetTest.PIXEL_COUNT);
 
-        // 画素は，1枚目では0から255まで，2枚目では255から0までを繰り返す
+        // 画素は1枚目では0から255まで，2枚目では255から0までを繰り返す
         for (int i = 0; i < MnistDatasetTest.PIXEL_COUNT; i++) {
             content[header.length + i] = (byte) (i % 256);
             content[header.length + MnistDatasetTest.PIXEL_COUNT + i] = (byte) (255 - i % 256);
@@ -346,10 +346,10 @@ class MnistDatasetTest {
     /// {@summary 指定した正解の数字を持つファイルの内容を作る．}  
     ///
     /// @param labels 正解の数字．0以上9以下で，127個まで  
-    /// @return gzipで圧縮した，IDX形式の正解の数字のファイルの内容  
+    /// @return gzipで圧縮したIDX形式の正解の数字のファイルの内容  
     /// @throws IOException 圧縮できない場合  
     private static byte[] labelFile(int... labels) throws IOException {
-        // 先頭の8バイトは，形式を表す番号と件数である
+        // 先頭の8バイトは形式を表す番号と件数である
         byte[] header = {0, 0, 8, 1, 0, 0, 0, (byte) labels.length};
         byte[] content = Arrays.copyOf(header, header.length + labels.length);
 
