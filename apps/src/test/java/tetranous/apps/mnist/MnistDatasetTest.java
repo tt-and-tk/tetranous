@@ -253,7 +253,7 @@ class MnistDatasetTest {
         MnistDatasetTest.assertRows(batches.get(2), 1);
     }
 
-    /// {@summary 件数がバッチサイズで割り切れれば，すべてのミニバッチが同じ件数になる．}  
+    /// {@summary 件数がバッチサイズで割り切れればすべてのミニバッチが同じ件数になる．}  
     @Test
     void splitsEvenly() {
         List<MnistDataset> batches = MnistDatasetTest.numberedDataset(4).split(new int[] {2, 3, 1, 0}, 2);
@@ -262,7 +262,7 @@ class MnistDatasetTest {
         MnistDatasetTest.assertRows(batches.get(1), 1, 0);
     }
 
-    /// {@summary バッチサイズが件数以上なら，すべてのデータが1つのミニバッチに入る．}  
+    /// {@summary バッチサイズが件数以上ならすべてのデータが1つのミニバッチに入る．}  
     @Test
     void splitsIntoSingleBatch() {
         for (int batchSize : new int[] {3, 4}) {
@@ -281,7 +281,7 @@ class MnistDatasetTest {
         MnistDatasetTest.assertRows(batches.get(0), 1);
         MnistDatasetTest.assertRows(batches.get(1), 0);
 
-        // 1未満のうち最も大きい0と，負の値を渡す
+        // 1未満のうち最も大きい0と負の値を渡す
         for (int batchSize : new int[] {0, -1}) {
             Assertions.assertThrows(
                     IllegalArgumentException.class, () -> dataset.split(new int[] {1, 0}, batchSize));
@@ -321,7 +321,7 @@ class MnistDatasetTest {
                 Tensor.of(new int[] {dataCount, 10}, targets));
     }
 
-    /// {@summary ミニバッチに，[#numberedDataset(int)]のデータの指定した行が順に並ぶことを確かめる．}  
+    /// {@summary ミニバッチに[#numberedDataset(int)]のデータの指定した行が順に並ぶことを確かめる．}  
     ///
     /// @param batch ミニバッチ  
     /// @param rows 元のデータでの行の番号  
@@ -329,7 +329,7 @@ class MnistDatasetTest {
         Assertions.assertArrayEquals(new int[] {rows.length, MnistDatasetTest.PIXEL_COUNT}, batch.inputs().shape());
         Assertions.assertArrayEquals(new int[] {rows.length, 10}, batch.targets().shape());
 
-        // 画素と正解のすべての要素を，元の行の値と比べる
+        // 画素と正解のすべての要素を元の行の値と比べる
         for (int i = 0; i < rows.length; i++) {
             for (int j = 0; j < MnistDatasetTest.PIXEL_COUNT; j++) {
                 Assertions.assertEquals(rows[i] * MnistDatasetTest.PIXEL_COUNT + j, batch.inputs().get(i, j));

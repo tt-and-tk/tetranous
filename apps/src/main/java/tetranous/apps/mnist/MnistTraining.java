@@ -16,7 +16,7 @@ import tetranous.tensor.Tensor;
 
 /// {@summary 多層パーセプトロンでMNISTの手書き数字の分類を学習するプログラム．}  
 ///
-/// エポックと正解率の意味と，学習の進め方の理由は，`docs/practices/model-training.md`を参照．ミニバッチの意味は`docs/concepts/neural-network/overview.md`を参照．  
+/// エポックと正解率の意味と学習の進め方の理由は`docs/practices/model-training.md`を参照．ミニバッチの意味は`docs/concepts/neural-network/overview.md`を参照．  
 public final class MnistTraining {
 
     /// {@summary エポック数．}  
@@ -45,7 +45,7 @@ public final class MnistTraining {
 
     /// {@summary 乱数のシード値を固定して多層パーセプトロンを作る．}  
     ///
-    /// 続けて[#train(DenseNetwork, MnistDataset, MnistDataset)]を呼ぶと，訓練データの並べ替えにも同じ乱数列の続きが使われる．  
+    /// 続けて[#train(DenseNetwork, MnistDataset, MnistDataset)]を呼ぶと訓練データの並べ替えにも同じ乱数列の続きが使われる．  
     ///
     /// @return 隠れ層に128個のノードを持つ多層パーセプトロン  
     /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(Device)]を参照)  
@@ -59,9 +59,9 @@ public final class MnistTraining {
 
     /// {@summary 訓練データで学習し，損失と正解率の推移を表示する．}  
     ///
-    /// 学習を始める前に，テストデータの損失と正解率を表示する．エポックを終えるごとに，訓練データの損失と，テストデータの損失と正解率を表示する．  
+    /// 学習を始める前にテストデータの損失と正解率を表示する．エポックを終えるごとに訓練データの損失と，テストデータの損失と正解率を表示する．  
     ///
-    /// 訓練データの損失は，[#trainEpoch(DenseNetwork, List, LossFunction, Optimizer)]が返す値である．  
+    /// 訓練データの損失は[#trainEpoch(DenseNetwork, List, LossFunction, Optimizer)]が返す値である．  
     ///
     /// @param model 学習する多層パーセプトロン  
     /// @param training 1件以上の訓練データ  
@@ -89,16 +89,16 @@ public final class MnistTraining {
     /// @param batches 訓練データを分けた1つ以上のミニバッチ．更新に使う順に並べる．どのミニバッチも1件以上であること  
     /// @param lossFunction 損失関数  
     /// @param optimizer 最適化手法  
-    /// @return 各ミニバッチで更新の直前に求めた損失を，データの件数で重み付けした平均  
+    /// @return 各ミニバッチで更新の直前に求めた損失をデータの件数で重み付けした平均  
     /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(Device)]を参照)  
     static double trainEpoch(
             DenseNetwork model, List<MnistDataset> batches, LossFunction lossFunction, Optimizer optimizer) {
         double lossSum = 0;
         int dataCount = 0;
 
-        // 先頭のミニバッチから順に，損失を求めてパラメータを更新する
+        // 先頭のミニバッチから順に損失を求めてパラメータを更新する
         for (MnistDataset batch : batches) {
-            // 更新前のパラメータでの損失を，件数を掛けて足す
+            // 更新前のパラメータでの損失に件数を掛けて足す
             int batchDataCount = batch.inputs().shape()[0];
             Tensor loss = lossFunction.apply(model.forward(batch.inputs()), batch.targets());
             lossSum += (double) loss.get() * batchDataCount;
@@ -113,7 +113,7 @@ public final class MnistTraining {
         return lossSum / dataCount;
     }
 
-    /// {@summary テストデータ全件の損失と正解率を求め，表示する文字列にする．}  
+    /// {@summary テストデータ全件の損失と正解率を求めて表示する文字列にする．}  
     ///
     /// @param model 評価する多層パーセプトロン  
     /// @param test 1件以上のテストデータ  
@@ -121,7 +121,7 @@ public final class MnistTraining {
     /// @return テストデータの損失と正解率を表す文字列  
     /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(Device)]を参照)  
     private static String evaluate(DenseNetwork model, MnistDataset test, LossFunction lossFunction) {
-        // 1回の順伝播で求めた予測値を，損失と正解率の両方に使う
+        // 1回の順伝播で求めた予測値を損失と正解率の両方に使う
         Tensor predictions = model.forward(test.inputs());
         return String.format(Locale.ROOT, "テストデータの損失 %.6f  テストデータの正解率 %.2f%%",
                 lossFunction.apply(predictions, test.targets()).get(),
@@ -130,10 +130,10 @@ public final class MnistTraining {
 
     /// {@summary 正解率を求める．}  
     ///
-    /// 予測した数字は，出力が最大のクラスとする．最大の出力が複数あれば，そのうち最も小さい数字とする．  
+    /// 予測した数字は出力が最大のクラスとする．最大の出力が複数あればそのうち最も小さい数字とする．  
     ///
     /// @param predictions 予測値．形状は`(n, 10)`で，`n`は1以上  
-    /// @param targets 正解の数字を表すone-hotベクトルを，`predictions`と同じ順に並べた形状`(n, 10)`のテンソル  
+    /// @param targets 正解の数字を表すone-hotベクトルを`predictions`と同じ順に並べた形状`(n, 10)`のテンソル  
     /// @return 予測した数字が正解の数字と一致したデータの割合．0以上1以下  
     static double accuracy(Tensor predictions, Tensor targets) {
         int[] predictedDigits = predictions.detach().argmax(1);

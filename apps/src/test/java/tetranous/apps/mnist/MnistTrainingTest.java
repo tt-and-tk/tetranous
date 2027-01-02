@@ -19,7 +19,7 @@ import tetranous.tensor.Tensor;
 /// 配布元とは通信せず，このクラスが作る小さなデータで学習する．  
 class MnistTrainingTest {
 
-    /// {@summary このクラスのテストの前に，デバイスをCPUに設定する．}  
+    /// {@summary このクラスのテストの前にデバイスをCPUに設定する．}  
     @BeforeAll
     static void setDevice() {
         Tensor.setDevice(Device.CPU);
@@ -40,7 +40,7 @@ class MnistTrainingTest {
         Assertions.assertEquals(1, MnistTraining.accuracy(predictions, dataset.targets()));
     }
 
-    /// {@summary 学習前と各エポックの後に，その時点のモデルをテストデータで評価した値を表示する．同じデータで2回学習すると，表示と学習後のパラメータが一致する．}  
+    /// {@summary 学習前と各エポックの後にその時点のモデルをテストデータで評価した値を表示する．同じデータで2回学習すると表示と学習後のパラメータが一致する．}  
     @Test
     void reproducesTraining() {
         MnistDataset training = MnistTrainingTest.createDataset(150, 0);
@@ -49,7 +49,7 @@ class MnistTrainingTest {
         String initialEvaluation = MnistTrainingTest.evaluation(first, test);
         List<String> lines = MnistTrainingTest.trainAndReadOutput(first, training, test);
 
-        // 学習前の1行の後に，エポックの順に10行が並ぶ
+        // 学習前の1行の後にエポックの順に10行が並ぶ
         Assertions.assertEquals(11, lines.size());
         Assertions.assertTrue(lines.get(0).startsWith("学習前"));
         for (int epoch = 1; epoch <= 10; epoch++) {
@@ -74,22 +74,22 @@ class MnistTrainingTest {
         }
     }
 
-    /// {@summary 1エポックの損失は，件数の違うミニバッチの損失を件数で重み付けした平均である．}  
+    /// {@summary 1エポックの損失は件数の違うミニバッチの損失を件数で重み付けした平均である．}  
     @Test
     void averagesLossByDataCount() {
-        // 正解の数字の偏りによってミニバッチごとの損失が違うように，10件と2件に分ける
+        // 正解の数字の偏りによってミニバッチごとの損失が違うように10件と2件に分ける
         MnistDataset dataset = MnistTrainingTest.createDataset(12, 0);
         List<MnistDataset> batches = dataset.split(IntStream.range(0, 12).toArray(), 10);
         DenseNetwork model = MnistTraining.createModel();
         LossFunction loss = LossFunction.CROSS_ENTROPY;
         float expected = loss.apply(model.forward(dataset.inputs()), dataset.targets()).get();
 
-        // パラメータを変えない最適化手法を使うと，全件の損失とほぼ等しくなる
+        // パラメータを変えない最適化手法を使うと全件の損失とほぼ等しくなる
         double actual = MnistTraining.trainEpoch(model, batches, loss, (parameters, gradients) -> parameters);
         Assertions.assertEquals(expected, actual, 1e-5);
     }
 
-    /// {@summary 正解率は，出力が最大のクラスが正解の数字と一致したデータの割合である．}  
+    /// {@summary 正解率は出力が最大のクラスが正解の数字と一致したデータの割合である．}  
     @Test
     void calculatesAccuracy() {
         // 4件の正解は順に0・1・2・9で，3件目だけは予測した数字が3になる
@@ -106,14 +106,14 @@ class MnistTrainingTest {
         Assertions.assertEquals(0.75, MnistTraining.accuracy(predictions, targets));
     }
 
-    /// {@summary 学習し，標準出力に表示された行を返す．}  
+    /// {@summary 学習して標準出力に表示された行を返す．}  
     ///
     /// @param model 学習する多層パーセプトロン  
     /// @param training 訓練データ  
     /// @param test テストデータ  
     /// @return 表示された順に並べた行  
     private static List<String> trainAndReadOutput(DenseNetwork model, MnistDataset training, MnistDataset test) {
-        // 学習の間だけ，標準出力の内容を受け取る
+        // 学習の間だけ標準出力の内容を受け取る
         PrintStream standardOutput = System.out;
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         try (PrintStream stream = new PrintStream(output, true, StandardCharsets.UTF_8)) {
@@ -126,7 +126,7 @@ class MnistTrainingTest {
         return output.toString(StandardCharsets.UTF_8).lines().toList();
     }
 
-    /// {@summary モデルをテストデータで評価し，表示に含まれるはずの文字列にする．}  
+    /// {@summary モデルをテストデータで評価して表示に含まれるはずの文字列にする．}  
     ///
     /// @param model 評価する多層パーセプトロン  
     /// @param test テストデータ  
@@ -140,10 +140,10 @@ class MnistTrainingTest {
 
     /// {@summary 数字ごとに違う範囲の画素だけが1の画像を持つデータを作る．}  
     ///
-    /// 正解の数字は0から9までを順に繰り返す．`shift`の違うデータでは，同じ画像に対する正解の数字が違う．  
+    /// 正解の数字は0から9までを順に繰り返す．`shift`の違うデータでは同じ画像に対する正解の数字が違う．  
     ///
     /// @param dataCount 件数  
-    /// @param shift 画素を1にする範囲を，正解の数字よりいくつ後の数字の範囲にするか(0以上)．9の次は0とする  
+    /// @param shift 画素を1にする範囲を正解の数字よりいくつ後の数字の範囲にするか(0以上)．9の次は0とする  
     /// @return 作ったデータ  
     private static MnistDataset createDataset(int dataCount, int shift) {
         float[] inputs = new float[dataCount * 784];

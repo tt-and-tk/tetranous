@@ -82,17 +82,24 @@ mainを保護するルールセット`protect-main`では，次の2つをマー�
 - 必須のチェックの「バージョンの確認」が成功していること  
 - PRのブランチが最新のmainを取り込んでいること  
 
-## 解説の図
+## 解説の図と記録のグラフ
 
-解説の図を描くにはPython 3とmatplotlibとNumPyを使う．matplotlibとNumPyは`pip install matplotlib numpy`で入れる．  
+解説の図と実行の記録のグラフを描くにはPython 3とmatplotlibとNumPyを使う．matplotlibとNumPyは`pip install matplotlib numpy`で入れる．  
 
-図を描くスクリプトは図を使う解説ごとに1つ用意し，名前は解説の文書と同じである．例えば`dense-layer.md`の図は`dense-layer.py`で描く．  
+解説の図を描くスクリプトは図を使う解説ごとに1つ用意し，名前は解説の文書と同じである．例えば`dense-layer.md`の図は`dense-layer.py`で描く．  
 
-図を描き直すにはリポジトリの最上位のディレクトリで次のコマンドを実行する．`<解説の名前>`は解説の文書のファイル名から拡張子を除いた部分である．  
+記録のグラフを描くスクリプトは記録と同じディレクトリに置く．例えばMNISTの学習の記録のグラフは`apps/src/main/java/tetranous/apps/mnist/training-curve.py`で描く．  
+
+図とグラフを描き直すにはリポジトリの最上位のディレクトリで次のコマンドを実行する．山かっこの部分は次の名前に置き換える．  
+
+- `<解説の名前>`: 解説の文書のファイル名から拡張子を除いた部分  
+- `<パッケージ>`: 記録を置いたパッケージの名前から`tetranous.apps.`を除いた部分  
+- `<グラフの名前>`: グラフを描くスクリプトのファイル名から拡張子を除いた部分  
 
 | 操作 | Linux | Windows |
 |:-|:-|:-|
-| 図を描き直す | `python3 docs/concepts/figure-scripts/<解説の名前>.py` | `py docs\concepts\figure-scripts\<解説の名前>.py` |
+| 解説の図を描き直す | `python3 docs/concepts/figure-scripts/<解説の名前>.py` | `py docs\concepts\figure-scripts\<解説の名前>.py` |
+| 記録のグラフを描き直す | `python3 apps/src/main/java/tetranous/apps/<パッケージ>/<グラフの名前>.py` | `py apps\src\main\java\tetranous\apps\<パッケージ>\<グラフの名前>.py` |
 
 ## 手元のPCのGPU
 

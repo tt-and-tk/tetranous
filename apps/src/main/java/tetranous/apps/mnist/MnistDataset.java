@@ -22,7 +22,7 @@ import tetranous.tensor.Tensor;
 ///
 /// 件数を`n`とする．`inputs`と`targets`の同じ行は同じ画像についての値である．読み込んだデータの行は配布元のファイルの順に並ぶ．  
 ///
-/// 学習に使うミニバッチも，この型で表す．データを複数のミニバッチに分けるには[#split(int\[\], int)]を使う．  
+/// 学習に使うミニバッチもこの型で表す．データを複数のミニバッチに分けるには[#split(int\[\], int)]を使う．  
 ///
 /// 読み込むときに必要なファイルが保存先のディレクトリに無ければ，無いファイルだけを配布元から取得して保存する．必要なファイルがすべてあれば通信しない．  
 ///
@@ -149,7 +149,7 @@ record MnistDataset(Tensor inputs, Tensor targets) {
             float[] batchInputs = new float[dataCount * MnistDataset.PIXEL_COUNT];
             float[] batchTargets = new float[dataCount * MnistDataset.CLASS_COUNT];
 
-            // 指定された行の画素と正解を，ミニバッチの行に写す
+            // 指定された行の画素と正解をミニバッチの行に写す
             for (int i = 0; i < dataCount; i++) {
                 int row = order[start + i];
                 System.arraycopy(allInputs, row * MnistDataset.PIXEL_COUNT,

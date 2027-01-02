@@ -49,28 +49,28 @@ class RandomSourceTest {
         }
     }
 
-    /// {@summary 無作為な並びには，0以上`n`未満の整数が1回ずつ現れる．}  
+    /// {@summary 無作為な並びには0以上`n`未満の整数が1回ずつ現れる．}  
     @Test
     void permutationContainsEachValueOnce() {
         RandomSource.setSeed(42);
         int[] values = RandomSource.permutation(100);
 
-        // 小さい順に並べ直すと，0から99までの整数になる
+        // 小さい順に並べ直すと0から99までの整数になる
         Arrays.sort(values);
         Assertions.assertArrayEquals(IntStream.range(0, 100).toArray(), values);
     }
 
-    /// {@summary 3つの整数の6通りの並びは，どれも同じ確率で現れる．}  
+    /// {@summary 3つの整数の6通りの並びはどれも同じ確率で現れる．}  
     @Test
     void permutationsAreEquallyLikely() {
-        // 並びごとに，現れた回数を数える
+        // 並びごとに現れた回数を数える
         RandomSource.setSeed(42);
         Map<String, Integer> counts = new HashMap<>();
         for (int i = 0; i < 60000; i++) {
             counts.merge(Arrays.toString(RandomSource.permutation(3)), 1, Integer::sum);
         }
 
-        // 6通りのどれも，平均の1万回から5%以内の回数になる
+        // 6通りのどれも平均の1万回から5%以内の回数になる
         Assertions.assertEquals(6, counts.size());
         for (int count : counts.values()) {
             Assertions.assertEquals(10000, count, 500);
