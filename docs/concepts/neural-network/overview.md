@@ -109,4 +109,4 @@
 X = \begin{pmatrix} 25 & 5 & 10 \\ 40 & 10 & 20 \\ 60 & 15 & 2 \end{pmatrix}
 ```
 
-まとめて計算する式は[全結合層](dense-layer.md#ミニバッチの計算)と[多層パーセプトロン](dense-network.md#ミニバッチの計算)の解説で説明する．  
+まとめて計算する式は[全結合層](dense-layer.md#ミニバッチの計算)と[多層パーセプトロン](dense-network.md#ミニバッチの計算)の解説で説明する．データをミニバッチに分けて更新を繰り返す進め方は[学習の進め方](../../practices/model-training.md)で説明する．  

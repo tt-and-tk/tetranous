@@ -1,5 +1,7 @@
 package tetranous.random;
 
+import java.util.Arrays;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -43,5 +45,43 @@ class RandomSourceTest {
         for (float bound : new float[] {0, -1, Float.NaN, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY}) {
             Assertions.assertThrows(IllegalArgumentException.class, () -> RandomSource.uniform(bound));
         }
+    }
+
+    /// {@summary 無作為な並びには，0以上`n`未満の整数が1回ずつ現れる．}  
+    @Test
+    void permutationContainsEachValueOnce() {
+        RandomSource.setSeed(42);
+        int[] values = RandomSource.permutation(100);
+
+        // 小さい順に並べ直すと，0から99までの整数になる
+        Arrays.sort(values);
+        Assertions.assertArrayEquals(IntStream.range(0, 100).toArray(), values);
+    }
+
+    /// {@summary 続けて作った並びは互いに違い，同じシード値を設定すると同じ並びを再現できる．}  
+    @Test
+    void replaysPermutations() {
+        RandomSource.setSeed(42);
+        int[] first = RandomSource.permutation(100);
+        int[] second = RandomSource.permutation(100);
+        Assertions.assertFalse(Arrays.equals(first, second));
+
+        // 同じ順に並びを作る
+        RandomSource.setSeed(42);
+        Assertions.assertArrayEquals(first, RandomSource.permutation(100));
+        Assertions.assertArrayEquals(second, RandomSource.permutation(100));
+    }
+
+    /// {@summary 整数の数が0なら空の配列を，1なら0だけの配列を返す．}  
+    @Test
+    void createsSmallPermutations() {
+        Assertions.assertArrayEquals(new int[] {}, RandomSource.permutation(0));
+        Assertions.assertArrayEquals(new int[] {0}, RandomSource.permutation(1));
+    }
+
+    /// {@summary 整数の数が負なら，[IllegalArgumentException]を投げる．}  
+    @Test
+    void rejectsNegativeCount() {
+        Assertions.assertThrows(IllegalArgumentException.class, () -> RandomSource.permutation(-1));
     }
 }
