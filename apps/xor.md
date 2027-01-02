@@ -1,6 +1,6 @@
 # XORの学習
 
-[XorTraining](src/main/java/tetranous/apps/XorTraining.java)は，[多層パーセプトロン](../docs/concepts/neural-network/dense-network.md)で排他的論理和(XOR)を学習する．  
+[XorTraining](src/main/java/tetranous/apps/xor/XorTraining.java)は，[多層パーセプトロン](../docs/concepts/neural-network/dense-network.md)で排他的論理和(XOR)を学習する．  
 
 ## 実行方法
 

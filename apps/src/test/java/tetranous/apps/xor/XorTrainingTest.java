@@ -1,4 +1,4 @@
-package tetranous.apps;
+package tetranous.apps.xor;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;

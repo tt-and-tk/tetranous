@@ -19,7 +19,7 @@ tetranous/
 ├── apps/                ライブラリを使うプログラム(学習・生成・測定など)と，その使い方と実行の記録
 ├── buildSrc/            サブプロジェクトに共通のビルドの設定(convention plugin)
 ├── data/
-│   └── cache/           (gitで管理しない) データの取得と前処理を行うプログラムの出力
+│   └── cache/           (gitで管理しない) 配布元から取得したデータと，前処理を行うプログラムの出力
 ├── docs/                ソース以外の文書(開発の段階，書き方と開発の決まり，理論の解説など)
 ├── gradle/              Gradle Wrapperの本体と設定
 ├── gradle.properties    Gradleの動作の設定と，ライブラリのバージョン
