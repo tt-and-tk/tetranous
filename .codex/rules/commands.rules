@@ -1,5 +1,5 @@
-# Codexで実行を禁止するコマンドと，実行の前にユーザーに確認するコマンドの規則．
-# .claude/settings.jsonと揃える決まりは，docs/conventions.mdの「コマンドの禁止と確認」に書く．
+# Codexで実行を禁止するコマンドと実行前にユーザーに確認するコマンドの規則．
+# .claude/settings.jsonと揃える決まりはdocs/conventions.mdの「コマンドの禁止と確認」に書く．
 
 # PRのマージとissueのクローズ
 prefix_rule(

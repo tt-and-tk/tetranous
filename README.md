@@ -11,7 +11,7 @@ Gradleのマルチプロジェクト構成で，`lib`と`apps`がサブプロジ
 ```
 tetranous/
 ├── .agents/             Codexがスキルを見つけるための入口
-├── .claude/             Claude Codeのプロジェクトの設定と，Claude CodeとCodexに共通のスキルの本文
+├── .claude/             Claude Codeのプロジェクトの設定とスキルの本文(Claude CodeとCodexに共通)
 ├── .codex/              Codexのプロジェクトの設定
 ├── .github/
 │   └── workflows/       CIのワークフロー(GitHub Actions)
