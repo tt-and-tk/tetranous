@@ -57,7 +57,7 @@ description: "課題や要望をGitHubのissueとして起票する．「issue�
    gh api "repos/tt-and-tk/tetranous/milestones?state=all" --jq '.[] | {number, title, state}'
    ```
 
-1. 次のものをユーザーに示し，作業を止めて返事を待つ．起票の依頼や，起票の提案への同意は，投稿を認める返事として扱わない  
+1. 次のものをユーザーに示し，作業を止めて返事を待つ．内容を示す前の起票の依頼や，起票の提案への同意は，投稿を認める返事として扱わない  
 
    - タイトル  
    - 本文  
