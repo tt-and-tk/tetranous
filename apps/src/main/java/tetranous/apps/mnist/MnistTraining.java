@@ -16,7 +16,7 @@ import tetranous.tensor.Tensor;
 
 /// {@summary 多層パーセプトロンでMNISTの手書き数字の分類を学習するプログラム．}  
 ///
-/// エポック・ミニバッチ・正解率の意味と，学習の進め方の理由は，`docs/practices/model-training.md`を参照．  
+/// エポックと正解率の意味と，学習の進め方の理由は，`docs/practices/model-training.md`を参照．ミニバッチの意味は`docs/concepts/neural-network/overview.md`を参照．  
 public final class MnistTraining {
 
     /// {@summary エポック数．}  
@@ -33,8 +33,9 @@ public final class MnistTraining {
     /// データのファイルの保存先と取得の条件は[MnistDataset]を参照．  
     ///
     /// @param args コマンドライン引数．使わない  
-    /// @throws IOException データのファイルを取得できなかった場合，データのファイルを読み書きできない場合  
-    /// @throws InterruptedException データのファイルの取得中にスレッドが割り込まれた場合  
+    /// @throws IOException すべての配布元からファイルを取得できなかった場合，ファイルを読み書きできない場合，ファイルの内容をgzipとして展開できない場合  
+    /// @throws InterruptedException ファイルの取得中にスレッドが割り込まれた場合  
+    /// @throws IllegalArgumentException 画像と正解の数字の件数が違う場合  
     public static void main(String[] args) throws IOException, InterruptedException {
         Tensor.setDevice(Device.CPU);
         MnistDataset training = MnistDataset.loadTraining();
@@ -47,6 +48,7 @@ public final class MnistTraining {
     /// 続けて[#train(DenseNetwork, MnistDataset, MnistDataset)]を呼ぶと，訓練データの並べ替えにも同じ乱数列の続きが使われる．  
     ///
     /// @return 隠れ層に128個のノードを持つ多層パーセプトロン  
+    /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(Device)]を参照)  
     static DenseNetwork createModel() {
         // 同じ初期値と同じ並べ替えで学習できるようにする
         RandomSource.setSeed(42);
@@ -59,11 +61,12 @@ public final class MnistTraining {
     ///
     /// 学習を始める前に，テストデータの損失と正解率を表示する．エポックを終えるごとに，訓練データの損失と，テストデータの損失と正解率を表示する．  
     ///
-    /// 訓練データの損失は，そのエポックの各ミニバッチで更新の直前に求めた損失を，データの件数で重み付けした平均である．  
+    /// 訓練データの損失は，[#trainEpoch(DenseNetwork, List, LossFunction, Optimizer)]が返す値である．  
     ///
     /// @param model 学習する多層パーセプトロン  
     /// @param training 1件以上の訓練データ  
     /// @param test 1件以上のテストデータ  
+    /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(Device)]を参照)  
     static void train(DenseNetwork model, MnistDataset training, MnistDataset test) {
         LossFunction lossFunction = LossFunction.CROSS_ENTROPY;
         Optimizer optimizer = new GradientDescent(0.5f);
@@ -73,21 +76,41 @@ public final class MnistTraining {
         // エポックごとに訓練データの順を並べ替え，ミニバッチに分けて学習する
         for (int epoch = 1; epoch <= MnistTraining.EPOCHS; epoch++) {
             int[] order = RandomSource.permutation(dataCount);
-            double lossSum = 0;
-            for (MnistDataset batch : training.split(order, MnistTraining.BATCH_SIZE)) {
-                // 更新前のパラメータでの損失を，件数を掛けて足す
-                Tensor loss = lossFunction.apply(model.forward(batch.inputs()), batch.targets());
-                lossSum += (double) loss.get() * batch.inputs().shape()[0];
-
-                // 逆伝播で求めた勾配を使ってパラメータを置き換える
-                List<Tensor> parameters = model.getParameters();
-                List<Tensor> gradients = loss.backward(parameters);
-                model.setParameters(optimizer.update(parameters, gradients));
-            }
-
+            List<MnistDataset> batches = training.split(order, MnistTraining.BATCH_SIZE);
+            double trainingLoss = MnistTraining.trainEpoch(model, batches, lossFunction, optimizer);
             System.out.printf(Locale.ROOT, "エポック %2d  訓練データの損失 %.6f  %s%n",
-                    epoch, lossSum / dataCount, MnistTraining.evaluate(model, test, lossFunction));
+                    epoch, trainingLoss, MnistTraining.evaluate(model, test, lossFunction));
         }
+    }
+
+    /// {@summary ミニバッチごとにパラメータを更新し，1エポックの学習を行う．}  
+    ///
+    /// @param model 学習する多層パーセプトロン  
+    /// @param batches 訓練データを分けた1つ以上のミニバッチ．更新に使う順に並べる．どのミニバッチも1件以上であること  
+    /// @param lossFunction 損失関数  
+    /// @param optimizer 最適化手法  
+    /// @return 各ミニバッチで更新の直前に求めた損失を，データの件数で重み付けした平均  
+    /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(Device)]を参照)  
+    static double trainEpoch(
+            DenseNetwork model, List<MnistDataset> batches, LossFunction lossFunction, Optimizer optimizer) {
+        double lossSum = 0;
+        int dataCount = 0;
+
+        // 先頭のミニバッチから順に，損失を求めてパラメータを更新する
+        for (MnistDataset batch : batches) {
+            // 更新前のパラメータでの損失を，件数を掛けて足す
+            int batchDataCount = batch.inputs().shape()[0];
+            Tensor loss = lossFunction.apply(model.forward(batch.inputs()), batch.targets());
+            lossSum += (double) loss.get() * batchDataCount;
+            dataCount += batchDataCount;
+
+            // 逆伝播で求めた勾配を使ってパラメータを置き換える
+            List<Tensor> parameters = model.getParameters();
+            List<Tensor> gradients = loss.backward(parameters);
+            model.setParameters(optimizer.update(parameters, gradients));
+        }
+
+        return lossSum / dataCount;
     }
 
     /// {@summary テストデータ全件の損失と正解率を求め，表示する文字列にする．}  
@@ -96,6 +119,7 @@ public final class MnistTraining {
     /// @param test 1件以上のテストデータ  
     /// @param lossFunction 損失関数  
     /// @return テストデータの損失と正解率を表す文字列  
+    /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(Device)]を参照)  
     private static String evaluate(DenseNetwork model, MnistDataset test, LossFunction lossFunction) {
         // 1回の順伝播で求めた予測値を，損失と正解率の両方に使う
         Tensor predictions = model.forward(test.inputs());

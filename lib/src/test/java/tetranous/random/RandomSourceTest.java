@@ -1,6 +1,8 @@
 package tetranous.random;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -56,6 +58,23 @@ class RandomSourceTest {
         // 小さい順に並べ直すと，0から99までの整数になる
         Arrays.sort(values);
         Assertions.assertArrayEquals(IntStream.range(0, 100).toArray(), values);
+    }
+
+    /// {@summary 3つの整数の6通りの並びは，どれも同じ確率で現れる．}  
+    @Test
+    void permutationsAreEquallyLikely() {
+        // 並びごとに，現れた回数を数える
+        RandomSource.setSeed(42);
+        Map<String, Integer> counts = new HashMap<>();
+        for (int i = 0; i < 60000; i++) {
+            counts.merge(Arrays.toString(RandomSource.permutation(3)), 1, Integer::sum);
+        }
+
+        // 6通りのどれも，平均の1万回から5%以内の回数になる
+        Assertions.assertEquals(6, counts.size());
+        for (int count : counts.values()) {
+            Assertions.assertEquals(10000, count, 500);
+        }
     }
 
     /// {@summary 続けて作った並びは互いに違い，同じシード値を設定すると同じ並びを再現できる．}  

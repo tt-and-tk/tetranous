@@ -22,7 +22,7 @@ import tetranous.tensor.Tensor;
 ///
 /// 件数を`n`とする．`inputs`と`targets`の同じ行は同じ画像についての値である．読み込んだデータの行は配布元のファイルの順に並ぶ．  
 ///
-/// 学習に使うミニバッチも，この型で表す．ミニバッチには[#split(int[], int)]で分ける．  
+/// 学習に使うミニバッチも，この型で表す．データを複数のミニバッチに分けるには[#split(int\[\], int)]を使う．  
 ///
 /// 読み込むときに必要なファイルが保存先のディレクトリに無ければ，無いファイルだけを配布元から取得して保存する．必要なファイルがすべてあれば通信しない．  
 ///
@@ -124,8 +124,20 @@ record MnistDataset(Tensor inputs, Tensor targets) {
     /// @param order 並べる順に行の番号を入れた長さ`n`の配列．0以上`n`未満の整数が1回ずつ現れること  
     /// @param batchSize バッチサイズ(1以上)  
     /// @return 並べた順のミニバッチの一覧  
+    /// @throws IllegalArgumentException `order`の長さが件数と違う場合，`batchSize`が1未満の場合  
     /// @throws IllegalStateException デバイスが設定されていない場合([Tensor#setDevice(tetranous.tensor.Device)]を参照)  
     List<MnistDataset> split(int[] order, int batchSize) {
+        // 並べる順の長さが件数と違えば，例外を投げる
+        int totalCount = this.inputs.shape()[0];
+        if (order.length != totalCount) {
+            throw new IllegalArgumentException("並べる順の長さ" + order.length + "が件数" + totalCount + "と違う");
+        }
+
+        // バッチサイズが1未満なら，例外を投げる
+        if (batchSize < 1) {
+            throw new IllegalArgumentException("バッチサイズ" + batchSize + "が1未満である");
+        }
+
         // 配列の複製が1回で済むように，すべての要素を先に取り出す
         float[] allInputs = this.inputs.toArray();
         float[] allTargets = this.targets.toArray();

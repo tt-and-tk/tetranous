@@ -262,6 +262,41 @@ class MnistDatasetTest {
         MnistDatasetTest.assertRows(batches.get(1), 1, 0);
     }
 
+    /// {@summary バッチサイズが件数以上なら，すべてのデータが1つのミニバッチに入る．}  
+    @Test
+    void splitsIntoSingleBatch() {
+        for (int batchSize : new int[] {3, 4}) {
+            List<MnistDataset> batches = MnistDatasetTest.numberedDataset(3).split(new int[] {1, 2, 0}, batchSize);
+            Assertions.assertEquals(1, batches.size());
+            MnistDatasetTest.assertRows(batches.get(0), 1, 2, 0);
+        }
+    }
+
+    /// {@summary バッチサイズが1なら1件ずつに分け，1未満なら[IllegalArgumentException]を投げる．}  
+    @Test
+    void rejectsBatchSizeLessThanOne() {
+        MnistDataset dataset = MnistDatasetTest.numberedDataset(2);
+        List<MnistDataset> batches = dataset.split(new int[] {1, 0}, 1);
+        Assertions.assertEquals(2, batches.size());
+        MnistDatasetTest.assertRows(batches.get(0), 1);
+        MnistDatasetTest.assertRows(batches.get(1), 0);
+
+        // 1未満のうち最も大きい0と，負の値を渡す
+        for (int batchSize : new int[] {0, -1}) {
+            Assertions.assertThrows(
+                    IllegalArgumentException.class, () -> dataset.split(new int[] {1, 0}, batchSize));
+        }
+    }
+
+    /// {@summary 並べる順の長さが件数より1つでも短いか長ければ，[IllegalArgumentException]を投げる．}  
+    @Test
+    void rejectsOrderOfDifferentLength() {
+        MnistDataset dataset = MnistDatasetTest.numberedDataset(2);
+        for (int[] order : new int[][] {{0}, {0, 1, 0}}) {
+            Assertions.assertThrows(IllegalArgumentException.class, () -> dataset.split(order, 1));
+        }
+    }
+
     /// {@summary 行の番号から値が決まるデータを作る．}  
     ///
     /// 画素は行と列の位置ごとに違う整数で，正解の数字は行の番号である．  
