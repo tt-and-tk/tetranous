@@ -6,11 +6,16 @@ dependencies {
     implementation(project(":lib"))
 }
 
-// XORの学習をビルドと同じ版のJavaで実行する
-tasks.register<JavaExec>("runXor") {
+// リポジトリの最上位を作業ディレクトリとし，ビルドと同じ版のJavaでプログラムを実行する
+tasks.withType<JavaExec>().configureEach {
     group = "application"
-    description = "XORを学習して損失と予測値を表示する"
+    workingDir = rootDir
     classpath = sourceSets.main.get().runtimeClasspath
-    mainClass.set("tetranous.apps.XorTraining")
     javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+}
+
+// XORの学習を実行する
+tasks.register<JavaExec>("runXor") {
+    description = "XORを学習して損失と予測値を表示する"
+    mainClass.set("tetranous.apps.xor.XorTraining")
 }
